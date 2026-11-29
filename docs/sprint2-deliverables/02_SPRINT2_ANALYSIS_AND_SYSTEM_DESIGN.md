@@ -20,12 +20,16 @@ flowchart LR
     EXT([Gia hạn giữ chỗ +5p 1 lần / Mã Demo])
     T203([UC-T2-03 Xem Ví Vé của tôi])
     T404([UC-T4-04 Xem giá Realtime & % Biến động])
+    T409([UC-T4-09 Chỉ báo tăng/giảm giá & gợi ý thời điểm mua])
   end
   subgraph S2B["Cụm Ban tổ chức — Dynamic Pricing & Vận hành"]
     T401([UC-T4-01 Cấu hình Quy tắc giá])
     T402([UC-T4-02 Mô phỏng nhu cầu & Tính Đề xuất])
     T403([UC-T4-03 Phê duyệt / Từ chối & Audit Trail])
     T405([UC-T4-05 Kiểm soát PriceGuard & Khóa sửa giá])
+    T406([UC-T4-06 Xem biến động giá & giải thích đề xuất])
+    T407([UC-T4-07 What-if giữ giá hay đổi giá])
+    T408([UC-T4-08 Chế độ duyệt: tự duyệt <= X%])
     B06([UC-BTC-06 Cấu hình hạn mức vé & OTP])
     B07([UC-BTC-07 Xóa mềm sự kiện DA_AN])
   end
@@ -33,14 +37,20 @@ flowchart LR
   KG --- T202
   KG --- T203
   KG --- T404
+  KG --- T409
   T201 -. include .-> T202
   EXT -. extend .-> T201
   BTC --- T401
   BTC --- T402
   BTC --- T403
+  BTC --- T406
+  BTC --- T407
+  BTC --- T408
   BTC --- B06
   BTC --- B07
   T402 -. include .-> T405
+  T408 -. include .-> T405
+  T408 -. extend .-> T403
   T403 -. Realtime KHU_VUC .-> T404
 ```
 
@@ -121,7 +131,7 @@ flowchart TD
 
 ---
 
-## 4. Sequence Diagrams Sprint 2 (4 sơ đồ chuẩn `:ObjectName` & B-C-E)
+## 4. Sequence Diagrams Sprint 2 (5 sơ đồ chuẩn `:ObjectName` & B-C-E; SD-S2-05 chỉ có bản mermaid)
 
 ### 4.1 SD-S2-01: Giữ chỗ, Hạn mức 4 vé, Gia hạn & OTP Xác nhận thanh toán
 
@@ -290,4 +300,36 @@ sequenceDiagram
     DB->>DB: UPDATE SU_KIEN SET TrangThaiCongBo = 'DA_AN'
     DB-->>OUI: Ẩn sự kiện khỏi Marketplace & Cổng BTC
   end
+```
+
+### 4.5 SD-S2-05: Dynamic Pricing — Chế độ duyệt và Tự duyệt trong giới hạn X%
+
+Bản mermaid, chưa có ảnh PNG/SVG. Tự duyệt **không bỏ qua** PriceGuard hay phê duyệt: hàm `tu_duyet_de_xuat_gia` chỉ quyết định có gọi `duyet_de_xuat_gia` hay không, và mọi kiểm tra của hàm duyệt thủ công vẫn chạy. Không có `pg_cron`: việc tự duyệt chỉ xảy ra trong lúc Ban tổ chức bấm "Chạy tính giá ngay".
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as Ban tổ chức
+  participant UI as <<Boundary>> :OrganizerPricingPanel
+  participant PS as <<Control>> :PricingService
+  participant DB as <<Entity>> :PostgreSQL
+
+  O->>UI: Chọn chế độ khu vực = TU_DONG, ngưỡng X%
+  UI->>PS: datCheDoDuyet(khuVucId, TU_DONG, X)
+  PS->>DB: RPC dat_che_do_duyet_gia() [co_quyen_dinh_gia, X <= BienDoToiDaMoiChuKy x 100, quy tắc đang bật]
+  DB->>DB: UPDATE QUY_TAC_GIA + INSERT NHAT_KY_DINH_GIA (CAP_NHAT_QUY_TAC)
+  O->>UI: Bấm Chạy tính giá ngay
+  UI->>PS: chayDinhGiaNgayCoTuDuyet(suKienId)
+  PS->>DB: luu_de_xuat_gia() cho từng khu -> DE_XUAT_GIA (PENDING)
+  loop Mỗi đề xuất của khu TU_DONG
+    PS->>DB: RPC tu_duyet_de_xuat_gia(deXuatId)
+    alt Mức đổi <= X%
+      DB->>DB: gọi duyet_de_xuat_gia() [PriceGuard, SELECT FOR UPDATE, sàn-trần, PT409]
+      DB->>DB: UPDATE KHU_VUC.GiaVeNiemYet + INSERT NHAT_KY_GIA (LyDo [TU_DONG], NguoiThucHien = người bấm)
+      DB-->>PS: DA_DUYET
+    else Mức đổi > X% hoặc khu ở THU_CONG
+      DB-->>PS: CAN_BTC_DUYET (đề xuất vẫn PENDING, vào hàng chờ BTC)
+    end
+  end
+  PS-->>UI: Tổng kết: đã áp giá / cần BTC duyệt / lỗi
 ```
