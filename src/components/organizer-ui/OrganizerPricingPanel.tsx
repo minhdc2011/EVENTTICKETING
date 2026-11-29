@@ -12,6 +12,8 @@ import type {OrganizerEvent} from '../../services/organizerService';
 import {OrganizerPricingConfig} from './OrganizerPricingConfig';
 import {OrganizerPriceProposals} from './OrganizerPriceProposals';
 import {OrganizerPriceOverview} from './OrganizerPriceOverview';
+import {soSanhSoLieu} from '../../domain/liveFeed.js';
+import type {SuKienDienBien} from '../../domain/liveFeed';
 import {AutoApproveResult} from './AutoApproveResult';
 import {OrganizerPriceHistory} from './OrganizerPriceHistory';
 import {
@@ -47,6 +49,17 @@ const defaultServices: PricingServices = {
   chayDinhGiaNgay: pricingService.chayDinhGiaNgayCoTuDuyet,
   moPhongNhuCau: pricingService.moPhongNhuCau,
 };
+
+/** Dịch vụ chế độ thử nghiệm; tách riêng để bài kiểm thử cũ không cần stub. */
+export type ThuNghiemServices = {
+  batCheDoThuNghiem: (suKienId: number, bat: boolean) => Promise<unknown>;
+  datLaiSuKienThuNghiem: (suKienId: number) => Promise<pricingService.DatLaiSuKienResult>;
+};
+const defaultThuNghiem: ThuNghiemServices = {
+  batCheDoThuNghiem: (id, bat) => pricingService.batCheDoThuNghiem(id, bat),
+  datLaiSuKienThuNghiem: (id) => pricingService.datLaiSuKienThuNghiem(id),
+};
+const CHU_KY_THEO_DOI_MS = 15_000;
 
 export type PricingProposalsContext = {
   suKienId: number;
@@ -99,6 +112,7 @@ export type OrganizerPricingPanelProps = {
   renderProposals?: (ctx: PricingProposalsContext) => React.ReactNode;
   /** Mục mở đầu; 'tat-ca' hiện mọi mục cùng lúc (dùng khi kiểm thử). */
   initialView?: PanelView | 'tat-ca';
+  thuNghiemServices?: ThuNghiemServices;
 };
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -120,6 +134,7 @@ export function OrganizerPricingPanel({
   services = defaultServices,
   renderProposals,
   initialView = 'tong-quan',
+  thuNghiemServices = defaultThuNghiem,
 }: OrganizerPricingPanelProps) {
   const sessionRef = useRef(createPricingSession());
   const session = sessionRef.current;
@@ -144,7 +159,15 @@ export function OrganizerPricingPanel({
 
   const [view, setView] = useState<PanelView | 'tat-ca'>(initialView);
 
-  const submitting = configBusy || runningNow || simulating;
+  const [liveOn, setLiveOn] = useState(false);
+  const [liveAt, setLiveAt] = useState<Date | null>(null);
+  const [feed, setFeed] = useState<Array<SuKienDienBien & {luc: Date}>>([]);
+  const [thuNghiemBusy, setThuNghiemBusy] = useState(false);
+  const [thuNghiemNote, setThuNghiemNote] = useState<{loai: 'ok' | 'loi'; text: string} | null>(null);
+  const [xacNhanDatLai, setXacNhanDatLai] = useState(false);
+  const prevRowsRef = useRef<SoLieuDinhGiaRow[] | null>(null);
+
+  const submitting = configBusy || runningNow || simulating || thuNghiemBusy;
 
   const servicesRef = useRef(services);
   servicesRef.current = services;
@@ -168,6 +191,19 @@ export function OrganizerPricingPanel({
     // stale: phiên đã đổi, bỏ qua hoàn toàn.
   }, [session]);
 
+  // Diễn biến: so sánh với lần đọc trước mỗi khi số liệu đổi.
+  useEffect(() => {
+    if (loadState !== 'ready') return;
+    const truoc = prevRowsRef.current;
+    prevRowsRef.current = rows;
+    if (!truoc) return;
+    const moi = soSanhSoLieu(truoc as unknown as Array<Record<string, unknown>>, rows as unknown as Array<Record<string, unknown>>);
+    if (moi.length > 0) {
+      const luc = new Date();
+      setFeed((f) => [...moi.map((m) => ({...m, luc})), ...f].slice(0, 40));
+    }
+  }, [rows, loadState]);
+
   // Đổi tổ chức/sự kiện (hoặc đóng panel): đặt lại dữ liệu cũ, vô hiệu phản hồi đang bay, nạp lại.
   useEffect(() => {
     session.reset();
@@ -186,6 +222,9 @@ export function OrganizerPricingPanel({
       setLoadError('Bạn không có quyền cấu hình giá cho sự kiện này.');
       return () => session.reset();
     }
+    prevRowsRef.current = null;
+    setFeed([]);
+    setLiveOn(false);
     setLoadState('loading');
     void refreshMetrics();
     return () => session.reset();
@@ -202,6 +241,57 @@ export function OrganizerPricingPanel({
     });
     return () => scope.cleanup();
   }, []);
+
+  // Theo dõi trực tiếp: khi bật, định kỳ tính lại đề xuất (kèm tự duyệt) rồi nạp số liệu. Chỉ chạy khi trang còn mở.
+  const tickRef = useRef<() => Promise<void>>(async () => {});
+  tickRef.current = async () => {
+    if (session.busy || loadState !== 'ready') return;
+    const outcome = await runPricingNow(session, servicesRef.current, ctxRef.current);
+    if (outcome.status === 'done') setRunResult({result: outcome.result, summary: outcome.summary});
+    await refreshMetrics();
+    setLiveAt(new Date());
+  };
+  useEffect(() => {
+    if (!liveOn) return undefined;
+    void tickRef.current();
+    const timer = window.setInterval(() => void tickRef.current(), CHU_KY_THEO_DOI_MS);
+    return () => window.clearInterval(timer);
+  }, [liveOn]);
+
+  async function handleBatThuNghiem(bat: boolean) {
+    if (thuNghiemBusy || session.busy) return;
+    setThuNghiemBusy(true);
+    setThuNghiemNote(null);
+    try {
+      await thuNghiemServices.batCheDoThuNghiem(event.id, bat);
+      setThuNghiemNote({loai: 'ok', text: bat ? 'Đã bật chế độ thử nghiệm.' : 'Đã tắt chế độ thử nghiệm.'});
+      await refreshMetrics();
+    } catch (e) {
+      setThuNghiemNote({loai: 'loi', text: e instanceof Error ? e.message : 'Không đổi được chế độ thử nghiệm.'});
+    } finally {
+      setThuNghiemBusy(false);
+    }
+  }
+
+  async function handleDatLai() {
+    if (thuNghiemBusy || session.busy) return;
+    setThuNghiemBusy(true);
+    setThuNghiemNote(null);
+    setXacNhanDatLai(false);
+    try {
+      const kq = await thuNghiemServices.datLaiSuKienThuNghiem(event.id);
+      setThuNghiemNote({
+        loai: 'ok',
+        text: `Đã đặt lại: trả ${kq.gheDaTraVeTrong} ghế về trống, xóa ${kq.luotGiuChoDaXoa} lượt giữ chỗ/mua, hết hạn ${kq.deXuatDaHetHan} đề xuất, đưa ${kq.khuDuaVeGiaGoc} khu về giá gốc.`,
+      });
+      setRunResult(null);
+      await refreshMetrics();
+    } catch (e) {
+      setThuNghiemNote({loai: 'loi', text: e instanceof Error ? e.message : 'Không đặt lại được.'});
+    } finally {
+      setThuNghiemBusy(false);
+    }
+  }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const dialog = dialogRef.current;
@@ -382,6 +472,47 @@ export function OrganizerPricingPanel({
             <>
               <div hidden={view !== 'tong-quan' && view !== 'tat-ca'}>
                 <OrganizerPriceOverview rows={rows} moPhong={simulated} onGoto={(v) => setView(v)} />
+                <section className="org-pricing-section org-live" aria-labelledby="pricing-live-title">
+                  <div className="org-ph-head">
+                    <h3 id="pricing-live-title" className="org-pricing-section-title">
+                      Theo dõi trực tiếp
+                    </h3>
+                    {liveOn && <span className="org-chip org-live-chip">Đang theo dõi</span>}
+                  </div>
+                  <label className="org-live-toggle" htmlFor="pricing-live-toggle">
+                    <input
+                      id="pricing-live-toggle"
+                      type="checkbox"
+                      checked={liveOn}
+                      onChange={(e) => setLiveOn(e.target.checked)}
+                      disabled={locked && !liveOn}
+                    />
+                    <span>
+                      <strong>Tự tính lại đề xuất mỗi 15 giây</strong>
+                      <span className="org-live-sub">
+                        Chỉ chạy khi trang này đang mở (không có tiến trình nền). Khu để chế độ tự duyệt sẽ tự đổi giá khi mức đổi
+                        nằm trong ngưỡng; còn lại vào danh sách chờ duyệt.
+                        {liveAt ? ` Cập nhật lúc ${liveAt.toLocaleTimeString('vi-VN')}.` : ''}
+                      </span>
+                    </span>
+                  </label>
+                  {feed.length === 0 ? (
+                    <p className="org-live-empty">
+                      Chưa có thay đổi nào. Khi có người mua vé hoặc giá đổi, diễn biến hiện ở đây theo thời gian.
+                    </p>
+                  ) : (
+                    <ul className="org-live-feed" aria-live="polite">
+                      {feed.map((f, i) => (
+                        <li key={`${f.luc.getTime()}-${i}`} className={`org-live-item${f.huong === 'TANG' ? ' is-up' : f.huong === 'GIAM' ? ' is-down' : ''}`}>
+                          <time className="org-live-time" dateTime={f.luc.toISOString()}>
+                            {f.luc.toLocaleTimeString('vi-VN')}
+                          </time>
+                          <span>{f.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               <section className="org-pricing-section org-guide" aria-labelledby="pricing-guide-title">
                 <h3 id="pricing-guide-title" className="org-pricing-section-title">
                   Cách hoạt động
@@ -423,6 +554,32 @@ export function OrganizerPricingPanel({
                   onSaved={() => void refreshMetrics()}
                   onBusyChange={setConfigBusy}
                 />
+              </section>
+              <section className="org-pricing-section" aria-labelledby="pricing-thunghiem-title">
+                <h3 id="pricing-thunghiem-title" className="org-pricing-section-title">
+                  Chế độ thử nghiệm
+                </h3>
+                <label className="org-live-toggle" htmlFor="pricing-thunghiem-toggle">
+                  <input
+                    id="pricing-thunghiem-toggle"
+                    type="checkbox"
+                    checked={rows.some((r) => r.mo_phong === true)}
+                    onChange={(e) => void handleBatThuNghiem(e.target.checked)}
+                    disabled={thuNghiemBusy || locked}
+                  />
+                  <span>
+                    <strong>Đây là sự kiện thử nghiệm</strong>
+                    <span className="org-live-sub">
+                      Bật để dùng Giả lập nhu cầu và nút Đặt lại sự kiện (xóa lượt mua, trả ghế về trống, đưa giá về giá gốc). Chỉ
+                      bật cho sự kiện demo; không bật cho sự kiện đang bán vé thật.
+                    </span>
+                  </span>
+                </label>
+                {thuNghiemNote && (
+                  <p className={thuNghiemNote.loai === 'ok' ? 'org-am-ok' : 'org-am-error'} role={thuNghiemNote.loai === 'ok' ? 'status' : 'alert'}>
+                    {thuNghiemNote.text}
+                  </p>
+                )}
               </section>
               </div>
 
@@ -722,6 +879,40 @@ export function OrganizerPricingPanel({
                       </>
                     )}
                   </div>
+                </section>
+              )}
+              {simulationEnabled && (
+                <section className="org-pricing-section" aria-labelledby="pricing-datlai-title">
+                  <h3 id="pricing-datlai-title" className="org-pricing-section-title">
+                    Đặt lại sự kiện thử nghiệm
+                  </h3>
+                  <p className="org-pricing-hint">
+                    Xóa mọi lượt giữ chỗ và mua vé, trả tất cả ghế về trống, hết hạn đề xuất đang chờ và đưa giá khán giả về giá gốc để
+                    demo lại từ đầu. Nhật ký đổi giá là bất biến nên vẫn giữ các lần đổi cũ.
+                  </p>
+                  {!xacNhanDatLai ? (
+                    <button type="button" className="org-btn org-btn-secondary" onClick={() => setXacNhanDatLai(true)} disabled={locked}>
+                      Đặt lại sự kiện này
+                    </button>
+                  ) : (
+                    <div className="org-alert org-alert-warning" role="alert">
+                      <IconAlertTriangle size={16} className="org-alert-icon" />
+                      <div className="org-alert-body">
+                        <p>Thao tác này xóa dữ liệu mua vé của sự kiện này và không hoàn tác được. Tiếp tục?</p>
+                        <button type="button" className="org-btn org-btn-primary" onClick={() => void handleDatLai()} disabled={thuNghiemBusy}>
+                          Xác nhận đặt lại
+                        </button>{' '}
+                        <button type="button" className="org-btn org-btn-secondary" onClick={() => setXacNhanDatLai(false)}>
+                          Hủy
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {thuNghiemNote && (
+                    <p className={thuNghiemNote.loai === 'ok' ? 'org-am-ok' : 'org-am-error'} role={thuNghiemNote.loai === 'ok' ? 'status' : 'alert'}>
+                      {thuNghiemNote.text}
+                    </p>
+                  )}
                 </section>
               )}
               </div>

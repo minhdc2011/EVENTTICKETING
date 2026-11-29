@@ -9,7 +9,7 @@
 
 | Tệp | Nội dung chính | Sơ đồ đi kèm |
 |---|---|---|
-| [01_SPRINT2_REQUIREMENTS_AND_TRACEABILITY.md](./01_SPRINT2_REQUIREMENTS_AND_TRACEABILITY.md) | Danh mục Use Case Sprint 2 (`UC-T2-01..03`, `UC-T4-01..09`, `UC-BTC-06..07`) và Ma trận truy vết 4 chiều (`UC → FR → ERD 21 bảng → B-C-E Class → Sequence/Activity → Kiểm thử`) | `uc_sprint2_overview` |
+| [01_SPRINT2_REQUIREMENTS_AND_TRACEABILITY.md](./01_SPRINT2_REQUIREMENTS_AND_TRACEABILITY.md) | Danh mục Use Case Sprint 2 (`UC-T2-01..03`, `UC-T4-01..10`, `UC-BTC-06..07`) và Ma trận truy vết 4 chiều (`UC → FR → ERD 21 bảng → B-C-E Class → Sequence/Activity → Kiểm thử`) | `uc_sprint2_overview` |
 | [02_SPRINT2_ANALYSIS_AND_SYSTEM_DESIGN.md](./02_SPRINT2_ANALYSIS_AND_SYSTEM_DESIGN.md) | Phân tích & thiết kế hướng đối tượng B-C-E: Use Case, 2 Activity Diagrams, 2 Class Diagrams (toàn hệ thống + trọng tâm Sprint 2), 4 Sequence Diagrams chuẩn mã nguồn (kèm cả mã nguồn Mermaid và ảnh PNG 2x / SVG) | `uc_sprint2_overview`, `act_s2_01..02`, `cd_sprint2_bce_focus`, `class_diagram_bce_overview`, `sd_s2_01..04` |
 | [03_SPRINT2_DATABASE_DESIGN_21_TABLES.md](./03_SPRINT2_DATABASE_DESIGN_21_TABLES.md) | Thiết kế CSDL đầy đủ **21 bảng `public` thật** (14 bảng Sprint 1/3 + 5 bảng Nghiệp vụ/Audit bất biến + 2 bảng Kỹ thuật Demo/Mô phỏng), từ điển dữ liệu, 3 loại quan hệ và các Trigger bảo vệ toàn vẹn | `erd_full_21_tables`, `erd_sprint2_subsystem` |
 

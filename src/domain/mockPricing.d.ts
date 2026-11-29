@@ -597,3 +597,30 @@ export function moPhongNhuCau(
   kichBan: KichBanMoPhong | string,
   now: MockNow,
 ): MockTransitionResult<MoPhongNhuCauResult>;
+
+export interface MockThuNghiemResult {
+  ok: true;
+  suKienId: number;
+  cheDoThuNghiem: boolean;
+  nhan: typeof NHAN_MO_PHONG;
+}
+export interface MockDatLaiResult {
+  ok: true;
+  suKienId: number;
+  luotGiuChoDaXoa: number;
+  gheDaTraVeTrong: number;
+  soGiaLapDaXoa: number;
+  deXuatDaHetHan: number;
+  khuDuaVeGiaGoc: number;
+  nhan: typeof NHAN_MO_PHONG;
+}
+export function datCheDoThuNghiem(
+  state: MockPricingState,
+  input: {suKienId: number; bat: boolean; nguoiDung?: MockNguoiDung | null},
+  now: MockNow,
+): MockTransitionResult<MockThuNghiemResult | MockLoiResult>;
+export function datLaiSuKienThuNghiem(
+  state: MockPricingState,
+  input: {suKienId: number; nguoiDung?: MockNguoiDung | null},
+  now: MockNow,
+): MockTransitionResult<MockDatLaiResult | MockLoiResult>;

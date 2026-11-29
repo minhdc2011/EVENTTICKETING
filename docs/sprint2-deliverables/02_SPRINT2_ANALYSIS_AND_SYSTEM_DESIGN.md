@@ -30,6 +30,7 @@ flowchart LR
     T406([UC-T4-06 Xem biến động giá & giải thích đề xuất])
     T407([UC-T4-07 Xem tình hình bán & nhận xét giá])
     T408([UC-T4-08 Chế độ duyệt: tự duyệt <= X%])
+    T410([UC-T4-10 Chế độ thử nghiệm, theo dõi trực tiếp, đặt lại])
     B06([UC-BTC-06 Cấu hình hạn mức vé & OTP])
     B07([UC-BTC-07 Xóa mềm sự kiện DA_AN])
   end
@@ -46,6 +47,7 @@ flowchart LR
   BTC --- T406
   BTC --- T407
   BTC --- T408
+  BTC --- T410
   BTC --- B06
   BTC --- B07
   T402 -. include .-> T405

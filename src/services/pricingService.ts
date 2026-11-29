@@ -28,6 +28,8 @@ import {
   NHAN_MO_PHONG,
   createMockState,
   datCheDoDuyetGia as datCheDoDuyetMock,
+  datCheDoThuNghiem as datCheDoThuNghiemMock,
+  datLaiSuKienThuNghiem as datLaiSuKienThuNghiemMock,
   deXuatTuDong,
   duyetDeXuatGia as duyetDeXuatMock,
   hetHanDeXuatGia,
@@ -1447,4 +1449,72 @@ export async function chayDinhGiaNgayCoTuDuyet(
     }
   }
   return {...run, tuDuyet};
+}
+
+// ---------------------------------------------------------------------------
+// Chế độ thử nghiệm theo sự kiện và đặt lại sự kiện thử nghiệm
+// ---------------------------------------------------------------------------
+
+export type DatLaiSuKienResult = DichVuMeta & {
+  suKienId: number;
+  luotGiuChoDaXoa: number;
+  gheDaTraVeTrong: number;
+  soGiaLapDaXoa: number;
+  deXuatDaHetHan: number;
+  khuDuaVeGiaGoc: number;
+};
+
+/** Bật/tắt chế độ thử nghiệm của một sự kiện (chủ sở hữu/quản trị). Chỉ khi bật mới có Giả lập và Đặt lại. */
+export async function batCheDoThuNghiem(
+  suKienId: number,
+  bat: boolean,
+  opts: PricingServiceOptions = {},
+): Promise<DichVuMeta & {suKienId: number; cheDoThuNghiem: boolean}> {
+  kiemTraSuKienId(suKienId);
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const {state, result} = datCheDoThuNghiemMock(phien.state, {suKienId, bat, nguoiDung: opts.nguoiDung ?? DEMO_NGUOI_DUNG}, phien.now);
+    if ('loi' in result) throw loiMockSangError(result.loi);
+    luuPhien(phien, state);
+    return {...datMeta(phien.meta), suKienId, cheDoThuNghiem: result.cheDoThuNghiem};
+  }
+  const client = layClient(opts) as unknown as RpcNguLieu;
+  const {data, error} = await client.rpc('bat_che_do_thu_nghiem', {p_su_kien_id: suKienId, p_bat: bat});
+  if (error) throw new PricingServiceError(error.message, error.code);
+  const d = (data ?? {}) as Record<string, unknown>;
+  return {...datMeta(null), suKienId, cheDoThuNghiem: d.cheDoThuNghiem === true};
+}
+
+/**
+ * Đặt lại sự kiện thử nghiệm: xóa lượt mua, trả ghế về trống, hết hạn đề xuất chờ, đưa giá về giá gốc.
+ * Máy chủ từ chối khi sự kiện chưa bật chế độ thử nghiệm. Nhật ký đổi giá không bị xóa.
+ */
+export async function datLaiSuKienThuNghiem(suKienId: number, opts: PricingServiceOptions = {}): Promise<DatLaiSuKienResult> {
+  kiemTraSuKienId(suKienId);
+  let d: Record<string, unknown>;
+  let meta: DichVuMeta;
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const {state, result} = datLaiSuKienThuNghiemMock(phien.state, {suKienId, nguoiDung: opts.nguoiDung ?? DEMO_NGUOI_DUNG}, phien.now);
+    if ('loi' in result) throw loiMockSangError(result.loi);
+    luuPhien(phien, state);
+    d = result as unknown as Record<string, unknown>;
+    meta = datMeta(phien.meta);
+  } else {
+    const client = layClient(opts) as unknown as RpcNguLieu;
+    const {data, error} = await client.rpc('dat_lai_su_kien_thu_nghiem', {p_su_kien_id: suKienId});
+    if (error) throw new PricingServiceError(error.message, error.code);
+    d = (data ?? {}) as Record<string, unknown>;
+    meta = datMeta(null);
+  }
+  const n = (k: string) => (Number.isFinite(Number(d[k])) ? Number(d[k]) : 0);
+  return {
+    ...meta,
+    suKienId,
+    luotGiuChoDaXoa: n('luotGiuChoDaXoa'),
+    gheDaTraVeTrong: n('gheDaTraVeTrong'),
+    soGiaLapDaXoa: n('soGiaLapDaXoa'),
+    deXuatDaHetHan: n('deXuatDaHetHan'),
+    khuDuaVeGiaGoc: n('khuDuaVeGiaGoc'),
+  };
 }
