@@ -1,0 +1,78 @@
+/* Tổng quan giá cho BTC: chỉ dùng token --org-*; trạng thái luôn kèm chữ, không chỉ màu. */
+.org-ov {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.org-ov-sum {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-ov-num {
+  font-family: var(--org-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.org-ov-sub {
+  font-size: 12.5px;
+  color: var(--org-text-muted);
+}
+
+.org-ov-name {
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-ov-link {
+  padding: 0;
+  font: inherit;
+  color: var(--org-lime-dark);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.org-ov-link:focus-visible {
+  outline: 2px solid var(--org-lime);
+  outline-offset: 2px;
+}
+
+.org-ov-note {
+  min-width: 260px;
+}
+
+.org-ov-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--org-border-default);
+  border-radius: 999px;
+  color: var(--org-text-secondary);
+  white-space: nowrap;
+}
+
+.org-ov-chip-hop-ly {
+  color: var(--org-status-success);
+  border-color: var(--org-status-success);
+}
+
+.org-ov-chip-nen-tang,
+.org-ov-chip-nen-giam,
+.org-ov-chip-cho-duyet {
+  color: var(--org-status-warning);
+  border-color: var(--org-status-warning);
+}
+
+.org-ov-text {
+  font-size: 13px;
+  color: var(--org-text-secondary);
+}
