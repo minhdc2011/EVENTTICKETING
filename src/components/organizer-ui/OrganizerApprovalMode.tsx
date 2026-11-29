@@ -117,7 +117,7 @@ function MotKhu({row, hienTai, duocSua, services, onSaved}: MotKhuProps) {
           />
           <span>
             <strong>Tự duyệt khi mức đổi nhỏ</strong>
-            <span className="org-am-sub">Đề xuất đổi không quá ngưỡng được áp ngay khi bạn bấm Chạy tính giá; lớn hơn thì chờ bạn.</span>
+            <span className="org-am-sub">Đề xuất đổi không quá ngưỡng được áp ngay khi bạn bấm Tính đề xuất giá; lớn hơn thì chờ bạn.</span>
           </span>
         </label>
 
@@ -213,7 +213,7 @@ export function OrganizerApprovalMode({rows, duocSua, services = defaultServices
       <p className="org-am-lead">
         Hệ thống luôn tự tính đề xuất. Bạn chọn mức tự động cho từng khu: tự duyệt khi mức đổi nhỏ, còn đổi lớn vẫn chờ bạn.
         Tự duyệt không bỏ qua kiểm soát: mỗi lần đổi vẫn qua PriceGuard, kẹp sàn–trần, ghi nhật ký có tên người bấm, và chỉ
-        xảy ra lúc bạn bấm Chạy tính giá (không có tiến trình chạy ngầm).
+        xảy ra lúc bạn bấm Tính đề xuất giá (không có tiến trình chạy ngầm).
       </p>
 
       {trangThai === 'loading' && (

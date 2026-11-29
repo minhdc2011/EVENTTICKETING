@@ -517,6 +517,11 @@ export function OrganizerPriceProposals({
         )}
       </div>
 
+      <p className="org-pricing-hint">
+        Mỗi đề xuất do hệ thống tính bằng công thức cố định (mức lấp đầy, tốc độ bán, thời gian còn lại), không phải AI và không
+        phải mẫu soạn sẵn. Giá chỉ đổi khi bạn duyệt; đề xuất tự hết hạn sau 120 phút.
+      </p>
+
       <div className="org-proposals-feedback" aria-live="polite">
         {allowed && banner && (
           <div

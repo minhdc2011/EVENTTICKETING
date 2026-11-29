@@ -138,6 +138,7 @@ export function OrganizerPriceHistory({suKienId, rows, moPhong, services = defau
               onClick={() => setChon(r.khu_vuc_id)}
             >
               <span className="org-ph-zone-name">{nhanKhu(r)}</span>
+              {!r.co_quy_tac && <span className="org-ph-zone-off">Chưa bật giá động</span>}
               <span className="org-ph-zone-price">
                 {r.gia_hien_hanh !== null ? `${vnd.format(r.gia_hien_hanh)} đ` : '—'}
               </span>
@@ -168,6 +169,16 @@ export function OrganizerPriceHistory({suKienId, rows, moPhong, services = defau
       {trangThai === 'ready' && chuoi && (
         <>
           <div role="tabpanel">
+            {!khuChon.co_quy_tac ? (
+              <div className="org-pricing-state" role="status">
+                <IconInfoCircle size={18} />
+                <span>
+                  Khu này chưa bật định giá động nên chưa có khung sàn–trần và chưa có biểu đồ. Giá đang là{' '}
+                  {khuChon.gia_hien_hanh !== null ? `${vnd.format(khuChon.gia_hien_hanh)} đ` : '—'}. Cấu hình bằng mẫu thiết lập
+                  nhanh ở mục bên dưới để theo dõi biến động.
+                </span>
+              </div>
+            ) : (
             <PriceTimelineChart
               diem={chuoi.diem}
               moc={chuoi.moc}
@@ -176,6 +187,7 @@ export function OrganizerPriceHistory({suKienId, rows, moPhong, services = defau
               giaHienHanh={khuChon.gia_hien_hanh}
               tenKhu={nhanKhu(khuChon)}
             />
+            )}
           </div>
 
           <div className="org-ph-log-head">

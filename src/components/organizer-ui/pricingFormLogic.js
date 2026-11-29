@@ -6,7 +6,7 @@ export const PRICING_FIELDS = [
   {key: 'giaSan', sqlParam: 'p_gia_san', label: 'Giá sàn', scale: 2, max: 1e10},
   {key: 'giaTran', sqlParam: 'p_gia_tran', label: 'Giá trần', scale: 2, max: 1e10},
   {key: 'buocNhayGia', sqlParam: 'p_buoc_nhay_gia', label: 'Bước nhảy giá', scale: 2, max: 1e10},
-  {key: 'bienDoToiDa', sqlParam: 'p_bien_do_toi_da', label: 'Biên độ tối đa', scale: 4, max: 10},
+  {key: 'bienDoToiDa', sqlParam: 'p_bien_do_toi_da', label: 'Mức đổi tối đa mỗi lần (0,1 = 10%)', scale: 4, max: 10},
   {key: 'nguongLapDayThap', sqlParam: 'p_nguong_lap_day_thap', label: 'Ngưỡng lấp đầy thấp', scale: 4, max: 10},
   {key: 'nguongLapDayCao', sqlParam: 'p_nguong_lap_day_cao', label: 'Ngưỡng lấp đầy cao', scale: 4, max: 10},
   {key: 'trongSoLapDay', sqlParam: 'p_trong_so_lap_day', label: 'Trọng số lấp đầy', scale: 4, max: 10},

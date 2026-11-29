@@ -40,6 +40,7 @@ import type {
 } from './pricingPanelController';
 import {IconAlertTriangle, IconArrowRight, IconClose, IconInfoCircle, IconPlay, IconSpinner} from './OrganizerIcons';
 import './organizer-pricing.css';
+import './organizer-approval-mode.css';
 
 const defaultServices: PricingServices = {
   laySoLieuDinhGia: pricingService.laySoLieuDinhGia,
@@ -65,9 +66,9 @@ const dateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
 });
 
 const KICH_BAN_LABELS: Record<KichBan, string> = {
-  ban_nhanh: 'ban_nhanh — Bán nhanh',
-  ban_cham: 'ban_cham — Bán chậm',
-  ban_deu: 'ban_deu — Bán đều',
+  ban_nhanh: 'Bán nhanh (nhiều vé bán trong 6 giờ gần nhất)',
+  ban_cham: 'Bán chậm (gần như không bán được)',
+  ban_deu: 'Bán đều (đúng tiến độ)',
 };
 
 const ALERT_TYPE_LABELS: Record<'BINH_THUONG' | 'CHAM_GIA_TRAN' | 'CHAM_GIA_SAN', string> = {
@@ -341,6 +342,26 @@ export function OrganizerPricingPanel({
 
           {loadState === 'ready' && rows.length > 0 && (
             <>
+              <section className="org-pricing-section org-guide" aria-labelledby="pricing-guide-title">
+                <h3 id="pricing-guide-title" className="org-pricing-section-title">
+                  Cách hoạt động
+                </h3>
+                <ol className="org-guide-steps">
+                  <li>
+                    <strong>Bạn đặt khung giá</strong> cho từng khu: giá sàn, giá trần và mức đổi tối đa mỗi lần. Dùng mẫu thiết lập
+                    nhanh ở mục Cấu hình, không cần nhập từng chỉ số.
+                  </li>
+                  <li>
+                    <strong>Hệ thống tính đề xuất</strong> bằng công thức cố định từ số vé đã bán, tốc độ bán và thời gian còn
+                    lại. Đây không phải AI và không phải mẫu soạn sẵn. Bấm <em>Tính đề xuất giá ngay</em> để tính.
+                  </li>
+                  <li>
+                    <strong>Bạn quyết định</strong>: duyệt từng đề xuất, hoặc cho khu tự duyệt khi mức đổi nhỏ. Giá chỉ đổi sau
+                    bước này; khán giả thấy giá mới ngay.
+                  </li>
+                </ol>
+              </section>
+
               <OrganizerPriceHistory suKienId={event.id} rows={rows} moPhong={simulated} />
         <OrganizerPriceWhatIf rows={rows} moPhong={simulated} />
 
@@ -365,8 +386,12 @@ export function OrganizerPricingPanel({
 
               <section className="org-pricing-section" aria-labelledby="pricing-run-title">
                 <h3 id="pricing-run-title" className="org-pricing-section-title">
-                  Chạy ngay
+                  Tính đề xuất giá
                 </h3>
+                <p className="org-pricing-hint">
+                  Hệ thống chưa tự chạy nền, nên bạn bấm nút này mỗi khi muốn cập nhật đề xuất. Nó tính cho mọi khu đã bật định giá
+                  động và đưa kết quả vào danh sách chờ duyệt bên dưới. Giá khán giả chưa đổi, trừ khu bạn cho tự duyệt.
+                </p>
                 <div className="org-pricing-run-controls">
                   <button type="button" className="org-btn org-btn-primary" onClick={handleRunNow} disabled={locked}>
                     {runningNow ? (
@@ -377,7 +402,7 @@ export function OrganizerPricingPanel({
                     ) : (
                       <>
                         <IconPlay size={15} />
-                        <span>Chạy tính giá ngay</span>
+                        <span>Tính đề xuất giá ngay</span>
                       </>
                     )}
                   </button>
@@ -393,11 +418,11 @@ export function OrganizerPricingPanel({
                     <>
                       <div className="org-pricing-summary-grid">
                         <div className="org-pricing-summary-card">
-                          <span className="org-pricing-summary-label">Đã lưu</span>
+                          <span className="org-pricing-summary-label">Đã lưu đề xuất</span>
                           <strong className="org-pricing-summary-value">{runResult.summary.counts.DA_LUU}</strong>
                         </div>
                         <div className="org-pricing-summary-card">
-                          <span className="org-pricing-summary-label">Bỏ qua</span>
+                          <span className="org-pricing-summary-label">Bỏ qua (không cần đổi hoặc thiếu dữ liệu)</span>
                           <strong className="org-pricing-summary-value">{runResult.summary.counts.BO_QUA}</strong>
                         </div>
                         <div className="org-pricing-summary-card">
@@ -500,8 +525,13 @@ export function OrganizerPricingPanel({
               {simulationEnabled && (
                 <section className="org-pricing-section" aria-labelledby="pricing-sim-title">
                   <h3 id="pricing-sim-title" className="org-pricing-section-title">
-                    Simulator nhu cầu <span className="org-chip org-pricing-sim-label">{NHAN_MO_PHONG_UI}</span>
+                    Giả lập nhu cầu (chỉ dùng khi demo) <span className="org-chip org-pricing-sim-label">{NHAN_MO_PHONG_UI}</span>
                   </h3>
+                  <p className="org-pricing-hint">
+                    Chưa có khán giả thật mua vé, nên công cụ này tạo dữ liệu bán vé giả (một số ghế chuyển sang Đã bán) theo kịch
+                    bản bạn chọn. Giả lập xong, bấm <em>Tính đề xuất giá ngay</em> để xem hệ thống phản ứng. Các ghế giả lập được
+                    đặt lại mỗi lần giả lập.
+                  </p>
                   <div className="org-pricing-sim-controls">
                     <div className="org-pricing-sim-select-wrap">
                       <label className="org-label" htmlFor="pricing-kich-ban">
@@ -525,10 +555,10 @@ export function OrganizerPricingPanel({
                       {simulating ? (
                         <>
                           <IconSpinner size={15} />
-                          <span>Đang mô phỏng…</span>
+                          <span>Đang giả lập…</span>
                         </>
                       ) : (
-                        <span>Chạy mô phỏng</span>
+                        <span>Giả lập nhu cầu</span>
                       )}
                     </button>
                   </div>
@@ -601,7 +631,7 @@ export function OrganizerPricingPanel({
 
                             <div className="org-pricing-next-step">
                               <span>
-                                Bước tiếp theo: chạy tính giá ngay để engine tính đề xuất giá mới từ dữ liệu mô phỏng này.
+                                Bước tiếp theo: bấm Tính đề xuất giá ngay để hệ thống tính đề xuất mới từ dữ liệu giả lập này.
                               </span>
                               <button
                                 type="button"
@@ -617,7 +647,7 @@ export function OrganizerPricingPanel({
                                 ) : (
                                   <>
                                     <IconPlay size={15} />
-                                    <span>Chạy tính giá tiếp</span>
+                                    <span>Tính đề xuất giá tiếp</span>
                                   </>
                                 )}
                               </button>

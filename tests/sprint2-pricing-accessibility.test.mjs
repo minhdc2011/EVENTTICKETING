@@ -918,8 +918,8 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
     assert.equal(tabWrapEv.defaultPrevented, true);
     assert.equal(dom.doc.activeElement, panelCloseBtn);
 
-    // Khi panel đang gửi ("Chạy tính giá ngay"), nút đóng bị disabled và Escape bị chặn.
-    const runBtn = panelDialog.querySelectorAll('button').find((b) => b.textContent.includes('Chạy tính giá ngay'));
+    // Khi panel đang gửi ("Tính đề xuất giá ngay"), nút đóng bị disabled và Escape bị chặn.
+    const runBtn = panelDialog.querySelectorAll('button').find((b) => b.textContent.includes('Tính đề xuất giá ngay'));
     await act(async () => {
       dom.click(runBtn);
     });
@@ -1063,7 +1063,7 @@ test('AC3: lỗi cấu hình, 403, xung đột 409, trạng thái chờ và kế
     assert.ok(infoAlert);
     assert.match(infoAlert.textContent, /1 đề xuất chờ duyệt đã bị vô hiệu/);
 
-    // 3. Chạy tính giá ngay & Simulator có vùng aria-live="polite" cho kết quả bất đồng bộ.
+    // 3. Tính đề xuất giá ngay & Simulator có vùng aria-live="polite" cho kết quả bất đồng bộ.
     // Vùng live phải được mount sẵn (rỗng) trước khi có kết quả, và cùng node đó được cập nhật sau đó.
     const defaultRun = panelServices.chayDinhGiaNgay;
     const defaultSim = panelServices.moPhongNhuCau;
@@ -1085,7 +1085,7 @@ test('AC3: lỗi cấu hình, 403, xung đột 409, trạng thái chờ và kế
     assert.ok(simLiveInitial);
     assert.equal(simLiveInitial.textContent.trim(), '');
 
-    const runBtn = container.querySelectorAll('button').find((b) => b.textContent.includes('Chạy tính giá ngay'));
+    const runBtn = container.querySelectorAll('button').find((b) => b.textContent.includes('Tính đề xuất giá ngay'));
     await act(async () => {
       dom.click(runBtn);
     });
@@ -1105,7 +1105,7 @@ test('AC3: lỗi cấu hình, 403, xung đột 409, trạng thái chờ và kế
     const simLiveBefore = container.querySelector('[data-pricing-sim-result][aria-live="polite"]');
     assert.ok(simLiveBefore);
     assert.equal(simLiveBefore.textContent.trim(), '');
-    const simBtn = container.querySelectorAll('button').find((b) => b.textContent.includes('Chạy mô phỏng'));
+    const simBtn = container.querySelectorAll('button').find((b) => b.textContent.includes('Giả lập nhu cầu'));
     await act(async () => {
       dom.click(simBtn);
     });
