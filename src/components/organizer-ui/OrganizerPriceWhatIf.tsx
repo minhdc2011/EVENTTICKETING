@@ -34,6 +34,7 @@ function nhanKhu(row: SoLieuDinhGiaRow): string {
 const LY_DO_KHONG_CHAY: Record<string, string> = {
   THIEU_DU_LIEU: 'Chưa đủ số liệu của khu này (giá hiện hành, số vé, thời gian còn lại) để mô phỏng.',
   DU_LIEU_KHONG_HOP_LE: 'Số liệu của khu này chưa hợp lệ để mô phỏng. Kiểm tra lại cấu hình giá.',
+  CHUA_BAT_GIA_DONG: 'Khu này chưa bật định giá động nên không có khung giá để mô phỏng. Chọn khu khác hoặc cấu hình giá cho khu này.',
   HET_VE_TRONG: 'Khu này đã hết vé trống nên đổi giá không còn tác động tới doanh thu.',
 };
 
@@ -53,15 +54,15 @@ export function OrganizerPriceWhatIf({rows, moPhong}: OrganizerPriceWhatIfProps)
 
   // Mặc định chọn khu còn vé trống đầu tiên; khu hết vé không có gì để mô phỏng.
   const khuMacDinh =
-    rows.find((r) => (r.n_total ?? 0) - (r.n_sold ?? 0) - (r.n_hold ?? 0) > 0) ?? rows[0] ?? null;
+    rows.find((r) => r.co_quy_tac && (r.n_total ?? 0) - (r.n_sold ?? 0) - (r.n_hold ?? 0) > 0) ??
+    rows.find((r) => (r.n_total ?? 0) - (r.n_sold ?? 0) - (r.n_hold ?? 0) > 0) ??
+    rows[0] ??
+    null;
   const khu = rows.find((r) => r.khu_vuc_id === khuId) ?? khuMacDinh;
 
   const kq = useMemo(() => {
     if (!khu) return null;
-    const u0 =
-      typeof khu.v_actual === 'number' && typeof khu.v_target === 'number' && khu.v_target > 0
-        ? khu.v_actual / khu.v_target
-        : null;
+    if (!khu.co_quy_tac) return {ok: false as const, lyDo: 'CHUA_BAT_GIA_DONG' as const};
     return moPhongWhatIf({
       quyTac: {
         giaGoc: khu.gia_goc,
@@ -82,7 +83,6 @@ export function OrganizerPriceWhatIf({rows, moPhong}: OrganizerPriceWhatIfProps)
       gioConLai: khu.t_rem_gio,
       kichBan,
       doNhay,
-      u0,
     });
   }, [khu, kichBan, doNhay]);
 
@@ -110,6 +110,7 @@ export function OrganizerPriceWhatIf({rows, moPhong}: OrganizerPriceWhatIfProps)
             {rows.map((r) => (
               <option key={`${r.suat_dien_id}-${r.khu_vuc_id}`} value={r.khu_vuc_id}>
                 {nhanKhu(r)}
+                {r.co_quy_tac ? '' : ' (chưa bật giá động)'}
               </option>
             ))}
           </select>
@@ -215,7 +216,7 @@ export function OrganizerPriceWhatIf({rows, moPhong}: OrganizerPriceWhatIfProps)
           </div>
 
           <p className="org-wi-note">
-            Cách tính: chia {Math.round(kq.conTrongBanDau)} vé còn trống cho {kq.soChuKy} chu kỳ {kq.chuKyGio} giờ; mỗi chu
+            Giả định chu kỳ đầu bán đúng kỳ vọng. Cách tính: chia {Math.round(kq.conTrongBanDau)} vé còn trống cho {kq.soChuKy} chu kỳ {kq.chuKyGio} giờ; mỗi chu
             kỳ cầu = tốc độ cần để bán hết × hệ số kịch bản × (giá giữ ÷ giá đang bán)^{dnChon?.epsilon}. Giá động đi qua
             đúng công thức, biên độ mỗi chu kỳ, bước giá và sàn–trần của cấu hình hiện tại. Không có yếu tố ngẫu nhiên: cùng
             đầu vào luôn ra cùng kết quả.

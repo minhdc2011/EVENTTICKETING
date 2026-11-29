@@ -180,3 +180,107 @@
   line-height: 1.45;
   color: var(--org-text-muted);
 }
+
+/* ---------- Cách hoạt động, mẫu thiết lập nhanh, tùy chỉnh nâng cao ---------- */
+.org-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-guide-steps strong {
+  color: var(--org-text-primary);
+}
+
+.org-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.org-preset-legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-preset-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.org-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 260px;
+  text-align: left;
+  height: auto;
+  white-space: normal;
+}
+
+.org-preset-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--org-text-muted);
+}
+
+.org-preset-all {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.org-pricing-advanced {
+  margin: 4px 0 14px;
+  font-size: 13px;
+}
+
+.org-pricing-advanced > summary {
+  cursor: pointer;
+  margin-bottom: 10px;
+  color: var(--org-lime-dark);
+}
+
+.org-pricing-advanced > summary:focus-visible {
+  outline: 2px solid var(--org-lime);
+  outline-offset: 2px;
+}
+
+.org-ph-zone-off {
+  font-size: 11.5px;
+  color: var(--org-text-muted);
+}
+
+.org-btn.org-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  flex: 1 1 200px;
+  max-width: 280px;
+  height: auto;
+  min-height: 0;
+  padding: 10px 14px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.org-btn.org-preset-btn strong {
+  font-size: 13px;
+}

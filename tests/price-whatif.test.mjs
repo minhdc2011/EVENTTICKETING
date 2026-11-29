@@ -118,7 +118,7 @@ async function loadComponent(entry, exportName) {
 
 const HANG = {
   khu_vuc_id: 1, suat_dien_id: 1, su_kien_id: 1, ten_khu_vuc: 'Khu VIP', ma_khu_vuc: 'VIP',
-  gia_goc: 1_500_000, gia_san: 1_050_000, gia_tran: 2_250_000, gia_hien_hanh: 1_500_000,
+  co_quy_tac: true, kich_hoat: true, gia_goc: 1_500_000, gia_san: 1_050_000, gia_tran: 2_250_000, gia_hien_hanh: 1_500_000,
   buoc_nhay: 10_000, bien_do: 0.2, nguong_thap: 0.3, nguong_cao: 0.6,
   trong_so_lap_day: 1, trong_so_toc_do: 1, trong_so_thoi_gian: 1,
   n_total: 200, n_sold: 60, n_hold: 0, t_rem_gio: 170, v_actual: null, v_target: null,

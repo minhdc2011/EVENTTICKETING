@@ -2,7 +2,8 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import type React from 'react';
 import * as pricingService from '../../services/pricingService';
 import type {SoLieuDinhGiaRow} from '../../services/pricingService';
-import {PRICING_FIELDS} from './pricingFormLogic.js';
+import {PRICING_FIELDS, validatePricingForm} from './pricingFormLogic.js';
+import {MAU_THIET_LAP, moTaMauDaDien, tinhMauThietLap} from '../../domain/pricingPresets.js';
 import type {PricingFieldKey, PricingFormErrors} from './pricingFormLogic';
 import {
   buildFormValues,
@@ -20,6 +21,7 @@ import type {
   SaveNotice,
 } from './pricingPanelController';
 import {IconAlertTriangle, IconCheck, IconInfoCircle, IconSave, IconSpinner} from './OrganizerIcons';
+import './organizer-approval-mode.css';
 
 const defaultServices: Pick<PricingServices, 'luuCauHinhGia'> = {
   luuCauHinhGia: pricingService.luuCauHinhGia,
@@ -59,6 +61,9 @@ export function OrganizerPricingConfig({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [mauNote, setMauNote] = useState<string | null>(null);
+  const [applyingAll, setApplyingAll] = useState(false);
+  const [applyAllNote, setApplyAllNote] = useState<string | null>(null);
   const inputRefs = useRef<Partial<Record<PricingFieldKey, HTMLInputElement | null>>>({});
 
   const suatList = useMemo(() => groupBySuat(rows), [rows]);
@@ -75,6 +80,7 @@ export function OrganizerPricingConfig({
   }, [rows]);
 
   function loadKhu(khuVucId: number | null) {
+    setMauNote(null);
     setValues(buildFormValues(findRow(rows, khuVucId)));
     setErrors({});
     setNotice(null);
@@ -100,6 +106,59 @@ export function OrganizerPricingConfig({
       const {[key]: _removed, ...rest} = prev;
       return rest;
     });
+  }
+
+  function giaGocHienTai(): number | null {
+    const n = Number(String(values.giaGoc).trim().replace(',', '.'));
+    if (Number.isFinite(n) && n > 0) return n;
+    const g = findRow(rows, selection.khuVucId)?.gia_hien_hanh;
+    return typeof g === 'number' && g > 0 ? g : null;
+  }
+
+  function handleMau(ma: string) {
+    const mau = tinhMauThietLap(ma, giaGocHienTai());
+    if (!mau) {
+      setMauNote('Chưa có giá gốc để tính mẫu. Nhập giá gốc trước.');
+      return;
+    }
+    setValues(mau);
+    setErrors({});
+    setNotice(null);
+    setFailure(null);
+    setMauNote(moTaMauDaDien(ma, mau));
+  }
+
+  const khuChuaCauHinh = rows.filter((r) => r.co_quy_tac !== true && typeof r.gia_hien_hanh === 'number' && r.gia_hien_hanh > 0);
+
+  /** Áp một mẫu cho mọi khu chưa có quy tắc, mỗi khu lấy giá hiện hành làm giá gốc. Khu đã cấu hình không bị đụng tới. */
+  async function handleApplyAll(ma: string) {
+    if (applyingAll || saving || locked || session.busy) return;
+    setApplyingAll(true);
+    setApplyAllNote(null);
+    onBusyChange?.(true);
+    let ok = 0;
+    const loi: string[] = [];
+    for (const r of khuChuaCauHinh) {
+      const mau = tinhMauThietLap(ma, r.gia_hien_hanh);
+      const check = mau ? validatePricingForm(mau) : null;
+      if (!mau || !check || !check.ok) {
+        loi.push(r.ten_khu_vuc ?? r.ma_khu_vuc ?? `Khu #${r.khu_vuc_id}`);
+        continue;
+      }
+      try {
+        const res = await services.luuCauHinhGia(r.khu_vuc_id, check.params);
+        if (res.ok === false) loi.push(r.ten_khu_vuc ?? r.ma_khu_vuc ?? `Khu #${r.khu_vuc_id}`);
+        else ok += 1;
+      } catch {
+        loi.push(r.ten_khu_vuc ?? r.ma_khu_vuc ?? `Khu #${r.khu_vuc_id}`);
+      }
+    }
+    onBusyChange?.(false);
+    setApplyingAll(false);
+    setApplyAllNote(
+      `Đã cấu hình ${ok} khu${loi.length > 0 ? `; không áp được cho: ${loi.join(', ')}` : ''}. Giá khán giả chưa đổi; hệ thống chỉ bắt đầu đề xuất sau khi bạn bấm Tính đề xuất giá ngay.`,
+    );
+    onSaved?.();
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -161,7 +220,41 @@ export function OrganizerPricingConfig({
     }
   }
 
-  const disabled = saving || locked;
+  const disabled = saving || locked || applyingAll;
+
+  function renderField(f: (typeof PRICING_FIELDS)[number]) {
+          const id = `pricing-${f.key}`;
+          const errId = `${id}-error`;
+          const error = errors[f.key];
+          return (
+            <div className="org-pricing-field" key={f.key}>
+              <label className="org-label" htmlFor={id}>
+                {f.label}
+              </label>
+              <input
+                id={id}
+                ref={(el) => {
+                  inputRefs.current[f.key] = el;
+                }}
+                className="org-input org-pricing-num"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={values[f.key]}
+                onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errId : undefined}
+                disabled={disabled}
+              />
+              {error && (
+                <p id={errId} className="org-field-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+  }
+
 
   if (rows.length === 0) return null;
 
@@ -219,40 +312,53 @@ export function OrganizerPricingConfig({
         . Lưu cấu hình không tự áp giá mới cho khán giả.
       </p>
 
-      <div className="org-pricing-grid">
-        {PRICING_FIELDS.map((f) => {
-          const id = `pricing-${f.key}`;
-          const errId = `${id}-error`;
-          const error = errors[f.key];
-          return (
-            <div className="org-pricing-field" key={f.key}>
-              <label className="org-label" htmlFor={id}>
-                {f.label}
-              </label>
-              <input
-                id={id}
-                ref={(el) => {
-                  inputRefs.current[f.key] = el;
-                }}
-                className="org-input org-pricing-num"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                value={values[f.key]}
-                onChange={(e) => handleFieldChange(f.key, e.target.value)}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? errId : undefined}
-                disabled={disabled}
-              />
-              {error && (
-                <p id={errId} className="org-field-error" role="alert">
-                  {error}
-                </p>
-              )}
+      <fieldset className="org-preset" disabled={disabled}>
+        <legend className="org-preset-legend">Thiết lập nhanh theo giá gốc</legend>
+        <div className="org-preset-options">
+          {MAU_THIET_LAP.map((m) => (
+            <button key={m.ma} type="button" className="org-btn org-btn-secondary org-preset-btn" onClick={() => handleMau(m.ma)}>
+              <strong>{m.nhan}</strong>
+              <span className="org-preset-sub">{m.moTa}</span>
+            </button>
+          ))}
+        </div>
+        {mauNote && (
+          <p className="org-pricing-hint" role="status">
+            {mauNote}
+          </p>
+        )}
+        {khuChuaCauHinh.length > 0 && (
+          <div className="org-preset-all">
+            <span className="org-pricing-hint">
+              {khuChuaCauHinh.length} khu chưa bật định giá động. Áp mẫu cho tất cả các khu này (mỗi khu lấy giá hiện hành làm giá
+              gốc):
+            </span>
+            <div className="org-preset-options">
+              {MAU_THIET_LAP.map((m) => (
+                <button key={m.ma} type="button" className="org-btn org-btn-secondary" onClick={() => handleApplyAll(m.ma)}>
+                  {applyingAll ? 'Đang áp…' : `${m.nhan} cho mọi khu`}
+                </button>
+              ))}
             </div>
-          );
-        })}
+          </div>
+        )}
+        {applyAllNote && (
+          <p className="org-pricing-hint" role="status">
+            {applyAllNote}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="org-pricing-grid">
+        {PRICING_FIELDS.filter((f) => ['giaGoc', 'giaSan', 'giaTran', 'bienDoToiDa'].includes(f.key)).map(renderField)}
       </div>
+
+      <details className="org-pricing-advanced">
+        <summary>Tùy chỉnh nâng cao (bước giá, ngưỡng lấp đầy, trọng số)</summary>
+        <div className="org-pricing-grid">
+          {PRICING_FIELDS.filter((f) => !['giaGoc', 'giaSan', 'giaTran', 'bienDoToiDa'].includes(f.key)).map(renderField)}
+        </div>
+      </details>
 
       <div className="org-pricing-toggle">
         <input
