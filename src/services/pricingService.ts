@@ -5,7 +5,8 @@
  *
  * - Nhánh thật: chỉ gọi RPC bằng phiên Supabase hiện có (requireSupabaseClient, khóa anon).
  *   Không ghi trực tiếp bảng nào; chỉ ĐỌC QUY_TAC_GIA.NgayCapNhat (PriceGuard) và
- *   DE_XUAT_GIA (danh sách đề xuất theo khu vực thuộc sự kiện).
+ *   DE_XUAT_GIA (danh sách đề xuất theo khu vực thuộc sự kiện) và NHAT_KY_GIA (lịch sử giá, RLS chỉ
+ *   cho thành viên tổ chức đọc).
  *   Lỗi mạng/quyền/thiếu cấu hình được ném ra, không bao giờ chuyển sang mock.
  * - Nhánh mock: chỉ khi runtimeConfig.useMockData bật; dùng src/domain/mockPricing.js (T6)
  *   và lưu trạng thái vào localStorage dưới khóa riêng.
@@ -68,6 +69,8 @@ import type {
 } from '../domain/mockPricing';
 import {DEMO_KHU_IDS, DEMO_NGUOI_DUNG, docGiaDemo, khoiTaoDemoPricing} from '../domain/pricingMockDemo.js';
 import {phatThongBaoGiaMock} from '../domain/priceRealtime.js';
+import {chuanHoaNhatKy} from '../domain/priceInsight.js';
+import type {NhatKyGiaDong} from '../domain/priceInsight';
 
 export {PricingServiceError, DEMO_NGUOI_DUNG};
 export type {PricingServiceErrorOptions};
@@ -1109,4 +1112,46 @@ export async function tuChoiDeXuatGia(
 
   const res = await tuChoiDeXuatGiaThat(taoRpcClient(layClient(opts)), deXuatId, params);
   return {...datMeta(null), ...res};
+}
+
+export type NhatKyGiaResult = DichVuMeta & {suKienId: number; dong: NhatKyGiaDong[]};
+
+const COT_NHAT_KY_GIA =
+  'NhatKyGiaID,KhuVucID,DeXuatID,LoaiBienDong,GiaCu,GiaMoi,TyLeThayDoiPhanTram,LyDoThayDoi,NguoiThucHienID,ThoiGianApDung';
+const GIOI_HAN_DONG_NHAT_KY = 1000;
+
+/**
+ * Lịch sử giá đã áp dụng (NHAT_KY_GIA) của các khu thuộc một sự kiện, sắp xếp cũ đến mới.
+ * Chỉ đọc. Nhánh thật dựa vào RLS (thành viên tổ chức); lỗi quyền/mạng được ném ra, không đổi sang mock.
+ */
+export async function layNhatKyGia(
+  suKienId: number,
+  khuVucIds: number[],
+  opts: PricingServiceOptions = {},
+): Promise<NhatKyGiaResult> {
+  kiemTraSuKienId(suKienId);
+  const ids = [...new Set(khuVucIds.filter((x) => Number.isInteger(x) && x > 0))];
+
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const dong = (phien.state.nhatKyGia ?? [])
+      .filter((r: {KhuVucID: number}) => ids.includes(r.KhuVucID))
+      .map(chuanHoaNhatKy)
+      .filter((x: NhatKyGiaDong | null): x is NhatKyGiaDong => x !== null)
+      .sort((a: NhatKyGiaDong, b: NhatKyGiaDong) => a.thoiGian - b.thoiGian);
+    return {...datMeta(phien.meta), suKienId, dong};
+  }
+
+  if (ids.length === 0) return {...datMeta(null), suKienId, dong: []};
+  const {data, error} = await layClient(opts)
+    .from('NHAT_KY_GIA')
+    .select(COT_NHAT_KY_GIA)
+    .in('KhuVucID', ids)
+    .order('ThoiGianApDung', {ascending: true})
+    .limit(GIOI_HAN_DONG_NHAT_KY);
+  if (error) throw new PricingServiceError(error.message, error.code);
+  const dong = (data ?? [])
+    .map(chuanHoaNhatKy)
+    .filter((x): x is NhatKyGiaDong => x !== null);
+  return {...datMeta(null), suKienId, dong};
 }

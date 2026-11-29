@@ -10,6 +10,7 @@ import type {
 import type {OrganizerEvent} from '../../services/organizerService';
 import {OrganizerPricingConfig} from './OrganizerPricingConfig';
 import {OrganizerPriceProposals} from './OrganizerPriceProposals';
+import {OrganizerPriceHistory} from './OrganizerPriceHistory';
 import {
   KICH_BAN_MO_PHONG,
   NHAN_MO_PHONG_UI,
@@ -336,6 +337,8 @@ export function OrganizerPricingPanel({
 
           {loadState === 'ready' && rows.length > 0 && (
             <>
+              <OrganizerPriceHistory suKienId={event.id} rows={rows} moPhong={simulated} />
+
               <section className="org-pricing-section" aria-labelledby="pricing-config-title">
                 <h3 id="pricing-config-title" className="org-pricing-section-title">
                   Cấu hình theo khu vực

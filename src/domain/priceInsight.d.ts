@@ -1,0 +1,84 @@
+export const MA_YEU_TO: Readonly<{LAP_DAY: 'LAP_DAY'; TOC_DO: 'TOC_DO'; THOI_GIAN: 'THOI_GIAN'}>;
+export const THANG_YEU_TO_TOI_DA: number;
+
+export function dinhDangPhanTram(x: unknown, opts?: {dau?: boolean}): string;
+
+export type HuongYeuTo = 'TANG' | 'GIAM' | 'GIU';
+
+export interface YeuToGia {
+  ma: 'LAP_DAY' | 'TOC_DO' | 'THOI_GIAN';
+  nhan: string;
+  /** Đóng góp đã nhân trọng số (0,13 = +13%); null khi thiếu dữ liệu. */
+  delta: number | null;
+  huong: HuongYeuTo;
+  giaiThich: string;
+}
+
+export interface GiaiThichYeuToInput {
+  r?: unknown;
+  u?: unknown;
+  tRem?: unknown;
+  giaGoc?: unknown;
+  nguongThap?: unknown;
+  nguongCao?: unknown;
+  trongSoLapDay?: unknown;
+  trongSoTocDo?: unknown;
+  trongSoThoiGian?: unknown;
+}
+
+export interface GiaiThichYeuToResult {
+  yeuTo: YeuToGia[];
+  tong: number | null;
+  giaTho: number | null;
+  duDuLieu: boolean;
+}
+
+export function giaiThichYeuTo(input: GiaiThichYeuToInput | null | undefined): GiaiThichYeuToResult;
+
+export interface TacDongDoanhThu {
+  conTrong: number;
+  doanhThuGiu: number;
+  doanhThuDuyet: number;
+  chenhLech: number;
+  hoaVonKhoiLuong: number;
+  huong: HuongYeuTo;
+}
+
+export function tacDongDoanhThu(input?: {
+  giaHienHanh?: unknown;
+  giaDeXuat?: unknown;
+  nTotal?: unknown;
+  nSold?: unknown;
+  nHold?: unknown;
+}): TacDongDoanhThu | null;
+
+export interface NhatKyGiaDong {
+  nhatKyId: number | null;
+  khuVucId: number;
+  deXuatId: number | null;
+  giaCu: number;
+  giaMoi: number;
+  tyLePhanTram: number | null;
+  loaiBienDong: string;
+  lyDo: string;
+  nguoiThucHienId: string | null;
+  thoiGian: number;
+}
+
+export function chuanHoaNhatKy(row: unknown): NhatKyGiaDong | null;
+
+export interface DiemGia {
+  t: number;
+  gia: number;
+}
+export interface MocDoiGia {
+  t: number;
+  giaCu: number;
+  giaMoi: number;
+  loai: string;
+}
+
+export function xayChuoiGia(
+  nhatKy: Array<NhatKyGiaDong | null> | null | undefined,
+  opts: {giaHienHanh?: unknown; now: number},
+): {diem: DiemGia[]; moc: MocDoiGia[]; coBienDong: boolean};
