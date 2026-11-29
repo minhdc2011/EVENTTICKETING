@@ -37,6 +37,12 @@ test('giaiThichYeuTo nhân trọng số và dùng ngưỡng cấu hình', () => 
   gan(kq.yeuTo[0].delta, 0.5 * ((0.3 * 0.05) / 0.55));
 });
 
+test('giaiThichYeuTo: u = 0 nói là chưa bán được vé, không viết "bằng 0 lần"', () => {
+  const kq = giaiThichYeuTo({r: 0.55, u: 0, tRem: 170, giaGoc: 520_000});
+  assert.match(kq.yeuTo[1].giaiThich, /Chưa bán được vé nào/);
+  assert.doesNotMatch(kq.yeuTo[1].giaiThich, /bằng 0 lần/);
+});
+
 test('giaiThichYeuTo thiếu dữ liệu thì không tính tổng', () => {
   const kq = giaiThichYeuTo({r: 0.5, u: null, tRem: 100, giaGoc: 1_000_000});
   assert.equal(kq.duDuLieu, false);

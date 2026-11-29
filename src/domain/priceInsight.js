@@ -55,6 +55,7 @@ function giaiThichLapDay(r, low, high) {
 
 function giaiThichTocDo(u) {
   if (Math.abs(u - 1) < 0.05) return 'Bán đúng tiến độ kỳ vọng.';
+  if (u <= 0) return 'Chưa bán được vé nào trong khoảng thời gian gần đây, chậm hơn dự tính.';
   const lan = phanTram.format(u);
   return u > 1
     ? `Bán nhanh gấp ${lan} lần kỳ vọng.`

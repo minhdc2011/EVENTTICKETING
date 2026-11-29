@@ -16,7 +16,17 @@ const H = 260;
 const PAD = {top: 20, right: 104, bottom: 34, left: 78};
 
 const vnd = new Intl.NumberFormat('vi-VN');
-const ngayGio = new Intl.DateTimeFormat('vi-VN', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+const hai = (n: number) => String(n).padStart(2, '0');
+const ngayGio = {format: (t: number) => {
+  const d = new Date(t);
+  return `${hai(d.getHours())}:${hai(d.getMinutes())} ${hai(d.getDate())}/${hai(d.getMonth() + 1)}`;
+}};
+/** Nhãn trục: khoảng ngắn thì hiện giây để ba mốc không trùng nhau. */
+function nhanTruc(t: number, nhoGon: boolean): string {
+  if (!nhoGon) return ngayGio.format(t);
+  const d = new Date(t);
+  return `${hai(d.getHours())}:${hai(d.getMinutes())}:${hai(d.getSeconds())}`;
+}
 
 function nhanGia(v: number): string {
   if (v >= 1_000_000) return `${new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2}).format(v / 1_000_000)} tr`;
@@ -41,16 +51,21 @@ export function PriceTimelineChart({diem, moc, giaSan, giaTran, giaHienHanh, ten
   const yMin = Math.max(0, lo - bien);
   const yMax = hi + bien;
 
-  const tMin = diem.length > 0 ? diem[0].t : 0;
-  const tMaxRaw = diem.length > 0 ? diem[diem.length - 1].t : 1;
-  const tMax = tMaxRaw > tMin ? tMaxRaw : tMin + 1;
   const coBienDong = moc.length > 0;
+  const tDau = diem.length > 0 ? diem[0].t : 0;
+  const tMaxRaw = diem.length > 0 ? diem[diem.length - 1].t : 1;
+  // Chừa đoạn đầu để bậc tăng/giảm đầu tiên không dính mép trái.
+  const dem = coBienDong ? Math.max((tMaxRaw - tDau) * 0.2, 60_000) : 0;
+  const tMin = tDau - dem;
+  const tMax = tMaxRaw > tMin ? tMaxRaw : tMin + 1;
+  const nhoGon = tMax - tMin < 10 * 60_000;
 
   const x = (t: number) => PAD.left + ((t - tMin) / (tMax - tMin)) * (W - PAD.left - PAD.right);
   const y = (g: number) => PAD.top + (1 - (g - yMin) / (yMax - yMin)) * (H - PAD.top - PAD.bottom);
 
   const duongBac = coBienDong
-    ? diem.map((d, i) => `${i === 0 ? 'M' : 'L'}${x(d.t).toFixed(1)},${y(d.gia).toFixed(1)}`).join(' ')
+    ? `M${x(tMin).toFixed(1)},${y(diem[0].gia).toFixed(1)} ` +
+      diem.map((d) => `L${x(d.t).toFixed(1)},${y(d.gia).toFixed(1)}`).join(' ')
     : `M${PAD.left},${y(giaHienHanh ?? diem[0].gia).toFixed(1)} L${W - PAD.right},${y(giaHienHanh ?? diem[0].gia).toFixed(1)}`;
 
   const yTrenDai = giaTran !== null ? y(giaTran) : PAD.top;
@@ -151,7 +166,7 @@ export function PriceTimelineChart({diem, moc, giaSan, giaTran, giaHienHanh, ten
             y={H - 10}
             textAnchor={i === 0 ? 'start' : i === mocThoiGian.length - 1 ? 'end' : 'middle'}
           >
-            {ngayGio.format(t)}
+            {nhanTruc(t, nhoGon)}
           </text>
         ))}
       </svg>

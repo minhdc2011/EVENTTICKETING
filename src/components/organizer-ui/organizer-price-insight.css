@@ -193,7 +193,7 @@
 .org-pc-svg {
   display: block;
   width: 100%;
-  min-width: 560px;
+  min-width: 480px;
   height: auto;
   max-height: 320px;
   font-family: var(--org-font-sans);
