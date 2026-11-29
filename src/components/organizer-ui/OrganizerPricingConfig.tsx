@@ -49,7 +49,7 @@ type OrganizerPricingConfigProps = {
   activeOrg: PricingOrgLike;
   event: PricingEventLike;
   rows: SoLieuDinhGiaRow[];
-  /** Có thao tác gửi khác đang chạy (Chạy ngay / Simulator): khóa lưu. */
+  /** Có thao tác gửi khác đang chạy (đổi chế độ thử nghiệm): khóa lưu. */
   locked?: boolean;
   services?: Pick<PricingServices, 'luuCauHinhGia'>;
   approvalServices?: ApprovalModeServices;
@@ -203,7 +203,7 @@ export function OrganizerPricingConfig({
     onBusyChange?.(false);
     setApplyingAll(false);
     setApplyAllNote(
-      `Đã cấu hình ${ok} khu${loi.length > 0 ? `; không áp được cho: ${loi.join(', ')}` : ''}. Giá khán giả chưa đổi; hệ thống chỉ bắt đầu đề xuất sau khi bạn bấm Tính đề xuất giá ngay.`,
+      `Đã cấu hình ${ok} khu${loi.length > 0 ? `; không áp được cho: ${loi.join(', ')}` : ''}. Giá khán giả chưa đổi; máy chủ bắt đầu đề xuất trong vòng một phút.`,
     );
     onSaved?.();
   }
@@ -449,7 +449,7 @@ export function OrganizerPricingConfig({
           <span>
             <strong>Tự duyệt khi mức đổi nhỏ</strong>
             <span className="org-mode-sub">
-              Đề xuất đổi không quá ngưỡng được áp ngay khi bạn bấm Tính đề xuất giá; lớn hơn thì chờ bạn. Vẫn qua PriceGuard và
+              Đề xuất đổi không quá ngưỡng được máy chủ tự áp ngay khi xuất hiện (kể cả khi không ai mở trang này); lớn hơn thì chờ bạn duyệt. Vẫn qua PriceGuard và
               ghi nhật ký có tên bạn.
             </span>
           </span>

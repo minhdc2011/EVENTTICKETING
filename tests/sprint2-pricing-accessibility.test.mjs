@@ -113,6 +113,7 @@ async function loadPricingComponents() {
                   export async function chayDinhGiaNgayCoTuDuyet() { return {nguon: 'THAT', luuTru: null, suKienId: 1, hetHan: {deXuatHetHan: [], soLuong: 0}, theoKhu: [], tuDuyet: {daDuyet: [], canBtc: [], loi: [], khongDocDuocCheDo: null}}; }
                   export async function layCheDoDuyet() { return {nguon: 'THAT', luuTru: null, theoKhu: new Map()}; }
                   export async function datCheDoDuyet() { return {}; }
+                  export async function layHoatDongSuKien() { return {suKienId: 1, dong: [], nguon: 'THAT', luuTru: null}; }
                 `,
                 loader: 'js',
               }));
@@ -661,8 +662,9 @@ function makeServices({proposalSeed} = {}) {
   };
 }
 
-function renderPricingPanelTree({OrganizerPricingPanel, OrganizerPriceProposals, panelServices, proposalServices, activeOrg = OWNER_ORG, onClose = () => {}}) {
+function renderPricingPanelTree({OrganizerPricingPanel, OrganizerPriceProposals, panelServices, proposalServices, activeOrg = OWNER_ORG, onClose = () => {}, thuNghiemServices}) {
   return React.createElement(OrganizerPricingPanel, {
+    thuNghiemServices,
     event: EVENT,
     activeOrg,
     onClose,
@@ -873,17 +875,14 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
     let resolveApprove;
     let closeCalls = 0;
     const {panelServices, proposalServices} = makeServices();
-    panelServices.chayDinhGiaNgay = () =>
-      new Promise((resolve) => {
-        resolveRun = () =>
-          resolve({
-            nguon: 'MO_PHONG',
-            luuTru: null,
-            suKienId: DEMO_SU_KIEN_ID,
-            hetHan: {soLuong: 0, deXuatHetHan: []},
-            theoKhu: [],
-          });
-      });
+    // Thao tác chậm của panel: bật chế độ thử nghiệm (đang gửi thì khóa đóng panel).
+    const thuNghiemServices = {
+      batCheDoThuNghiem: () =>
+        new Promise((resolve) => {
+          resolveRun = () => resolve({});
+        }),
+      datLaiSuKienThuNghiem: async () => ({}),
+    };
     const baseApprove = proposalServices.duyetDeXuatGia;
     proposalServices.duyetDeXuatGia = (deXuatId, params) =>
       new Promise((resolve) => {
@@ -896,6 +895,7 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
         OrganizerPriceProposals,
         panelServices,
         proposalServices,
+        thuNghiemServices,
         onClose: () => {
           closeCalls += 1;
         },
@@ -924,10 +924,10 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
     assert.equal(tabWrapEv.defaultPrevented, true);
     assert.equal(dom.doc.activeElement, firstBtn);
 
-    // Khi panel đang gửi ("Tính đề xuất giá ngay"), nút đóng bị disabled và Escape bị chặn.
-    const runBtn = panelDialog.querySelectorAll('button').find((b) => b.textContent.includes('Tính đề xuất giá ngay'));
+    // Khi panel đang gửi (đổi chế độ thử nghiệm), nút đóng bị disabled và Escape bị chặn.
+    const thuNghiemToggle = panelDialog.querySelector('#pricing-thunghiem-toggle');
     await act(async () => {
-      dom.click(runBtn);
+      dom.click(thuNghiemToggle);
     });
     assert.equal(panelCloseBtn.disabled, true);
     assert.equal(firstBtn.disabled, true);
@@ -1070,63 +1070,34 @@ test('AC3: lỗi cấu hình, 403, xung đột 409, trạng thái chờ và kế
     assert.ok(infoAlert);
     assert.match(infoAlert.textContent, /1 đề xuất chờ duyệt đã bị vô hiệu/);
 
-    // 3. Tính đề xuất giá ngay & Simulator có vùng aria-live="polite" cho kết quả bất đồng bộ.
-    // Vùng live phải được mount sẵn (rỗng) trước khi có kết quả, và cùng node đó được cập nhật sau đó.
-    const defaultRun = panelServices.chayDinhGiaNgay;
-    const defaultSim = panelServices.moPhongNhuCau;
-    let resolveRun;
-    let resolveSim;
-    panelServices.chayDinhGiaNgay = (...args) =>
-      new Promise((resolve) => {
-        resolveRun = () => resolve(defaultRun(...args));
-      });
-    panelServices.moPhongNhuCau = (...args) =>
-      new Promise((resolve) => {
-        resolveSim = () => resolve(defaultSim(...args));
-      });
-
-    const runLiveBefore = container.querySelector('[data-pricing-run-result][aria-live="polite"]');
-    assert.ok(runLiveBefore);
-    assert.equal(runLiveBefore.textContent.trim(), '');
-    const simLiveInitial = container.querySelector('[data-pricing-sim-result][aria-live="polite"]');
-    assert.ok(simLiveInitial);
-    assert.equal(simLiveInitial.textContent.trim(), '');
-
-    const runBtn = container.querySelectorAll('button').find((b) => b.textContent.includes('Tính đề xuất giá ngay'));
+    // 3. Nhật ký hoạt động và ghi chú chế độ thử nghiệm có vùng thông báo phù hợp.
+    const nhatKy = container.querySelector('#pricing-activity-title');
+    assert.ok(nhatKy, 'có mục Nhật ký hoạt động');
+    let resolveThuNghiem;
+    const thuNghiemSvc = {
+      batCheDoThuNghiem: () =>
+        new Promise((resolve) => {
+          resolveThuNghiem = () => resolve({});
+        }),
+      datLaiSuKienThuNghiem: async () => ({}),
+    };
+    await renderElement(
+      renderPricingPanelTree({OrganizerPricingPanel, OrganizerPriceProposals, panelServices, proposalServices, thuNghiemServices: thuNghiemSvc}),
+    );
+    await flush();
+    const toggle = container.querySelector('#pricing-thunghiem-toggle');
     await act(async () => {
-      dom.click(runBtn);
+      dom.click(toggle);
     });
     await flush();
-    // Đang chờ: vùng live vẫn là node cũ và còn rỗng.
-    assert.equal(container.querySelector('[data-pricing-run-result][aria-live="polite"]'), runLiveBefore);
-    assert.equal(runLiveBefore.textContent.trim(), '');
-    assert.equal(typeof resolveRun, 'function');
+    assert.equal(container.querySelector('#pricing-thunghiem-title').parentElement.querySelector('[role="status"]'), null, 'đang chờ: chưa có thông báo');
     await act(async () => {
-      resolveRun();
+      resolveThuNghiem();
     });
     await flush();
-    const runLiveAfter = container.querySelector('[data-pricing-run-result][aria-live="polite"]');
-    assert.equal(runLiveAfter, runLiveBefore);
-    assert.match(runLiveAfter.textContent, /Đã lưu/);
-
-    const simLiveBefore = container.querySelector('[data-pricing-sim-result][aria-live="polite"]');
-    assert.ok(simLiveBefore);
-    assert.equal(simLiveBefore.textContent.trim(), '');
-    const simBtn = container.querySelectorAll('button').find((b) => b.textContent.includes('Giả lập nhu cầu'));
-    await act(async () => {
-      dom.click(simBtn);
-    });
-    await flush();
-    assert.equal(container.querySelector('[data-pricing-sim-result][aria-live="polite"]'), simLiveBefore);
-    assert.equal(simLiveBefore.textContent.trim(), '');
-    assert.equal(typeof resolveSim, 'function');
-    await act(async () => {
-      resolveSim();
-    });
-    await flush();
-    const simLiveAfter = container.querySelector('[data-pricing-sim-result][aria-live="polite"]');
-    assert.equal(simLiveAfter, simLiveBefore);
-    assert.match(simLiveAfter.textContent, /Đã mô phỏng kịch bản/);
+    const ghiChu = container.querySelector('#pricing-thunghiem-title').parentElement.querySelector('[role="status"]');
+    assert.ok(ghiChu);
+    assert.match(ghiChu.textContent, /chế độ thử nghiệm/);
 
     // 4. Lỗi 403 trên màn hình cấu hình giá (vai trò BIEN_TAP).
     await renderElement(

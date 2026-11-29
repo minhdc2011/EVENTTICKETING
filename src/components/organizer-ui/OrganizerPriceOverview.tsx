@@ -69,7 +69,7 @@ export function OrganizerPriceOverview({rows, moPhong, onGoto}: OrganizerPriceOv
             <strong>{canXem}</strong> khu có giá nên xem lại.{' '}
             {onGoto && (
               <button type="button" className="org-ov-link" onClick={() => onGoto('de-xuat')}>
-                Tính đề xuất giá
+                Xem đề xuất
               </button>
             )}
           </>

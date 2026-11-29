@@ -1,0 +1,162 @@
+/* Chạy nhanh thời gian. Chỉ dùng token --org-*. */
+.org-tl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.org-tl-lead,
+.org-tl-note,
+.org-tl-result {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-tl-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--org-text-muted);
+}
+
+.org-tl-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.org-tl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.org-tl-field > label,
+.org-tl-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-tl-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--org-text-muted);
+}
+
+.org-tl-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.org-tl-check input {
+  accent-color: var(--org-lime);
+}
+
+.org-tl-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.org-tl-input {
+  max-width: 90px;
+}
+
+.org-tl-play {
+  align-self: end;
+}
+
+.org-tl-zones {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.org-tl-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--org-surface);
+  border: 1px solid var(--org-border-subtle);
+  border-radius: var(--org-radius-md);
+}
+
+.org-tl-zone-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-tl-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+  color: var(--org-text-secondary);
+}
+
+.org-tl-num {
+  font-family: var(--org-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--org-text-primary);
+}
+
+.org-tl-chart {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  font-family: var(--org-font-sans);
+}
+
+.org-tl-grid {
+  stroke: var(--org-border-subtle);
+  stroke-width: 1;
+}
+
+.org-tl-base {
+  stroke: var(--org-text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.org-tl-line {
+  stroke: var(--org-lime);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.org-tl-axis {
+  font-size: 11px;
+  fill: var(--org-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.org-tl-table summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--org-lime-dark);
+}
+
+.org-tl-table summary:focus-visible {
+  outline: 2px solid var(--org-lime);
+  outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .org-tl-controls {
+    grid-template-columns: 1fr;
+  }
+}

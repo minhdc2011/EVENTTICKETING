@@ -30,7 +30,8 @@ flowchart LR
     T406([UC-T4-06 Xem biến động giá & giải thích đề xuất])
     T407([UC-T4-07 Xem tình hình bán & nhận xét giá])
     T408([UC-T4-08 Chế độ duyệt: tự duyệt <= X%])
-    T410([UC-T4-10 Chế độ thử nghiệm, theo dõi trực tiếp, đặt lại])
+    T410([UC-T4-10 Thử nghiệm: nhật ký hoạt động, chạy nhanh thời gian, đặt lại])
+    T411([UC-T4-11 Bộ lập lịch máy chủ & tự duyệt])
     B06([UC-BTC-06 Cấu hình hạn mức vé & OTP])
     B07([UC-BTC-07 Xóa mềm sự kiện DA_AN])
   end
@@ -48,6 +49,8 @@ flowchart LR
   BTC --- T407
   BTC --- T408
   BTC --- T410
+  T411 -. include .-> T405
+  T411 -. extend .-> T403
   BTC --- B06
   BTC --- B07
   T402 -. include .-> T405
@@ -304,34 +307,34 @@ sequenceDiagram
   end
 ```
 
-### 4.5 SD-S2-05: Dynamic Pricing — Chế độ duyệt và Tự duyệt trong giới hạn X%
+### 4.5 SD-S2-05: Dynamic Pricing — Bộ lập lịch phía máy chủ, tự duyệt và chế độ duyệt
 
-Bản mermaid, chưa có ảnh PNG/SVG. Tự duyệt **không bỏ qua** PriceGuard hay phê duyệt: hàm `tu_duyet_de_xuat_gia` chỉ quyết định có gọi `duyet_de_xuat_gia` hay không, và mọi kiểm tra của hàm duyệt thủ công vẫn chạy. Không có `pg_cron`: việc tự duyệt chỉ xảy ra trong lúc Ban tổ chức bấm "Chạy tính giá ngay".
+Bản mermaid, chưa có ảnh PNG/SVG. Việc tính đề xuất **không còn phụ thuộc trang BTC**: `pg_cron` gọi mỗi phút và trigger gọi ngay sau mỗi lần thanh toán. Tự duyệt **không bỏ qua** PriceGuard: `tu_duyet_he_thong` chỉ áp giá khi khu ở `TU_DONG` và mức đổi <= ngưỡng, còn lại đề xuất chờ BTC.
 
 ```mermaid
 sequenceDiagram
   autonumber
   actor O as Ban tổ chức
   participant UI as <<Boundary>> :OrganizerPricingPanel
-  participant PS as <<Control>> :PricingService
   participant DB as <<Entity>> :PostgreSQL
+  participant CR as <<Control>> :pg_cron / trigger GIU_CHO
+  participant EF as <<Control>> :Edge Function tinh-gia
+  actor K as Khán giả
 
-  O->>UI: Chọn chế độ khu vực = TU_DONG, ngưỡng X%
-  UI->>PS: datCheDoDuyet(khuVucId, TU_DONG, X)
-  PS->>DB: RPC dat_che_do_duyet_gia() [co_quyen_dinh_gia, X <= BienDoToiDaMoiChuKy x 100, quy tắc đang bật]
-  DB->>DB: UPDATE QUY_TAC_GIA + INSERT NHAT_KY_DINH_GIA (CAP_NHAT_QUY_TAC)
-  O->>UI: Bấm Chạy tính giá ngay
-  UI->>PS: chayDinhGiaNgayCoTuDuyet(suKienId)
-  PS->>DB: luu_de_xuat_gia() cho từng khu -> DE_XUAT_GIA (PENDING)
-  loop Mỗi đề xuất của khu TU_DONG
-    PS->>DB: RPC tu_duyet_de_xuat_gia(deXuatId)
-    alt Mức đổi <= X%
-      DB->>DB: gọi duyet_de_xuat_gia() [PriceGuard, SELECT FOR UPDATE, sàn-trần, PT409]
-      DB->>DB: UPDATE KHU_VUC.GiaVeNiemYet + INSERT NHAT_KY_GIA (LyDo [TU_DONG], NguoiThucHien = người bấm)
-      DB-->>PS: DA_DUYET
-    else Mức đổi > X% hoặc khu ở THU_CONG
-      DB-->>PS: CAN_BTC_DUYET (đề xuất vẫn PENDING, vào hàng chờ BTC)
-    end
+  O->>UI: Chọn chế độ khu = TU_DONG, ngưỡng X%
+  UI->>DB: RPC luu_quy_tac_gia + dat_che_do_duyet_gia [co_quyen_dinh_gia, X <= biên độ, ghi NHAT_KY_DINH_GIA]
+  K->>DB: xac_nhan_thanh_toan (GIU_CHO -> CONVERTED)
+  DB->>CR: trigger trg_tinh_gia_sau_thanh_toan (và pg_cron mỗi phút)
+  CR-->>EF: pg_net POST (x-cron-secret, suKienId)
+  EF->>DB: lay_so_lieu_dinh_gia (n_sold gồm khu đứng) + het_han_de_xuat_gia
+  EF->>EF: computePriceProposal (đúng engine giao diện) + chống đổi giá dồn dập
+  EF->>DB: luu_de_xuat_gia -> DE_XUAT_GIA (PENDING) [PriceGuard]
+  alt Khu TU_DONG và mức đổi <= X%
+    EF->>DB: tu_duyet_he_thong [KHU_VUC > QUY_TAC > DE_XUAT, sàn-trần, TTL, giá chưa đổi]
+    DB->>DB: UPDATE KHU_VUC + INSERT NHAT_KY_GIA (NguoiThucHienID NULL, [TU_DONG])
+    DB-->>K: Realtime: giá mới và chip tăng/giảm
+  else Khu THU_CONG hoặc vượt ngưỡng
+    DB-->>UI: Đề xuất chờ duyệt (UI tự đọc lại 5 giây khi trang mở)
+    O->>UI: Duyệt / Từ chối (duyet_de_xuat_gia / tu_choi_de_xuat_gia)
   end
-  PS-->>UI: Tổng kết: đã áp giá / cần BTC duyệt / lỗi
 ```

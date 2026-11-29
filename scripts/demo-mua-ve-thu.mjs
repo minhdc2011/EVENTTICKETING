@@ -5,8 +5,8 @@
  * Mã demo thay OTP lấy từ biến môi trường MA_DEMO, không ghi vào tệp nào.
  *
  *   SUPABASE_URL=... SUPABASE_ANON_KEY=... MA_DEMO=... \
- *   node scripts/demo-mua-ve-thu.mjs --nguoi demo1 --suat suat-demo --khu DEMO_VIP --ghe DEMO_VIP-A-01
- *   node scripts/demo-mua-ve-thu.mjs --nguoi demo2 --suat suat-demo --khu DEMO_STANDING --so-luong 2
+ *   node scripts/demo-mua-ve-thu.mjs --nguoi demo1 --su-kien demo-dinh-gia-dong-khu-dung --khu DEMO_VIP --so-luong 2
+ *   node scripts/demo-mua-ve-thu.mjs --nguoi demo2 --su-kien demo-dinh-gia-dong-khu-dung --khu DEMO_STANDARD --so-luong 1
  */
 import {createClient} from '@supabase/supabase-js';
 import {randomUUID} from 'node:crypto';
@@ -21,11 +21,11 @@ const arg = (ten) => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
 const nguoi = arg('nguoi');
-const suatSlug = arg('suat');
+const suKienSlug = arg('su-kien');
 const khu = arg('khu');
 const ghe = arg('ghe');
 const soLuong = Number(arg('so-luong') ?? 1);
-if (!nguoi || !suatSlug || !khu) { console.error('Cần --nguoi, --suat, --khu (và --ghe hoặc --so-luong)'); process.exit(2); }
+if (!nguoi || !suKienSlug || !khu) { console.error('Cần --nguoi, --su-kien (slug), --khu (và --ghe hoặc --so-luong)'); process.exit(2); }
 
 const src = readFileSync(new URL('../src/config/demoAccounts.ts', import.meta.url), 'utf8');
 const password = src.match(/DEMO_PASSWORD = '([^']+)'/)?.[1];
@@ -35,8 +35,10 @@ const client = createClient(url, anon, {auth: {persistSession: false, autoRefres
 const must = ({data, error}, what) => { if (error) throw new Error(`${what}: ${error.code ?? ''} ${error.message}`); return data; };
 must(await client.auth.signInWithPassword({email, password}), 'đăng nhập');
 
-const suat = must(await client.from('SUAT_DIEN').select('SuatDienID').eq('Slug', suatSlug).limit(1), 'tìm suất');
-if (!suat.length) throw new Error(`Không thấy suất ${suatSlug}`);
+const suKien = must(await client.from('SU_KIEN').select('SuKienID').eq('Slug', suKienSlug).limit(1), 'tìm sự kiện');
+if (!suKien.length) throw new Error(`Không thấy sự kiện ${suKienSlug}`);
+const suat = must(await client.from('SUAT_DIEN').select('SuatDienID').eq('SuKienID', suKien[0].SuKienID).order('SuatDienID').limit(1), 'tìm suất');
+if (!suat.length) throw new Error(`Sự kiện ${suKienSlug} chưa có suất`);
 const phien = randomUUID();
 const item = ghe ? {ticketCode: ghe, zoneCode: khu} : {ticketCode: `${khu.slice(0, 13)}-${randomUUID().slice(0, 8)}`, zoneCode: khu, quantity: soLuong};
 const hold = must(await client.rpc('tao_giu_cho_theo_suat', {p_suat_dien_id: suat[0].SuatDienID, p_phien_id: phien, p_items: [item]}), 'giữ chỗ');

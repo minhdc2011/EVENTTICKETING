@@ -140,3 +140,10 @@ erDiagram
 - **`GHE`**: thêm `NgayCapNhatTrangThai TIMESTAMPTZ` tự động cập nhật bởi trigger `ghi_thoi_diem_doi_trang_thai_ghe` (phục vụ tính tốc độ bán thực tế `u`).
 - **`GIU_CHO`**: thêm `NguoiDungID UUID`, `DaGiaHan BOOLEAN NOT NULL DEFAULT FALSE` (chỉ gia hạn +5p đúng 1 lần), `MocOtpDaDung NUMERIC` (chống dùng lại 1 mã OTP cho 2 giao dịch).
 - **`CHI_TIET_GIU_CHO`**: thêm `DonGiaChot NUMERIC(12,2)` (chốt giá tại thời điểm giữ chỗ, bất biến khi BTC duyệt giá mới) và `MaVe` (không tồn tại cột `GiaTien`).
+
+
+## 5. Cấu hình hạ tầng ngoài ERD nghiệp vụ (30/11/2026)
+
+- `CAU_HINH_LICH_TINH_GIA` (`20261130120000`): khóa `URL_HAM`, `CRON_SECRET` (bắt buộc), `GIAN_CACH_DOI_GIA_PHUT`, `KHOI_DONG_GIAM_PHUT` (tùy chọn) cho bộ lập lịch phía máy chủ. RLS bật, `REVOKE` cho `anon`/`authenticated`; chỉ hàm `SECURITY DEFINER goi_ham_tinh_gia` và `service_role` đọc. Không thuộc 21 bảng nghiệp vụ; giá trị thật không nằm trong mã nguồn.
+- Hàm mới: `goi_ham_tinh_gia`, `trg_tinh_gia_sau_thanh_toan` (trigger trên `GIU_CHO`), `tu_duyet_he_thong` (chỉ `service_role`), `lay_hoat_dong_su_kien` và `che_email_nguoi_dung` (nhật ký hoạt động, che tên), `bat_che_do_thu_nghiem`, `dat_lai_su_kien_thu_nghiem`.
+- Lịch `pg_cron` `tinh-gia-moi-phut` gọi Edge Function `tinh-gia` mỗi phút.

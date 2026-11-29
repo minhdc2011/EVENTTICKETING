@@ -1518,3 +1518,55 @@ export async function datLaiSuKienThuNghiem(suKienId: number, opts: PricingServi
     khuDuaVeGiaGoc: n('khuDuaVeGiaGoc'),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Nhật ký hoạt động của sự kiện (BTC)
+// ---------------------------------------------------------------------------
+
+export type HoatDongSuKienResult = DichVuMeta & {suKienId: number; dong: unknown[]};
+
+/**
+ * Hoạt động gần đây của sự kiện: giữ chỗ, thanh toán, hết hạn, đổi giá, đề xuất. Chỉ đọc.
+ * Nhánh thật: RPC lay_hoat_dong_su_kien (chỉ chủ sở hữu/quản trị; tên người dùng đã che một phần ở máy chủ).
+ * Nhánh mô phỏng: dựng từ nhật ký giá và đề xuất trong trạng thái mô phỏng (không có lượt giữ chỗ).
+ */
+export async function layHoatDongSuKien(
+  suKienId: number,
+  gioiHan = 60,
+  opts: PricingServiceOptions = {},
+): Promise<HoatDongSuKienResult> {
+  kiemTraSuKienId(suKienId);
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const khuIds = new Set(
+      Object.entries(phien.state.khuVuc ?? {})
+        .filter(([, kv]) => (kv as {SuKienID?: number}).SuKienID === suKienId)
+        .map(([id]) => Number(id)),
+    );
+    const ten = (id: number) => (phien.state.khuVuc?.[id] as {TenKhuVuc?: string} | undefined)?.TenKhuVuc ?? `Khu #${id}`;
+    const dong: unknown[] = [];
+    for (const r of phien.state.nhatKyGia ?? []) {
+      if (khuIds.has(r.KhuVucID) && (r.LoaiBienDong as string) !== 'KHOI_TAO') {
+        dong.push({
+          luc: r.ThoiGianApDung, loai: 'DOI_GIA', khuVucId: r.KhuVucID, tenKhu: ten(r.KhuVucID), giaCu: r.GiaCu, giaMoi: r.GiaMoi,
+          tuDong: typeof r.LyDoThayDoi === 'string' && r.LyDoThayDoi.startsWith('[TU_DONG]'),
+          nguoi: r.NguoiThucHienID ? String(r.NguoiThucHienID) : 'He thong',
+        });
+      }
+    }
+    for (const d of phien.state.deXuatGia ?? []) {
+      if (khuIds.has(d.KhuVucID)) {
+        dong.push({
+          luc: d.ThoiGianDeXuat, loai: 'DE_XUAT', khuVucId: d.KhuVucID, tenKhu: ten(d.KhuVucID), giaCu: d.GiaHienTai, giaMoi: d.GiaDeXuat,
+          trangThai: d.TrangThaiDuyet,
+        });
+      }
+    }
+    dong.sort((a, b) => Date.parse(String((b as {luc: string}).luc)) - Date.parse(String((a as {luc: string}).luc)));
+    return {...datMeta(phien.meta), suKienId, dong: dong.slice(0, gioiHan)};
+  }
+  const client = layClient(opts) as unknown as RpcNguLieu;
+  const {data, error} = await client.rpc('lay_hoat_dong_su_kien', {p_su_kien_id: suKienId, p_gioi_han: gioiHan});
+  if (error) throw new PricingServiceError(error.message, error.code);
+  return {...datMeta(null), suKienId, dong: Array.isArray(data) ? data : []};
+}
