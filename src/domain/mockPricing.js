@@ -1272,3 +1272,97 @@ export function tuDuyetDeXuatGia(state, input, now) {
   if (!kq.result.ok) return kq;
   return { state: kq.state, result: { ...kq.result, tuDong: true, nguongPhanTram: nguong } };
 }
+
+// ---------------------------------------------------------------- chế độ thử nghiệm và đặt lại sự kiện
+
+/** Tương đương bat_che_do_thu_nghiem: bật/tắt cờ moPhong của sự kiện (chủ sở hữu/quản trị). */
+export function datCheDoThuNghiem(state, input, now) {
+  void now;
+  const inp = input ?? {};
+  const suKienId = Number(inp.suKienId);
+  if (!state.suKien?.[suKienId] || !coQuyenDuyet(state, suKienId, inp.nguoiDung)) return khongCoQuyen(state);
+  if (typeof inp.bat !== 'boolean') return loiDuyet(state, 422, 'THAM_SO_KHONG_HOP_LE');
+  const next = clone(state);
+  next.suKien[suKienId].moPhong = inp.bat;
+  return { state: next, result: { ok: true, suKienId, cheDoThuNghiem: inp.bat, nhan: NHAN_MO_PHONG } };
+}
+
+/**
+ * Tương đương dat_lai_su_kien_thu_nghiem: chỉ khi sự kiện đang bật chế độ thử nghiệm. Xóa lượt giữ chỗ, trả ghế về TRONG,
+ * hết hạn đề xuất PENDING, đưa giá về GiaGoc (ghi một dòng nhật ký KHOI_TAO); nhật ký cũ giữ nguyên.
+ */
+export function datLaiSuKienThuNghiem(state, input, now) {
+  const nowMs = toMs(now);
+  const inp = input ?? {};
+  const suKienId = Number(inp.suKienId);
+  if (!state.suKien?.[suKienId] || !coQuyenDuyet(state, suKienId, inp.nguoiDung)) return khongCoQuyen(state);
+  if (state.suKien[suKienId].moPhong !== true) return loiDuyet(state, 422, 'SU_KIEN_KHONG_O_CHE_DO_THU_NGHIEM');
+
+  const next = clone(state);
+  const khuIds = Object.keys(next.khuVuc ?? {}).filter((id) => next.khuVuc[id].SuKienID === suKienId).map(Number);
+  const trongSu = (id) => khuIds.includes(id);
+
+  let deXuatDaHetHan = 0;
+  for (const dx of next.deXuatGia ?? []) {
+    if (dx.TrangThaiDuyet === 'PENDING' && trongSu(dx.KhuVucID)) {
+      dx.TrangThaiDuyet = 'EXPIRED';
+      dx.GhiChuDuyet = 'DAT_LAI_THU_NGHIEM';
+      dx.NguoiDuyetID = null;
+      dx.ThoiGianDuyet = null;
+      deXuatDaHetHan += 1;
+    }
+  }
+  const giuTruoc = (next.giuCho ?? []).length;
+  next.giuCho = (next.giuCho ?? []).filter((g) => g?.SuKienID !== suKienId);
+  const luotGiuChoDaXoa = giuTruoc - next.giuCho.length;
+
+  let gheDaTraVeTrong = 0;
+  for (const g of next.ghe ?? []) {
+    if (trongSu(g.KhuVucID) && g.TrangThai !== 'TRONG') {
+      g.TrangThai = 'TRONG';
+      g.NgayCapNhatTrangThai = null;
+      gheDaTraVeTrong += 1;
+    }
+  }
+  const mpTruoc = (next.moPhongGhe ?? []).length;
+  next.moPhongGhe = (next.moPhongGhe ?? []).filter((m) => m?.SuKienID !== suKienId);
+  const soGiaLapDaXoa = mpTruoc - next.moPhongGhe.length;
+
+  let khuDuaVeGiaGoc = 0;
+  const thoiGian = new Date(nowMs).toISOString();
+  for (const id of khuIds) {
+    const qt = next.quyTacGia?.[id];
+    const kv = next.khuVuc[id];
+    if (qt && kv.GiaVeNiemYet !== qt.GiaGoc) {
+      const giaCu = kv.GiaVeNiemYet;
+      kv.GiaVeNiemYet = qt.GiaGoc;
+      next.nhatKyGia.push({
+        NhatKyGiaID: nextId(next, 'nhatKyGia'),
+        KhuVucID: id,
+        DeXuatID: null,
+        LoaiBienDong: 'KHOI_TAO',
+        GiaCu: giaCu,
+        GiaMoi: qt.GiaGoc,
+        TyLeThayDoiPhanTram: giaCu > 0 ? roundScale(((qt.GiaGoc - giaCu) / giaCu) * 100, 2) : 0,
+        LyDoThayDoi: 'Đặt lại sự kiện thử nghiệm về giá gốc',
+        NguoiThucHienID: inp.nguoiDung.id,
+        ThoiGianApDung: thoiGian,
+        nhan: NHAN_MO_PHONG,
+      });
+      khuDuaVeGiaGoc += 1;
+    }
+  }
+  return {
+    state: next,
+    result: {
+      ok: true,
+      suKienId,
+      luotGiuChoDaXoa,
+      gheDaTraVeTrong,
+      soGiaLapDaXoa,
+      deXuatDaHetHan,
+      khuDuaVeGiaGoc,
+      nhan: NHAN_MO_PHONG,
+    },
+  };
+}

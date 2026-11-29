@@ -346,3 +346,88 @@
 .org-mode-input {
   max-width: 120px;
 }
+
+/* ---------- Theo dõi trực tiếp và chế độ thử nghiệm ---------- */
+.org-live {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.org-live-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--org-text-primary);
+  cursor: pointer;
+}
+
+.org-live-toggle input {
+  margin-top: 3px;
+  accent-color: var(--org-lime);
+}
+
+.org-live-toggle > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.org-live-sub {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--org-text-muted);
+}
+
+.org-live-chip {
+  color: var(--org-status-success);
+  border-color: var(--org-status-success);
+}
+
+.org-live-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--org-text-muted);
+}
+
+.org-live-feed {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--org-border-subtle);
+  border-radius: var(--org-radius-md);
+  background: var(--org-surface);
+}
+
+.org-live-item {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--org-text-secondary);
+  border-bottom: 1px solid var(--org-border-subtle);
+}
+
+.org-live-item:last-child {
+  border-bottom: 0;
+}
+
+.org-live-item.is-up {
+  color: var(--org-status-success);
+}
+
+.org-live-item.is-down {
+  color: var(--org-status-warning);
+}
+
+.org-live-time {
+  flex: 0 0 auto;
+  font-family: var(--org-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--org-text-muted);
+}
