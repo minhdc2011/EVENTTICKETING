@@ -392,6 +392,9 @@ export function luuQuyTacGia(state, khuVucId, params, now) {
     TrongSoTocDoBan: v.trongSoTocDoBan,
     TrongSoThoiGian: v.trongSoThoiGian,
     TrangThaiKichHoat: v.trangThaiKichHoat,
+    // Lưu cấu hình giá không đổi chế độ duyệt (như upsert của luu_quy_tac_gia trên CSDL thật).
+    CheDoDuyet: cu?.CheDoDuyet ?? CHE_DO_THU_CONG,
+    NguongTuDuyetPhanTram: cu?.NguongTuDuyetPhanTram ?? null,
     NgayTao: cu?.NgayTao ?? iso,
     NgayCapNhat: iso,
   };
@@ -667,6 +670,9 @@ export function luuDeXuatGia(state, input, now) {
 }
 
 // ---------------------------------------------------------------- duyệt / từ chối đề xuất (T1 sprint 2)
+
+export const CHE_DO_THU_CONG = 'THU_CONG';
+export const CHE_DO_TU_DONG = 'TU_DONG';
 
 const VAI_TRO_DUOC_DUYET = Object.freeze(['CHU_SO_HUU', 'QUAN_TRI']);
 const LOAI_TAI_KHOAN_DUOC_DUYET = Object.freeze(['ORGANIZER', 'ADMIN']);
@@ -1173,4 +1179,96 @@ export function moPhongNhuCau(state, suKienId, kichBan, now) {
       },
     },
   };
+}
+
+
+// ---------------------------------------------------------------- chế độ tự duyệt trong giới hạn X%
+
+/**
+ * Tương đương dat_che_do_duyet_gia. input: { khuVucId, cheDo, nguongPhanTram, nguoiDung }.
+ * THU_CONG (mặc định) hoặc TU_DONG kèm ngưỡng (0, 100] không vượt BienDoToiDaMoiChuKy × 100, quy tắc phải đang bật.
+ */
+export function datCheDoDuyetGia(state, input, now) {
+  const nowMs = toMs(now);
+  const inp = input ?? {};
+  const lk = lienKet(state, inp.khuVucId);
+  if (!lk || !coQuyenDuyet(state, lk.kv.SuKienID, inp.nguoiDung)) return khongCoQuyen(state);
+  if (inp.cheDo !== CHE_DO_THU_CONG && inp.cheDo !== CHE_DO_TU_DONG) return loiDuyet(state, 422, 'CHE_DO_KHONG_HOP_LE');
+  const qt = state.quyTacGia?.[lk.kvId] ?? null;
+  if (!qt) return loiDuyet(state, 422, 'CHUA_CO_QUY_TAC_GIA');
+
+  let nguong = null;
+  if (inp.cheDo === CHE_DO_TU_DONG) {
+    const raw = soHuuHan(inp.nguongPhanTram);
+    if (!Number.isFinite(raw) || raw <= 0 || raw > 100) return loiDuyet(state, 422, 'NGUONG_TU_DUYET_KHONG_HOP_LE');
+    nguong = roundScale(raw, 2);
+    if (nguong > roundScale(qt.BienDoToiDaMoiChuKy * 100, 2)) {
+      return loiDuyet(state, 422, 'NGUONG_VUOT_BIEN_DO', { bienDoPhanTram: roundScale(qt.BienDoToiDaMoiChuKy * 100, 2) });
+    }
+    if (qt.TrangThaiKichHoat !== true) return loiDuyet(state, 422, 'QUY_TAC_DANG_TAT');
+  }
+
+  const next = clone(state);
+  const moi = next.quyTacGia[lk.kvId];
+  const truoc = { CheDoDuyet: moi.CheDoDuyet ?? CHE_DO_THU_CONG, NguongTuDuyetPhanTram: moi.NguongTuDuyetPhanTram ?? null };
+  moi.CheDoDuyet = inp.cheDo;
+  moi.NguongTuDuyetPhanTram = nguong;
+  moi.NgayCapNhat = new Date(nowMs).toISOString();
+  themNhatKy(
+    next,
+    {
+      LoaiHanhDong: 'CAP_NHAT_QUY_TAC',
+      KhuVucID: lk.kvId,
+      SuatDienID: lk.kv.SuatDienID ?? null,
+      SuKienID: lk.kv.SuKienID,
+      QuyTacGiaID: moi.QuyTacGiaID,
+      DuLieuTruoc: truoc,
+      DuLieuSau: { CheDoDuyet: inp.cheDo, NguongTuDuyetPhanTram: nguong },
+      ThamSo: { thayDoi: 'CHE_DO_DUYET' },
+      LyDo: 'Đổi chế độ duyệt giá',
+    },
+    nowMs,
+  );
+  return {
+    state: next,
+    result: { ok: true, khuVucId: lk.kvId, cheDoDuyet: inp.cheDo, nguongTuDuyetPhanTram: nguong, nhan: NHAN_MO_PHONG },
+  };
+}
+
+/**
+ * Tương đương tu_duyet_de_xuat_gia. input: { deXuatId, nguoiDung }.
+ * Đi qua duyetDeXuatGia nên mọi kiểm tra (TTL, giá đã đổi, sàn–trần, nhật ký) giữ nguyên.
+ */
+export function tuDuyetDeXuatGia(state, input, now) {
+  const inp = input ?? {};
+  const dx = (state.deXuatGia ?? []).find((d) => d.DeXuatID === Number(inp.deXuatId));
+  const lk = dx ? lienKet(state, dx.KhuVucID) : null;
+  if (!dx || !lk || !coQuyenDuyet(state, lk.kv.SuKienID, inp.nguoiDung)) return khongCoQuyen(state);
+  const base = { deXuatId: dx.DeXuatID, khuVucId: lk.kvId, nhan: NHAN_MO_PHONG };
+  if (dx.TrangThaiDuyet !== 'PENDING') {
+    return { state, result: { ok: true, ketQua: 'BO_QUA', ma: 'DE_XUAT_DA_XU_LY', ...base } };
+  }
+  const qt = state.quyTacGia?.[lk.kvId] ?? null;
+  if (!qt || (qt.CheDoDuyet ?? CHE_DO_THU_CONG) !== CHE_DO_TU_DONG || qt.TrangThaiKichHoat !== true) {
+    return { state, result: { ok: true, ketQua: 'CAN_BTC_DUYET', ma: 'KHONG_BAT_TU_DUYET', ...base } };
+  }
+  const tyLe = dx.GiaHienTai > 0 ? roundScale((Math.abs(dx.GiaDeXuat - dx.GiaHienTai) / dx.GiaHienTai) * 100, 2) : null;
+  const nguong = qt.NguongTuDuyetPhanTram;
+  if (tyLe === null || !(nguong > 0) || tyLe > nguong) {
+    return {
+      state,
+      result: { ok: true, ketQua: 'CAN_BTC_DUYET', ma: 'VUOT_NGUONG_TU_DUYET', tyLePhanTram: tyLe, nguongPhanTram: nguong, ...base },
+    };
+  }
+  const kq = duyetDeXuatGia(
+    state,
+    {
+      deXuatId: dx.DeXuatID,
+      ghiChu: `[TU_DONG] Trong giới hạn ${nguong}% (đề xuất đổi ${tyLe}%)`,
+      nguoiDung: inp.nguoiDung,
+    },
+    now,
+  );
+  if (!kq.result.ok) return kq;
+  return { state: kq.state, result: { ...kq.result, tuDong: true, nguongPhanTram: nguong } };
 }

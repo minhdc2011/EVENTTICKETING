@@ -2,6 +2,7 @@ import {useEffect, useId, useMemo, useState} from 'react';
 import * as pricingService from '../../services/pricingService';
 import type {NhatKyGiaResult, SoLieuDinhGiaRow} from '../../services/pricingService';
 import {dinhDangPhanTram, xayChuoiGia} from '../../domain/priceInsight.js';
+import {docLyDoTuDong} from '../../domain/approvalMode.js';
 import type {NhatKyGiaDong} from '../../domain/priceInsight';
 import {PriceTimelineChart} from './PriceTimelineChart';
 import {IconAlertTriangle, IconArrowDown, IconArrowUp, IconInfoCircle, IconSpinner} from './OrganizerIcons';
@@ -29,8 +30,16 @@ const NHAN_LOAI: Record<string, string> = {
   DIEU_CHINH_THU_CONG: 'Duyệt với giá điều chỉnh',
 };
 
-function nhanLoai(loai: string): string {
+function nhanLoai(loai: string, lyDo: string): string {
+  if (docLyDoTuDong(lyDo)) return 'Tự duyệt trong giới hạn';
   return NHAN_LOAI[loai] ?? (loai || 'Không rõ');
+}
+
+function lyDoHienThi(lyDo: string): string {
+  const td = docLyDoTuDong(lyDo);
+  if (!td) return lyDo || '—';
+  const f = (v: number | null) => (v === null ? '—' : `${String(v).replace('.', ',')}%`);
+  return `Mức đổi ${f(td.tyLe)} nằm trong giới hạn tự duyệt ${f(td.nguong)}`;
 }
 
 function nhanKhu(row: SoLieuDinhGiaRow): string {
@@ -212,9 +221,9 @@ export function OrganizerPriceHistory({suKienId, rows, moPhong, services = defau
                             {dinhDangPhanTram(d.tyLePhanTram !== null ? d.tyLePhanTram / 100 : null, {dau: true})}
                           </span>
                         </td>
-                        <td>{nhanLoai(d.loaiBienDong)}</td>
+                        <td>{nhanLoai(d.loaiBienDong, d.lyDo)}</td>
                         <td className="org-ph-num">{d.nguoiThucHienId ? d.nguoiThucHienId.slice(0, 8) : 'Hệ thống'}</td>
-                        <td className="org-ph-reason">{d.lyDo || '—'}</td>
+                        <td className="org-ph-reason">{lyDoHienThi(d.lyDo)}</td>
                       </tr>
                     );
                   })}

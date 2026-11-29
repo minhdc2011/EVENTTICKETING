@@ -27,6 +27,7 @@ import type {
 import {
   NHAN_MO_PHONG,
   createMockState,
+  datCheDoDuyetGia as datCheDoDuyetMock,
   deXuatTuDong,
   duyetDeXuatGia as duyetDeXuatMock,
   hetHanDeXuatGia,
@@ -36,6 +37,7 @@ import {
   moPhongNhuCau as moPhongNhuCauMock,
   toIso,
   tuChoiDeXuatGia as tuChoiDeXuatMock,
+  tuDuyetDeXuatGia as tuDuyetDeXuatMock,
 } from '../domain/mockPricing.js';
 import {
   LY_DO_QUY_TAC_THAY_DOI,
@@ -1197,4 +1199,252 @@ export async function layBienDongGiaCongKhai(
   const {data, error} = await client.rpc('lay_bien_dong_gia_cong_khai', {p_suat_dien_id: suatDienId});
   if (error) throw new PricingServiceError(error.message, error.code);
   return {...datMeta(null), suatDienId, theoKhu: gomBienDongTheoKhu(data)};
+}
+
+// ---------------------------------------------------------------------------
+// Chế độ duyệt giá: THU_CONG (mặc định) hoặc TU_DONG trong giới hạn X%
+// ---------------------------------------------------------------------------
+
+export type CheDoDuyet = 'THU_CONG' | 'TU_DONG';
+
+export type CheDoDuyetKhu = {
+  khuVucId: number;
+  cheDo: CheDoDuyet;
+  /** Ngưỡng % (0, 100]; null khi THU_CONG. */
+  nguongPhanTram: number | null;
+};
+
+type RpcNguLieu = {
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: {message: string; code?: string} | null}>;
+};
+
+function docCheDoDuyet(row: unknown): CheDoDuyetKhu | null {
+  const r = (row ?? {}) as Record<string, unknown>;
+  const khuVucId = Number(r.KhuVucID);
+  if (!Number.isInteger(khuVucId)) return null;
+  const nguong =
+    r.NguongTuDuyetPhanTram === null || r.NguongTuDuyetPhanTram === undefined ? null : Number(r.NguongTuDuyetPhanTram);
+  const cheDo: CheDoDuyet =
+    r.CheDoDuyet === 'TU_DONG' && nguong !== null && Number.isFinite(nguong) && nguong > 0 ? 'TU_DONG' : 'THU_CONG';
+  return {khuVucId, cheDo, nguongPhanTram: cheDo === 'TU_DONG' ? nguong : null};
+}
+
+export type CheDoDuyetResult = DichVuMeta & {theoKhu: Map<number, CheDoDuyetKhu>};
+
+/** Chế độ duyệt hiện tại của các khu. Khu chưa có quy tắc không có trong kết quả (coi như THU_CONG). */
+export async function layCheDoDuyet(khuVucIds: number[], opts: PricingServiceOptions = {}): Promise<CheDoDuyetResult> {
+  const ids = [...new Set(khuVucIds.filter((x) => Number.isInteger(x) && x > 0))];
+  const theoKhu = new Map<number, CheDoDuyetKhu>();
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    for (const id of ids) {
+      const qt = phien.state.quyTacGia?.[id];
+      if (qt) {
+        const v = docCheDoDuyet(qt);
+        if (v) theoKhu.set(id, {...v, khuVucId: id});
+      }
+    }
+    return {...datMeta(phien.meta), theoKhu};
+  }
+  if (ids.length === 0) return {...datMeta(null), theoKhu};
+  // Cột mới chưa có trong database.types.ts; chỉ chọn ba cột, RLS chỉ cho thành viên tổ chức đọc.
+  const client = layClient(opts) as unknown as {
+    from: (t: string) => {
+      select: (c: string) => {
+        in: (c: string, v: number[]) => PromiseLike<{data: unknown[] | null; error: {message: string; code?: string} | null}>;
+      };
+    };
+  };
+  const {data, error} = await client
+    .from('QUY_TAC_GIA')
+    .select('KhuVucID,CheDoDuyet,NguongTuDuyetPhanTram')
+    .in('KhuVucID', ids);
+  if (error) throw new PricingServiceError(error.message, error.code);
+  for (const row of data ?? []) {
+    const v = docCheDoDuyet(row);
+    if (v) theoKhu.set(v.khuVucId, v);
+  }
+  return {...datMeta(null), theoKhu};
+}
+
+/** Bật/tắt tự duyệt cho một khu. Máy chủ kiểm tra quyền, ngưỡng không vượt biên độ và quy tắc đang bật. */
+export async function datCheDoDuyet(
+  khuVucId: number,
+  cheDo: CheDoDuyet,
+  nguongPhanTram: number | null,
+  opts: PricingServiceOptions = {},
+): Promise<DichVuMeta & CheDoDuyetKhu> {
+  if (!Number.isInteger(khuVucId) || khuVucId <= 0) {
+    throw new PricingServiceError('khuVucId không hợp lệ.', 'THAM_SO_KHONG_HOP_LE');
+  }
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const {state, result} = datCheDoDuyetMock(
+      phien.state,
+      {khuVucId, cheDo, nguongPhanTram, nguoiDung: opts.nguoiDung ?? DEMO_NGUOI_DUNG},
+      phien.now,
+    );
+    if ('loi' in result) throw loiMockSangError(result.loi);
+    luuPhien(phien, state);
+    return {...datMeta(phien.meta), khuVucId, cheDo: result.cheDoDuyet, nguongPhanTram: result.nguongTuDuyetPhanTram};
+  }
+  const client = layClient(opts) as unknown as RpcNguLieu;
+  const {data, error} = await client.rpc('dat_che_do_duyet_gia', {
+    p_khu_vuc_id: khuVucId,
+    p_che_do: cheDo,
+    p_nguong_phan_tram: cheDo === 'TU_DONG' ? nguongPhanTram : null,
+  });
+  if (error) throw new PricingServiceError(error.message, error.code);
+  const d = (data ?? {}) as Record<string, unknown>;
+  const cheDoMoi: CheDoDuyet = d.cheDoDuyet === 'TU_DONG' ? 'TU_DONG' : 'THU_CONG';
+  const nguong =
+    d.nguongTuDuyetPhanTram === null || d.nguongTuDuyetPhanTram === undefined ? null : Number(d.nguongTuDuyetPhanTram);
+  return {...datMeta(null), khuVucId, cheDo: cheDoMoi, nguongPhanTram: cheDoMoi === 'TU_DONG' ? nguong : null};
+}
+
+export type TuDuyetMotDeXuat =
+  | {
+      ketQua: 'DA_DUYET';
+      deXuatId: number;
+      khuVucId: number;
+      giaCu: number;
+      giaMoi: number;
+      tyLePhanTram: number;
+      nguongPhanTram: number | null;
+    }
+  | {
+      ketQua: 'CAN_BTC_DUYET';
+      deXuatId: number;
+      khuVucId: number;
+      ma: string;
+      tyLePhanTram: number | null;
+      nguongPhanTram: number | null;
+    }
+  | {ketQua: 'BO_QUA'; deXuatId: number; khuVucId: number; ma: string};
+
+/** Duyệt ngay một đề xuất nếu khu ở TU_DONG và mức đổi trong giới hạn; ngược lại giữ PENDING cho BTC. */
+export async function tuDuyetDeXuatGia(
+  deXuatId: number,
+  opts: PricingServiceOptions = {},
+): Promise<DichVuMeta & TuDuyetMotDeXuat> {
+  kiemTraDeXuatId(deXuatId);
+  let d: Record<string, unknown>;
+  let meta: DichVuMeta;
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const {state, result} = tuDuyetDeXuatMock(phien.state, {deXuatId, nguoiDung: opts.nguoiDung ?? DEMO_NGUOI_DUNG}, phien.now);
+    if (state !== phien.state) luuPhien(phien, state);
+    if ('loi' in result) throw loiMockSangError(result.loi);
+    if (result.ketQua === 'HET_HAN') {
+      throw new PricingServiceError('DE_XUAT_HET_HAN', 'PT409', {status: 409, ma: 'DE_XUAT_HET_HAN', chiTiet: null});
+    }
+    if (result.ketQua === 'DA_DUYET') {
+      phatThongBaoGiaMockAnToan({khuVucId: result.khuVucId, giaMoi: result.giaMoi});
+    }
+    d = result as unknown as Record<string, unknown>;
+    meta = datMeta(phien.meta);
+  } else {
+    const client = layClient(opts) as unknown as RpcNguLieu;
+    const {data, error} = await client.rpc('tu_duyet_de_xuat_gia', {p_de_xuat_id: deXuatId});
+    if (error) throw new PricingServiceError(error.message, error.code);
+    d = (data ?? {}) as Record<string, unknown>;
+    meta = datMeta(null);
+  }
+  const khuVucId = Number(d.khuVucId);
+  const nguong = d.nguongPhanTram === undefined || d.nguongPhanTram === null ? null : Number(d.nguongPhanTram);
+  if (d.ketQua === 'DA_DUYET') {
+    return {
+      ...meta,
+      ketQua: 'DA_DUYET',
+      deXuatId,
+      khuVucId,
+      giaCu: Number(d.giaCu),
+      giaMoi: Number(d.giaMoi),
+      tyLePhanTram: Number(d.tyLeThayDoiPhanTram),
+      nguongPhanTram: nguong,
+    };
+  }
+  if (d.ketQua === 'CAN_BTC_DUYET') {
+    return {
+      ...meta,
+      ketQua: 'CAN_BTC_DUYET',
+      deXuatId,
+      khuVucId,
+      ma: String(d.ma ?? ''),
+      tyLePhanTram: d.tyLePhanTram === undefined || d.tyLePhanTram === null ? null : Number(d.tyLePhanTram),
+      nguongPhanTram: nguong,
+    };
+  }
+  if (d.ketQua === 'BO_QUA') return {...meta, ketQua: 'BO_QUA', deXuatId, khuVucId, ma: String(d.ma ?? '')};
+  throw phanHoiKhongHopLe('tu_duyet_de_xuat_gia');
+}
+
+export type TuDuyetTongKet = {
+  /** Đề xuất đã được áp giá ngay trong lần chạy này. */
+  daDuyet: Array<{
+    khuVucId: number;
+    deXuatId: number;
+    giaCu: number;
+    giaMoi: number;
+    tyLePhanTram: number;
+    nguongPhanTram: number | null;
+  }>;
+  /** Khu ở TU_DONG nhưng mức đổi vượt ngưỡng: nằm lại hàng chờ BTC. */
+  canBtc: Array<{khuVucId: number; deXuatId: number; tyLePhanTram: number | null; nguongPhanTram: number | null}>;
+  /** Tự duyệt thất bại (PriceGuard, giá đã đổi, hết hạn...): đề xuất vẫn chờ BTC. */
+  loi: Array<{khuVucId: number; deXuatId: number; loi: string}>;
+  /** Không đọc được chế độ duyệt: coi như THU_CONG, không tự duyệt gì. */
+  khongDocDuocCheDo: string | null;
+};
+
+export type ChayDinhGiaNgayCoTuDuyetResult = ChayDinhGiaNgayResult & {tuDuyet: TuDuyetTongKet};
+
+/**
+ * "Chạy ngay" = tính đề xuất cho mọi khu rồi áp ngay những đề xuất của khu ở chế độ TU_DONG có mức đổi <= X%.
+ * Không có tiến trình nền: tự duyệt chỉ xảy ra trong lúc Ban tổ chức bấm. Mỗi lần duyệt vẫn đi qua PriceGuard,
+ * khóa dòng và nhật ký bất biến phía máy chủ.
+ */
+export async function chayDinhGiaNgayCoTuDuyet(
+  suKienId: number,
+  opts: PricingServiceOptions = {},
+): Promise<ChayDinhGiaNgayCoTuDuyetResult> {
+  const run = await chayDinhGiaNgay(suKienId, opts);
+  const tuDuyet: TuDuyetTongKet = {daDuyet: [], canBtc: [], loi: [], khongDocDuocCheDo: null};
+  const daLuu = run.theoKhu.filter((k): k is Extract<KetQuaKhu, {ketQua: 'DA_LUU'}> => k.ketQua === 'DA_LUU');
+  if (daLuu.length === 0) return {...run, tuDuyet};
+
+  let cheDo = new Map<number, CheDoDuyetKhu>();
+  try {
+    cheDo = (await layCheDoDuyet(daLuu.map((k) => k.khuVucId), opts)).theoKhu;
+  } catch (e) {
+    tuDuyet.khongDocDuocCheDo = thongBaoLoi(e);
+    return {...run, tuDuyet};
+  }
+
+  for (const k of daLuu) {
+    if (cheDo.get(k.khuVucId)?.cheDo !== 'TU_DONG') continue;
+    try {
+      const r = await tuDuyetDeXuatGia(k.deXuatId, opts);
+      if (r.ketQua === 'DA_DUYET') {
+        tuDuyet.daDuyet.push({
+          khuVucId: r.khuVucId,
+          deXuatId: r.deXuatId,
+          giaCu: r.giaCu,
+          giaMoi: r.giaMoi,
+          tyLePhanTram: r.tyLePhanTram,
+          nguongPhanTram: r.nguongPhanTram,
+        });
+      } else if (r.ketQua === 'CAN_BTC_DUYET') {
+        tuDuyet.canBtc.push({
+          khuVucId: r.khuVucId,
+          deXuatId: r.deXuatId,
+          tyLePhanTram: r.tyLePhanTram,
+          nguongPhanTram: r.nguongPhanTram,
+        });
+      }
+    } catch (e) {
+      tuDuyet.loi.push({khuVucId: k.khuVucId, deXuatId: k.deXuatId, loi: thongBaoLoi(e)});
+    }
+  }
+  return {...run, tuDuyet};
 }
