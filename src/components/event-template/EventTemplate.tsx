@@ -316,6 +316,7 @@ export function EventTemplate({
               onRetry={onRetryTiers}
               priceConnectionStatus={priceConnectionStatus}
               priceChanges={priceChanges}
+              saleCloseAt={event.saleEndsAt ?? event.startsAt}
               hasPriceConnectedBefore={hasPriceConnectedBefore}
             />
 

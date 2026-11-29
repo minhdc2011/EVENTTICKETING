@@ -966,6 +966,25 @@
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
+.et-tier-hint {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.et-tier-hint strong {
+  color: #0f172a;
+}
+
+.et-tier-hint--soon strong {
+  color: #92400e;
+}
+
+.et-tier-hint--wait strong {
+  color: #047857;
+}
+
 .et-tier-price-sub {
   color: #64748b;
   font-size: 12px;

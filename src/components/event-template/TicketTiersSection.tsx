@@ -1,6 +1,7 @@
 import {useEffect, useState, type CSSProperties} from 'react';
 import type {BienDongCongKhai} from '../../domain/priceChangeBadge.js';
 import {chiBaoBienDongGia} from '../../domain/priceChangeBadge.js';
+import {LUU_Y_GOI_Y, goiYThoiDiemMua} from '../../domain/buyTimingHint.js';
 import type {PublicTicketTier} from '../../services/eventService';
 import type {PriceConnectionStatus} from '../../services/priceRealtimeService';
 import {describePriceConnectionStatus} from '../../domain/pricePresentation.js';
@@ -14,6 +15,8 @@ type TicketTiersSectionProps = {
   hasPriceConnectedBefore?: boolean;
   /** Lần đổi giá gần nhất của từng khu (khuVucId → biến động); thiếu thì không hiện chỉ báo. */
   priceChanges?: ReadonlyMap<number, BienDongCongKhai>;
+  /** Thời điểm đóng bán (ISO) để gợi ý thời điểm mua; thiếu thì không có gợi ý. */
+  saleCloseAt?: string;
 };
 
 export function TicketTiersSection({
@@ -23,11 +26,12 @@ export function TicketTiersSection({
   priceConnectionStatus,
   hasPriceConnectedBefore = false,
   priceChanges,
+  saleCloseAt,
 }: TicketTiersSectionProps) {
   // Cập nhật mỗi phút để "25 phút trước" không đứng yên.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!priceChanges || priceChanges.size === 0) return undefined;
+    if (!priceChanges || priceChanges.size === 0) return undefined; // chỉ cần đếm lại khi có chỉ báo
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, [priceChanges]);
@@ -58,6 +62,7 @@ export function TicketTiersSection({
         )}
         <p className="et-price-policy">
           Giá có thể thay đổi theo nhu cầu. Khi bạn giữ chỗ, giá lúc đó được chốt cho đến khi hết thời gian giữ chỗ.
+          {saleCloseAt ? ` ${LUU_Y_GOI_Y}` : ''}
         </p>
       </div>
 
@@ -101,6 +106,16 @@ export function TicketTiersSection({
             const benefits = parseTierBenefits(tier.description);
             const accentColor = tier.color || '#f59e0b';
             const chiBao = chiBaoBienDongGia({bienDong: priceChanges?.get(tier.id), giaHienHanh: tier.price, now});
+            const dongBan = saleCloseAt ? Date.parse(saleCloseAt) : NaN;
+            const goiY = Number.isFinite(dongBan)
+              ? goiYThoiDiemMua({
+                  tong: tier.capacity,
+                  conLai: tier.available,
+                  gioConLai: Math.max(0, (dongBan - now) / 3_600_000),
+                  bienDong: priceChanges?.get(tier.id) ?? null,
+                  now,
+                })
+              : null;
 
             return (
               <div
@@ -139,6 +154,11 @@ export function TicketTiersSection({
                       <span>
                         {chiBao.nhanNgan} · {chiBao.thoiGianText}
                       </span>
+                    </p>
+                  )}
+                  {goiY && (
+                    <p className={`et-tier-hint et-tier-hint--${goiY.muc === 'NEN_MUA_SOM' ? 'soon' : goiY.muc === 'CO_THE_CHO' ? 'wait' : 'steady'}`} data-od-id="buy-timing-hint">
+                      <strong>Gợi ý: {goiY.tieuDe}.</strong> {goiY.lyDo.join(' ')}
                     </p>
                   )}
 
