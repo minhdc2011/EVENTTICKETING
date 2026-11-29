@@ -41,6 +41,7 @@ import {
   type OrganizerEventFilter,
 } from './organizer-ui';
 import {canManagePricing} from './organizer-ui/pricingFormLogic.js';
+import {docMaGiaTuSearch, taoSearchGia} from '../domain/pricingUrl.js';
 import {canManagePurchaseConfig} from '../services/purchaseConfigService';
 import './organizer-ui/organizer-ui.css';
 import './organizer-ui/organizer-skin.css';
@@ -213,6 +214,8 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [pricingEvent, setPricingEvent] = useState<OrganizerEvent | null>(null);
   const pricingOpenerRef = useRef<HTMLElement | null>(null);
+  // Đã đẩy một mục lịch sử (?gia=) khi mở trang giá động: đóng thì quay lại mục đó.
+  const pricingPushedRef = useRef(false);
   const wasPricingOpenRef = useRef(false);
   const [purchaseConfigEvent, setPurchaseConfigEvent] = useState<OrganizerEvent | null>(null);
   const purchaseConfigOpenerRef = useRef<HTMLElement | null>(null);
@@ -375,6 +378,56 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
     setSearchQuery('');
   }, [activeOrg?.organizationId]);
 
+  // Địa chỉ riêng cho trang giá động (?gia=<mã sự kiện>): nút Quay lại của trình duyệt đóng trang, dán đường dẫn mở thẳng.
+  const moTrangGia = useCallback((target: OrganizerEvent) => {
+    setPricingEvent(target);
+    if (typeof window !== 'undefined' && docMaGiaTuSearch(window.location.search) !== target.id) {
+      window.history.pushState({}, '', `${window.location.pathname}${taoSearchGia(window.location.search, target.id)}${window.location.hash}`);
+      pricingPushedRef.current = true;
+    }
+  }, []);
+  const dongTrangGia = useCallback(() => {
+    if (typeof window !== 'undefined' && pricingPushedRef.current) {
+      pricingPushedRef.current = false;
+      window.history.back(); // popstate bên dưới sẽ đóng trang
+      return;
+    }
+    if (typeof window !== 'undefined' && docMaGiaTuSearch(window.location.search) !== null) {
+      window.history.replaceState({}, '', `${window.location.pathname}${taoSearchGia(window.location.search, null)}${window.location.hash}`);
+    }
+    setPricingEvent(null);
+  }, []);
+
+  const orgEventsRef = useRef(orgEvents);
+  orgEventsRef.current = orgEvents;
+  const canPricingRef = useRef(canPricing);
+  canPricingRef.current = canPricing;
+  useEffect(() => {
+    const onPop = () => {
+      const ma = docMaGiaTuSearch(window.location.search);
+      if (ma === null) {
+        pricingPushedRef.current = false;
+        setPricingEvent(null);
+        return;
+      }
+      const found = orgEventsRef.current.find((e) => e.id === ma);
+      if (found && canPricingRef.current) setPricingEvent(found);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Mở thẳng từ đường dẫn có ?gia= khi danh sách sự kiện đã tải.
+  const daMoTuUrlRef = useRef(false);
+  useEffect(() => {
+    if (daMoTuUrlRef.current || !canPricing || orgEvents.length === 0) return;
+    const ma = docMaGiaTuSearch(typeof window !== 'undefined' ? window.location.search : '');
+    if (ma === null) return;
+    const found = orgEvents.find((e) => e.id === ma);
+    daMoTuUrlRef.current = true;
+    if (found) setPricingEvent(found);
+  }, [canPricing, orgEvents]);
+
   // Nếu mất quyền hoặc sự kiện không còn thuộc tổ chức đang chọn, đóng/đặt lại panel.
   useEffect(() => {
     if (!pricingEvent) return;
@@ -509,7 +562,7 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
           <OrganizerPricingPanel
             event={pricingEvent}
             activeOrg={activeOrg}
-            onClose={() => setPricingEvent(null)}
+            onClose={dongTrangGia}
           />
         ) : isPurchaseConfigOpen && purchaseConfigEvent ? (
           <OrganizerPurchaseConfig
@@ -704,7 +757,7 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
                               if (canManagePricing(activeOrg, target.organizationId)) {
                                 pricingOpenerRef.current =
                                   document.activeElement instanceof HTMLElement ? document.activeElement : null;
-                                setPricingEvent(target);
+                                moTrangGia(target);
                               }
                             }}
                             canDelete={canManagePurchaseConfig(activeOrg, item.organizationId)}
