@@ -284,3 +284,65 @@
 .org-btn.org-preset-btn strong {
   font-size: 13px;
 }
+
+/* ---------- Chế độ của khu (gộp bật/tắt và chế độ duyệt) ---------- */
+.org-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.org-mode-legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-mode-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--org-text-primary);
+  cursor: pointer;
+}
+
+.org-mode-option input {
+  margin-top: 3px;
+  accent-color: var(--org-lime);
+}
+
+.org-mode-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.org-mode-sub {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--org-text-muted);
+}
+
+.org-mode-threshold {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+  margin-left: 24px;
+}
+
+.org-mode-threshold label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.org-mode-input {
+  max-width: 120px;
+}

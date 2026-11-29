@@ -11,8 +11,7 @@ import type {
 import type {OrganizerEvent} from '../../services/organizerService';
 import {OrganizerPricingConfig} from './OrganizerPricingConfig';
 import {OrganizerPriceProposals} from './OrganizerPriceProposals';
-import {OrganizerPriceWhatIf} from './OrganizerPriceWhatIf';
-import {OrganizerApprovalMode} from './OrganizerApprovalMode';
+import {OrganizerPriceOverview} from './OrganizerPriceOverview';
 import {AutoApproveResult} from './AutoApproveResult';
 import {OrganizerPriceHistory} from './OrganizerPriceHistory';
 import {
@@ -98,9 +97,21 @@ export type OrganizerPricingPanelProps = {
   services?: PricingServices;
   /** Điểm tích hợp riêng cho màn hình Đề xuất giá (T8). */
   renderProposals?: (ctx: PricingProposalsContext) => React.ReactNode;
+  /** Mục mở đầu; 'tat-ca' hiện mọi mục cùng lúc (dùng khi kiểm thử). */
+  initialView?: PanelView | 'tat-ca';
 };
 
 type LoadState = 'loading' | 'ready' | 'error';
+
+export type PanelView = 'tong-quan' | 'bien-dong' | 'cau-hinh' | 'de-xuat' | 'gia-lap';
+
+const NAV_ITEMS: Array<{view: PanelView; nhan: string; moTa: string; chiKhiMoPhong?: boolean}> = [
+  {view: 'tong-quan', nhan: 'Tổng quan', moTa: 'Đã bán và giá hiện tại'},
+  {view: 'bien-dong', nhan: 'Biến động giá', moTa: 'Biểu đồ và nhật ký đổi giá'},
+  {view: 'cau-hinh', nhan: 'Cấu hình', moTa: 'Khung giá và chế độ duyệt'},
+  {view: 'de-xuat', nhan: 'Đề xuất giá', moTa: 'Tính và duyệt đề xuất'},
+  {view: 'gia-lap', nhan: 'Giả lập (demo)', moTa: 'Tạo dữ liệu bán vé giả', chiKhiMoPhong: true},
+];
 
 export function OrganizerPricingPanel({
   event,
@@ -108,6 +119,7 @@ export function OrganizerPricingPanel({
   onClose,
   services = defaultServices,
   renderProposals,
+  initialView = 'tong-quan',
 }: OrganizerPricingPanelProps) {
   const sessionRef = useRef(createPricingSession());
   const session = sessionRef.current;
@@ -129,6 +141,8 @@ export function OrganizerPricingPanel({
   const [kichBan, setKichBan] = useState<KichBan>('ban_deu');
   const [simResult, setSimResult] = useState<MoPhongNhuCauServiceResult | null>(null);
   const [simError, setSimError] = useState<string | null>(null);
+
+  const [view, setView] = useState<PanelView | 'tat-ca'>(initialView);
 
   const submitting = configBusy || runningNow || simulating;
 
@@ -274,20 +288,44 @@ export function OrganizerPricingPanel({
   );
 
   return (
-    <div ref={overlayRef} className="org-pricing-overlay" role="presentation" onKeyDown={handleKeyDown}>
+    <div ref={overlayRef} className="org-pricing-overlay org-pp-overlay" role="presentation" onKeyDown={handleKeyDown}>
       <div
         ref={dialogRef}
-        className="org-pricing-panel"
+        className="org-pricing-panel org-pp-page"
         role="dialog"
         aria-modal="true"
         aria-labelledby="pricing-panel-title"
         tabIndex={-1}
         aria-busy={loadState === 'loading' || submitting}
       >
+        <nav className="org-pp-nav" aria-label="Các mục giá động">
+          <button type="button" className="org-pp-back" onClick={onClose} disabled={locked}>
+            <IconArrowRight size={14} className="org-pp-back-icon" />
+            <span>Quay lại danh sách sự kiện</span>
+          </button>
+          <p className="org-pp-event">{event.name}</p>
+          <ul className="org-pp-nav-list">
+            {NAV_ITEMS.filter((n) => !n.chiKhiMoPhong || simulationEnabled).map((n) => (
+              <li key={n.view}>
+                <button
+                  type="button"
+                  className={`org-pp-nav-item${view === n.view ? ' is-active' : ''}`}
+                  aria-current={view === n.view ? 'page' : undefined}
+                  onClick={() => setView(n.view)}
+                >
+                  <span className="org-pp-nav-name">{n.nhan}</span>
+                  <span className="org-pp-nav-sub">{n.moTa}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="org-pp-main">
         <header className="org-pricing-header">
           <div>
             <h2 id="pricing-panel-title" className="org-pricing-title">
-              Cấu hình giá động
+              Giá động
               {simulated && <span className="org-chip org-pricing-sim-label"> {NHAN_MO_PHONG_UI}</span>}
             </h2>
             <p className="org-pricing-subtitle">{event.name}</p>
@@ -342,6 +380,8 @@ export function OrganizerPricingPanel({
 
           {loadState === 'ready' && rows.length > 0 && (
             <>
+              <div hidden={view !== 'tong-quan' && view !== 'tat-ca'}>
+                <OrganizerPriceOverview rows={rows} moPhong={simulated} onGoto={(v) => setView(v)} />
               <section className="org-pricing-section org-guide" aria-labelledby="pricing-guide-title">
                 <h3 id="pricing-guide-title" className="org-pricing-section-title">
                   Cách hoạt động
@@ -361,10 +401,13 @@ export function OrganizerPricingPanel({
                   </li>
                 </ol>
               </section>
+              </div>
 
-              <OrganizerPriceHistory suKienId={event.id} rows={rows} moPhong={simulated} />
-        <OrganizerPriceWhatIf rows={rows} moPhong={simulated} />
+              <div hidden={view !== 'bien-dong' && view !== 'tat-ca'}>
+                <OrganizerPriceHistory suKienId={event.id} rows={rows} moPhong={simulated} />
+              </div>
 
+              <div hidden={view !== 'cau-hinh' && view !== 'tat-ca'}>
               <section className="org-pricing-section" aria-labelledby="pricing-config-title">
                 <h3 id="pricing-config-title" className="org-pricing-section-title">
                   Cấu hình theo khu vực
@@ -381,9 +424,10 @@ export function OrganizerPricingPanel({
                   onBusyChange={setConfigBusy}
                 />
               </section>
+              </div>
 
-              <OrganizerApprovalMode rows={rows} duocSua />
 
+              <div hidden={view !== 'de-xuat' && view !== 'tat-ca'}>
               <section className="org-pricing-section" aria-labelledby="pricing-run-title">
                 <h3 id="pricing-run-title" className="org-pricing-section-title">
                   Tính đề xuất giá
@@ -521,11 +565,13 @@ export function OrganizerPricingPanel({
                   )}
                 </div>
               </section>
+              </div>
 
+              <div hidden={view !== 'gia-lap' && view !== 'tat-ca'}>
               {simulationEnabled && (
                 <section className="org-pricing-section" aria-labelledby="pricing-sim-title">
                   <h3 id="pricing-sim-title" className="org-pricing-section-title">
-                    Giả lập nhu cầu (chỉ dùng khi demo) <span className="org-chip org-pricing-sim-label">{NHAN_MO_PHONG_UI}</span>
+                    Giả lập nhu cầu <span className="org-chip org-pricing-sim-label">{NHAN_MO_PHONG_UI}</span>
                   </h3>
                   <p className="org-pricing-hint">
                     Chưa có khán giả thật mua vé, nên công cụ này tạo dữ liệu bán vé giả (một số ghế chuyển sang Đã bán) theo kịch
@@ -678,11 +724,12 @@ export function OrganizerPricingPanel({
                   </div>
                 </section>
               )}
+              </div>
             </>
           )}
 
           {/* Điểm tích hợp riêng cho màn hình Đề xuất giá (T8). */}
-          <div data-pricing-proposals-slot>
+          <div data-pricing-proposals-slot hidden={view !== 'de-xuat' && view !== 'tat-ca'}>
             {loadState === 'ready' &&
               (renderProposals ? (
                 renderProposals(proposalsCtx)
@@ -696,6 +743,7 @@ export function OrganizerPricingPanel({
                 />
               ))}
           </div>
+        </div>
         </div>
       </div>
     </div>

@@ -1,9 +1,10 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type React from 'react';
 import * as pricingService from '../../services/pricingService';
-import type {SoLieuDinhGiaRow} from '../../services/pricingService';
+import type {CheDoDuyet, CheDoDuyetKhu, CheDoDuyetResult, SoLieuDinhGiaRow} from '../../services/pricingService';
 import {PRICING_FIELDS, validatePricingForm} from './pricingFormLogic.js';
 import {MAU_THIET_LAP, moTaMauDaDien, tinhMauThietLap} from '../../domain/pricingPresets.js';
+import {kiemTraNguong, moTaLoiCheDoDuyet, nguongToiDa} from '../../domain/approvalMode.js';
 import type {PricingFieldKey, PricingFormErrors} from './pricingFormLogic';
 import {
   buildFormValues,
@@ -27,6 +28,19 @@ const defaultServices: Pick<PricingServices, 'luuCauHinhGia'> = {
   luuCauHinhGia: pricingService.luuCauHinhGia,
 };
 
+/** Dịch vụ chế độ duyệt; mặc định gọi pricingService. Cho phép thay khi kiểm thử. */
+export type ApprovalModeServices = {
+  layCheDoDuyet: (khuVucIds: number[]) => Promise<CheDoDuyetResult>;
+  datCheDoDuyet: (khuVucId: number, cheDo: CheDoDuyet, nguongPhanTram: number | null) => Promise<unknown>;
+};
+
+const defaultApprovalServices: ApprovalModeServices = {
+  layCheDoDuyet: (ids) => pricingService.layCheDoDuyet(ids),
+  datCheDoDuyet: (id, cheDo, nguong) => pricingService.datCheDoDuyet(id, cheDo, nguong),
+};
+
+type CheDoKhu = 'TAT' | 'THU_CONG' | 'TU_DONG';
+
 const moneyFormatter = new Intl.NumberFormat('vi-VN');
 
 type OrganizerPricingConfigProps = {
@@ -38,6 +52,7 @@ type OrganizerPricingConfigProps = {
   /** Có thao tác gửi khác đang chạy (Chạy ngay / Simulator): khóa lưu. */
   locked?: boolean;
   services?: Pick<PricingServices, 'luuCauHinhGia'>;
+  approvalServices?: ApprovalModeServices;
   /** Gọi sau khi lưu thành công để panel làm mới số liệu (không tự áp giá). */
   onSaved?: () => void;
   onBusyChange?: (busy: boolean) => void;
@@ -50,6 +65,7 @@ export function OrganizerPricingConfig({
   rows,
   locked = false,
   services = defaultServices,
+  approvalServices = defaultApprovalServices,
   onSaved,
   onBusyChange,
 }: OrganizerPricingConfigProps) {
@@ -62,9 +78,40 @@ export function OrganizerPricingConfig({
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [mauNote, setMauNote] = useState<string | null>(null);
+  const [cheDoMay, setCheDoMay] = useState<Map<number, CheDoDuyetKhu>>(new Map());
+  const [cheDo, setCheDo] = useState<CheDoKhu>('THU_CONG');
+  const [nguong, setNguong] = useState('5');
+  const [lanTaiCheDo, setLanTaiCheDo] = useState(0);
   const [applyingAll, setApplyingAll] = useState(false);
   const [applyAllNote, setApplyAllNote] = useState<string | null>(null);
   const inputRefs = useRef<Partial<Record<PricingFieldKey, HTMLInputElement | null>>>({});
+
+  const khuIds = useMemo(() => rows.map((r) => r.khu_vuc_id), [rows]);
+  useEffect(() => {
+    let huy = false;
+    Promise.resolve()
+      .then(() => approvalServices.layCheDoDuyet(khuIds))
+      .then((kq) => {
+        if (!huy) setCheDoMay(kq.theoKhu);
+      })
+      .catch(() => {
+        if (!huy) setCheDoMay(new Map());
+      });
+    return () => {
+      huy = true;
+    };
+  }, [approvalServices, khuIds, lanTaiCheDo]);
+
+  // Chế độ hiển thị theo khu đang chọn: Tắt (quy tắc có nhưng tắt), tự tay duyệt, hoặc tự duyệt kèm ngưỡng.
+  useEffect(() => {
+    const row = findRow(rows, selection.khuVucId);
+    const may = selection.khuVucId !== null ? cheDoMay.get(selection.khuVucId) : undefined;
+    if (row && row.co_quy_tac === true && row.kich_hoat === false) setCheDo('TAT');
+    else if (may?.cheDo === 'TU_DONG') setCheDo('TU_DONG');
+    else setCheDo('THU_CONG');
+    setNguong(may?.nguongPhanTram !== null && may?.nguongPhanTram !== undefined ? String(may.nguongPhanTram) : '5');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection.khuVucId, cheDoMay, rows]);
 
   const suatList = useMemo(() => groupBySuat(rows), [rows]);
   const khuList = suatList.find((s) => s.suatDienId === selection.suatDienId)?.khuVuc ?? [];
@@ -171,13 +218,19 @@ export function OrganizerPricingConfig({
     }
     setNotice(null);
     setFailure(null);
+    const bienDo = Number(String(values.bienDoToiDa).trim().replace(',', '.'));
+    const kiemNguong = cheDo === 'TU_DONG' ? kiemTraNguong(nguong, nguongToiDa(Number.isFinite(bienDo) ? bienDo : null)) : null;
+    if (kiemNguong && 'loi' in kiemNguong) {
+      setFailure(kiemNguong.loi);
+      return;
+    }
     setSaving(true);
     onBusyChange?.(true);
     const outcome = await saveConfig(session, services, {
       activeOrg,
       event,
       khuVucId: selection.khuVucId,
-      formValues: values,
+      formValues: {...values, trangThaiKichHoat: cheDo !== 'TAT'},
     });
     // stale: phiên đã đổi, không ghi đè màn hình mới và không nhả khóa phiên mới.
     if (outcome.status === 'stale') return;
@@ -194,11 +247,26 @@ export function OrganizerPricingConfig({
         setErrors(outcome.errors);
         inputRefs.current[outcome.firstInvalidField]?.focus();
         break;
-      case 'saved':
+      case 'saved': {
         setErrors({});
         setNotice(outcome.notice);
+        // Chế độ duyệt đi sau khi lưu quy tắc (cần quy tắc tồn tại và đang bật để tự duyệt).
+        const truoc = selection.khuVucId !== null ? cheDoMay.get(selection.khuVucId)?.cheDo : undefined;
+        if (selection.khuVucId !== null && (cheDo === 'TU_DONG' || truoc === 'TU_DONG')) {
+          try {
+            await approvalServices.datCheDoDuyet(
+              selection.khuVucId,
+              cheDo === 'TU_DONG' ? 'TU_DONG' : 'THU_CONG',
+              cheDo === 'TU_DONG' && kiemNguong && 'nguong' in kiemNguong ? kiemNguong.nguong : null,
+            );
+          } catch (e) {
+            setFailure(`Đã lưu khung giá nhưng chưa đổi được chế độ duyệt: ${moTaLoiCheDoDuyet(e)}`);
+          }
+        }
+        setLanTaiCheDo((n) => n + 1);
         onSaved?.();
         break;
+      }
       case 'rejected':
         setFailure(
           outcome.loi === 'KHU_VUC_KHONG_TON_TAI'
@@ -360,23 +428,45 @@ export function OrganizerPricingConfig({
         </div>
       </details>
 
-      <div className="org-pricing-toggle">
-        <input
-          id="pricing-trangThaiKichHoat"
-          type="checkbox"
-          checked={values.trangThaiKichHoat}
-          onChange={(e) => handleFieldChange('trangThaiKichHoat', e.target.checked)}
-          aria-invalid={errors.trangThaiKichHoat ? true : undefined}
-          aria-describedby={errors.trangThaiKichHoat ? 'pricing-trangThaiKichHoat-error' : undefined}
-          disabled={disabled}
-        />
-        <label htmlFor="pricing-trangThaiKichHoat">Bật định giá động cho khu vực này</label>
-        {errors.trangThaiKichHoat && (
-          <p id="pricing-trangThaiKichHoat-error" className="org-field-error" role="alert">
-            {errors.trangThaiKichHoat}
-          </p>
+      <fieldset className="org-mode" disabled={disabled}>
+        <legend className="org-mode-legend">Giá của khu này</legend>
+        <label className="org-mode-option" htmlFor="pricing-che-do-tat">
+          <input id="pricing-che-do-tat" type="radio" name="pricing-che-do" checked={cheDo === 'TAT'} onChange={() => setCheDo('TAT')} />
+          <span>
+            <strong>Giữ giá cố định</strong>
+            <span className="org-mode-sub">Tắt định giá động: hệ thống không đề xuất gì cho khu này.</span>
+          </span>
+        </label>
+        <label className="org-mode-option" htmlFor="pricing-che-do-thu-cong">
+          <input id="pricing-che-do-thu-cong" type="radio" name="pricing-che-do" checked={cheDo === 'THU_CONG'} onChange={() => setCheDo('THU_CONG')} />
+          <span>
+            <strong>Hệ thống đề xuất, tôi duyệt</strong>
+            <span className="org-mode-sub">Mặc định. Giá chỉ đổi khi bạn bấm Duyệt.</span>
+          </span>
+        </label>
+        <label className="org-mode-option" htmlFor="pricing-che-do-tu-dong">
+          <input id="pricing-che-do-tu-dong" type="radio" name="pricing-che-do" checked={cheDo === 'TU_DONG'} onChange={() => setCheDo('TU_DONG')} />
+          <span>
+            <strong>Tự duyệt khi mức đổi nhỏ</strong>
+            <span className="org-mode-sub">
+              Đề xuất đổi không quá ngưỡng được áp ngay khi bạn bấm Tính đề xuất giá; lớn hơn thì chờ bạn. Vẫn qua PriceGuard và
+              ghi nhật ký có tên bạn.
+            </span>
+          </span>
+        </label>
+        {cheDo === 'TU_DONG' && (
+          <div className="org-mode-threshold">
+            <label htmlFor="pricing-nguong-tu-duyet">Tự duyệt nếu mức đổi không quá (%)</label>
+            <input
+              id="pricing-nguong-tu-duyet"
+              className="org-input org-mode-input"
+              inputMode="decimal"
+              value={nguong}
+              onChange={(e) => setNguong(e.target.value)}
+            />
+          </div>
         )}
-      </div>
+      </fieldset>
 
       <div className="org-pricing-actions">
         <button type="submit" className="org-btn org-btn-primary" disabled={disabled}>

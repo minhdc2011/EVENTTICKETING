@@ -233,16 +233,3 @@ test('AutoApproveResult: liệt kê đã duyệt, cần BTC, lỗi; không hiệ
   );
   assert.match(kd, /chưa tự duyệt khu nào/);
 });
-
-test('OrganizerApprovalMode: có nhóm radio gắn nhãn và câu nói rõ tự duyệt không bỏ qua kiểm soát', async () => {
-  const Mode = await loadComponent('src/components/organizer-ui/OrganizerApprovalMode.tsx', 'OrganizerApprovalMode');
-  // SSR chỉ render trạng thái "đang tải"; kiểm đoạn dẫn và tiêu đề, phần danh sách kiểm bằng chạy thật.
-  const html = renderToStaticMarkup(React.createElement(Mode, {rows: [HANG], duocSua: true, services: {
-    layCheDoDuyet: () => new Promise(() => {}),
-    datCheDoDuyet: () => Promise.resolve({}),
-  }}));
-  assert.match(html, /Chế độ duyệt giá/);
-  assert.match(html, /PriceGuard/);
-  assert.match(html, /không có tiến trình chạy ngầm/);
-  assert.equal(renderToStaticMarkup(React.createElement(Mode, {rows: [], duocSua: true})), '');
-});

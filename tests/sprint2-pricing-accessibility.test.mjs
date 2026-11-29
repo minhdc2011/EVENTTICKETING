@@ -110,6 +110,9 @@ async function loadPricingComponents() {
                   export function duyetDeXuatGia() {}
                   export function tuChoiDeXuatGia() {}
                   export async function layNhatKyGia(suKienId) { return {suKienId, dong: [], nguon: 'THAT', luuTru: null}; }
+                  export async function chayDinhGiaNgayCoTuDuyet() { return {nguon: 'THAT', luuTru: null, suKienId: 1, hetHan: {deXuatHetHan: [], soLuong: 0}, theoKhu: [], tuDuyet: {daDuyet: [], canBtc: [], loi: [], khongDocDuocCheDo: null}}; }
+                  export async function layCheDoDuyet() { return {nguon: 'THAT', luuTru: null, theoKhu: new Map()}; }
+                  export async function datCheDoDuyet() { return {}; }
                 `,
                 loader: 'js',
               }));
@@ -664,6 +667,7 @@ function renderPricingPanelTree({OrganizerPricingPanel, OrganizerPriceProposals,
     activeOrg,
     onClose,
     services: panelServices,
+    initialView: 'tat-ca',
     renderProposals: (ctx) =>
       React.createElement(OrganizerPriceProposals, {
         event: EVENT,
@@ -905,18 +909,20 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
 
     const panelDialog = container.querySelector('.org-pricing-panel');
     const panelCloseBtn = panelDialog.querySelector('button[aria-label="Đóng cấu hình giá"]');
-    assert.equal(dom.doc.activeElement, panelCloseBtn);
+    // Phần tử focus được đầu tiên là nút "Quay lại danh sách sự kiện" ở thanh bên trái.
+    const firstBtn = panelDialog.querySelector('.org-pp-back');
+    assert.equal(dom.doc.activeElement, firstBtn);
 
     // Shift+Tab từ phần tử đầu tiên của panel quay vòng về nút cuối cùng (nút Từ chối của card cuối).
     const rejectBtn = panelDialog.querySelectorAll('button').find((b) => b.textContent.trim() === 'Từ chối');
-    const shiftTabEv = dom.pressKey(panelCloseBtn, 'Tab', {shiftKey: true});
+    const shiftTabEv = dom.pressKey(firstBtn, 'Tab', {shiftKey: true});
     assert.equal(shiftTabEv.defaultPrevented, true);
     assert.equal(dom.doc.activeElement, rejectBtn);
 
     // Tab từ nút cuối cùng quay vòng về nút đầu tiên của panel.
     const tabWrapEv = dom.pressKey(rejectBtn, 'Tab');
     assert.equal(tabWrapEv.defaultPrevented, true);
-    assert.equal(dom.doc.activeElement, panelCloseBtn);
+    assert.equal(dom.doc.activeElement, firstBtn);
 
     // Khi panel đang gửi ("Tính đề xuất giá ngay"), nút đóng bị disabled và Escape bị chặn.
     const runBtn = panelDialog.querySelectorAll('button').find((b) => b.textContent.includes('Tính đề xuất giá ngay'));
@@ -924,6 +930,7 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
       dom.click(runBtn);
     });
     assert.equal(panelCloseBtn.disabled, true);
+    assert.equal(firstBtn.disabled, true);
     const lockedEsc = dom.pressKey(panelDialog, 'Escape');
     assert.equal(lockedEsc.defaultPrevented, true);
     assert.equal(closeCalls, 0);
