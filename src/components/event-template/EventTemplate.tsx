@@ -19,6 +19,7 @@ import {ScheduleDialog} from './ScheduleDialog';
 import {SeatMapSection} from './SeatMapSection';
 import {TeamInfoDialog} from './TeamInfoDialog';
 import {TicketTiersSection} from './TicketTiersSection';
+import type {BienDongCongKhai} from '../../domain/priceChangeBadge.js';
 import {buildPurchaseGateContextKey, normalizeEventSlogan, syncConcertRuntimeEffect} from './eventTemplateLogic.js';
 import './event-template.css';
 import './event-detail.css';
@@ -38,6 +39,7 @@ export type EventTemplateProps = {
   onRetryTiers?: () => void;
   priceConnectionStatus?: PriceConnectionStatus;
   hasPriceConnectedBefore?: boolean;
+  priceChanges?: ReadonlyMap<number, BienDongCongKhai>;
   slots?: EventTemplateSlots;
   schedule?: PublicScheduleItem[];
   artists?: PublicArtistRecord[];
@@ -56,6 +58,7 @@ export function EventTemplate({
   onRetryTiers,
   priceConnectionStatus,
   hasPriceConnectedBefore,
+  priceChanges,
   slots,
   schedule: propSchedule,
   artists: propArtists,
@@ -312,6 +315,8 @@ export function EventTemplate({
               tierState={tierState}
               onRetry={onRetryTiers}
               priceConnectionStatus={priceConnectionStatus}
+              priceChanges={priceChanges}
+              saleCloseAt={event.saleEndsAt ?? event.startsAt}
               hasPriceConnectedBefore={hasPriceConnectedBefore}
             />
 

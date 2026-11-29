@@ -109,7 +109,7 @@ test('khởi tạo lặp cho kết quả tương đương và không nhân đôi
   const mot = khoiTaoDemoPricing(stateKhac(), NOW);
   const hai = khoiTaoDemoPricing(mot, NOW);
   assert.deepEqual(hai, mot);
-  assert.equal(hai.ghe.filter((g) => DEMO_KHU_IDS.includes(g.KhuVucID)).length, 60);
+  assert.equal(hai.ghe.filter((g) => DEMO_KHU_IDS.includes(g.KhuVucID)).length, 1000);
   assert.equal(hai.thanhVienToChuc.filter((m) => m.NguoiDungID === 'mock-user').length, 1);
   assert.equal(Object.keys(hai.quyTacGia).length, 4);
   const ids = Object.values(hai.quyTacGia).map((r) => r.QuyTacGiaID);

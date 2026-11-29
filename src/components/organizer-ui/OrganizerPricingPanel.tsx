@@ -3,6 +3,7 @@ import type React from 'react';
 import * as pricingService from '../../services/pricingService';
 import type {
   ChayDinhGiaNgayResult,
+  TuDuyetTongKet,
   KetQuaKhu,
   MoPhongNhuCauServiceResult,
   SoLieuDinhGiaRow,
@@ -10,6 +11,10 @@ import type {
 import type {OrganizerEvent} from '../../services/organizerService';
 import {OrganizerPricingConfig} from './OrganizerPricingConfig';
 import {OrganizerPriceProposals} from './OrganizerPriceProposals';
+import {OrganizerPriceWhatIf} from './OrganizerPriceWhatIf';
+import {OrganizerApprovalMode} from './OrganizerApprovalMode';
+import {AutoApproveResult} from './AutoApproveResult';
+import {OrganizerPriceHistory} from './OrganizerPriceHistory';
 import {
   KICH_BAN_MO_PHONG,
   NHAN_MO_PHONG_UI,
@@ -39,7 +44,7 @@ import './organizer-pricing.css';
 const defaultServices: PricingServices = {
   laySoLieuDinhGia: pricingService.laySoLieuDinhGia,
   luuCauHinhGia: pricingService.luuCauHinhGia,
-  chayDinhGiaNgay: pricingService.chayDinhGiaNgay,
+  chayDinhGiaNgay: pricingService.chayDinhGiaNgayCoTuDuyet,
   moPhongNhuCau: pricingService.moPhongNhuCau,
 };
 
@@ -118,7 +123,7 @@ export function OrganizerPricingPanel({
   const [configBusy, setConfigBusy] = useState(false);
   const [runningNow, setRunningNow] = useState(false);
   const [simulating, setSimulating] = useState(false);
-  const [runResult, setRunResult] = useState<{result: ChayDinhGiaNgayResult; summary: RunSummary} | null>(null);
+  const [runResult, setRunResult] = useState<{result: ChayDinhGiaNgayResult & {tuDuyet?: TuDuyetTongKet}; summary: RunSummary} | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [kichBan, setKichBan] = useState<KichBan>('ban_deu');
   const [simResult, setSimResult] = useState<MoPhongNhuCauServiceResult | null>(null);
@@ -336,6 +341,9 @@ export function OrganizerPricingPanel({
 
           {loadState === 'ready' && rows.length > 0 && (
             <>
+              <OrganizerPriceHistory suKienId={event.id} rows={rows} moPhong={simulated} />
+        <OrganizerPriceWhatIf rows={rows} moPhong={simulated} />
+
               <section className="org-pricing-section" aria-labelledby="pricing-config-title">
                 <h3 id="pricing-config-title" className="org-pricing-section-title">
                   Cấu hình theo khu vực
@@ -352,6 +360,8 @@ export function OrganizerPricingPanel({
                   onBusyChange={setConfigBusy}
                 />
               </section>
+
+              <OrganizerApprovalMode rows={rows} duocSua />
 
               <section className="org-pricing-section" aria-labelledby="pricing-run-title">
                 <h3 id="pricing-run-title" className="org-pricing-section-title">
@@ -399,6 +409,8 @@ export function OrganizerPricingPanel({
                           <strong className="org-pricing-summary-value">{runResult.summary.counts.LOI}</strong>
                         </div>
                       </div>
+
+                      <AutoApproveResult tuDuyet={runResult.result.tuDuyet} rows={rows} />
 
                       <p className="org-pricing-hint">
                         Đề xuất cũ hết hạn:{' '}

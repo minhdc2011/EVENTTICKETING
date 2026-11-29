@@ -98,6 +98,9 @@ export interface MockQuyTacGiaRow {
   TrongSoTocDoBan: number;
   TrongSoThoiGian: number;
   TrangThaiKichHoat: boolean;
+  /** THU_CONG (mặc định, thiếu coi như THU_CONG) hoặc TU_DONG kèm NguongTuDuyetPhanTram. */
+  CheDoDuyet?: 'THU_CONG' | 'TU_DONG';
+  NguongTuDuyetPhanTram?: number | null;
   NgayTao: string;
   NgayCapNhat: string;
 }
@@ -463,6 +466,37 @@ export interface MockDaTuChoiResult {
   nhan: typeof NHAN_MO_PHONG;
 }
 
+export const CHE_DO_THU_CONG: 'THU_CONG';
+export const CHE_DO_TU_DONG: 'TU_DONG';
+
+export interface MockCheDoDuyetResult {
+  ok: true;
+  khuVucId: number;
+  cheDoDuyet: 'THU_CONG' | 'TU_DONG';
+  nguongTuDuyetPhanTram: number | null;
+  nhan: typeof NHAN_MO_PHONG;
+}
+export interface DatCheDoDuyetMockInput {
+  khuVucId: number;
+  cheDo: string;
+  nguongPhanTram?: number | null;
+  nguoiDung?: MockNguoiDung | null;
+}
+export type MockTuDuyetResult =
+  | (MockDaDuyetResult & {tuDong: true; nguongPhanTram: number})
+  | {
+      ok: true;
+      ketQua: 'CAN_BTC_DUYET' | 'BO_QUA';
+      ma: 'KHONG_BAT_TU_DUYET' | 'VUOT_NGUONG_TU_DUYET' | 'DE_XUAT_DA_XU_LY';
+      deXuatId: number;
+      khuVucId: number;
+      tyLePhanTram?: number | null;
+      nguongPhanTram?: number | null;
+      nhan: typeof NHAN_MO_PHONG;
+    }
+  | MockHetHanResult
+  | MockLoiResult;
+
 export type DuyetDeXuatMockResult = MockDaDuyetResult | MockHetHanResult | MockLoiResult;
 export type TuChoiDeXuatMockResult = MockDaTuChoiResult | MockHetHanResult | MockLoiResult;
 
@@ -530,6 +564,16 @@ export function duyetDeXuatGia(
   input: DuyetDeXuatMockInput,
   now: MockNow,
 ): MockTransitionResult<DuyetDeXuatMockResult>;
+export function datCheDoDuyetGia(
+  state: MockPricingState,
+  input: DatCheDoDuyetMockInput,
+  now: MockNow,
+): MockTransitionResult<MockCheDoDuyetResult | MockLoiResult>;
+export function tuDuyetDeXuatGia(
+  state: MockPricingState,
+  input: {deXuatId: number; nguoiDung?: MockNguoiDung | null},
+  now: MockNow,
+): MockTransitionResult<MockTuDuyetResult>;
 export function tuChoiDeXuatGia(
   state: MockPricingState,
   input: TuChoiDeXuatMockInput,

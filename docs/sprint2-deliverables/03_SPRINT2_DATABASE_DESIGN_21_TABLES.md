@@ -80,6 +80,8 @@ erDiagram
     numeric BuocNhayGia
     numeric BienDoToiDaMoiChuKy
     boolean TrangThaiKichHoat
+    varchar CheDoDuyet "THU_CONG hoặc TU_DONG"
+    numeric NguongTuDuyetPhanTram "S2 đợt 4"
     timestamptz NgayCapNhat
   }
   DE_XUAT_GIA {
@@ -123,7 +125,7 @@ erDiagram
 
 ### 4.1 Các bảng mới Sprint 2
 
-1. **`QUY_TAC_GIA`** (`20261112090000`): Quan hệ 1–1 với `KHU_VUC` (`KhuVucID INT NOT NULL UNIQUE`). Lưu `GiaGoc`, `GiaSan`, `GiaTran`, `BuocNhayGia`, `BienDoToiDaMoiChuKy`, `NguongLapDayThap`, `NguongLapDayCao`, `TrongSoLapDay`, `TrongSoTocDoBan`, `TrongSoThoiGian`, `TrangThaiKichHoat`, `NguoiCapNhatID`, `NgayCapNhat`.
+1. **`QUY_TAC_GIA`** (`20261112090000`): Quan hệ 1–1 với `KHU_VUC` (`KhuVucID INT NOT NULL UNIQUE`). Lưu `GiaGoc`, `GiaSan`, `GiaTran`, `BuocNhayGia`, `BienDoToiDaMoiChuKy`, `NguongLapDayThap`, `NguongLapDayCao`, `TrongSoLapDay`, `TrongSoTocDoBan`, `TrongSoThoiGian`, `TrangThaiKichHoat`, `CheDoDuyet` (`THU_CONG` mặc định hoặc `TU_DONG`, `20261129100000`), `NguongTuDuyetPhanTram` (bắt buộc và thuộc (0, 100] khi `TU_DONG`, NULL khi `THU_CONG`; CHECK `chk_che_do_duyet`), `NguoiCapNhatID`, `NgayCapNhat`.
 2. **`DE_XUAT_GIA`** (`20261112090000`): Lưu thông số đầu vào (`TyLeLapDay`, `TocDoBanThucTe`, `TocDoBanKyVong`, `SoGioConLai`), giá (`GiaHienTai`, `GiaTinhToanTho`, `GiaDeXuat`), cảnh báo (`CoCanhBaoVuotKhung`, `LoaiCanhBao`), phê duyệt (`TrangThaiDuyet`, `NguoiDuyetID`, `LyDoDeXuat`, `GhiChuDuyet`, `ThoiGianDeXuat`, `ThoiGianDuyet`).
 3. **`NHAT_KY_GIA`** (`20261112090000`): Nhật ký bất biến giá vé (`KhuVucID ON DELETE RESTRICT`, `DeXuatID BIGINT UNIQUE ON DELETE RESTRICT`, `LoaiBienDong`, `GiaCu`, `GiaMoi`, `TyLeThayDoiPhanTram`, `LyDoThayDoi`, `NguoiThucHienID ON DELETE RESTRICT`, `ThoiGianApDung`). Trigger `chan_sua_xoa_nhat_ky_gia` chặn mọi lệnh `UPDATE`/`DELETE`.
 4. **`NHAT_KY_DINH_GIA`** (`20261113090000`): Nhật ký bất biến các sự kiện vận hành định giá (`TAO_QUY_TAC`, `CAP_NHAT_QUY_TAC`, `HET_HIEU_LUC_DO_DOI_KHUNG`, `CHAN_DE_XUAT`), không ràng buộc FK để giữ log ngay cả khi đối tượng thay đổi; bảo vệ bởi trigger `chan_sua_xoa_nhat_ky_dinh_gia`.

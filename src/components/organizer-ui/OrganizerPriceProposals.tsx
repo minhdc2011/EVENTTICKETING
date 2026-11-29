@@ -41,6 +41,7 @@ import {
   IconInfoCircle,
   IconSpinner,
 } from './OrganizerIcons';
+import {ProposalExplain} from './ProposalExplain';
 import './organizer-price-proposals.css';
 
 const defaultServices: PriceProposalServices = {
@@ -722,6 +723,15 @@ export function OrganizerPriceProposals({
                   <strong>Lý do đề xuất:</strong> {p.lyDo}
                 </p>
               )}
+
+              <ProposalExplain
+                r={p.r}
+                u={p.u}
+                tRem={p.tRem}
+                giaHienHanh={p.giaHienHanh}
+                giaDeXuat={p.giaDeXuat}
+                row={rows.find((x) => x.khu_vuc_id === p.khuVucId && x.suat_dien_id === p.suatDienId) ?? null}
+              />
 
               <div className="org-proposal-actions">
                 <button

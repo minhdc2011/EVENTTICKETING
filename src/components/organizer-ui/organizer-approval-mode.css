@@ -1,0 +1,182 @@
+/* ==========================================================================
+   Chế độ duyệt giá + kết quả tự duyệt. Chỉ dùng token --org-*; tái dùng .org-chip, .org-input, .org-btn.
+   ========================================================================== */
+.org-am {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.org-am-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-am-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--org-border-subtle);
+  border-radius: var(--org-radius-md);
+  background: var(--org-surface);
+}
+
+.org-am-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--org-border-subtle);
+}
+
+.org-am-row:last-child {
+  border-bottom: 0;
+}
+
+.org-am-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.org-am-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-am-chip-auto {
+  color: var(--org-status-success);
+  border-color: var(--org-status-success);
+}
+
+.org-am-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.org-am-fieldset:disabled {
+  opacity: 0.6;
+}
+
+.org-am-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.org-am-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--org-text-primary);
+  cursor: pointer;
+}
+
+.org-am-option input {
+  margin-top: 3px;
+  accent-color: var(--org-lime);
+}
+
+.org-am-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.org-am-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--org-text-muted);
+}
+
+.org-am-threshold {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 240px;
+  margin-left: 24px;
+}
+
+.org-am-threshold label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-am-input {
+  max-width: 120px;
+}
+
+.org-am-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--org-status-danger, #b42318);
+}
+
+.org-am-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--org-status-success);
+}
+
+.org-am-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Kết quả tự duyệt sau "Chạy ngay" ---------- */
+.org-au {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--org-surface-sunken);
+  border-radius: var(--org-radius-md);
+}
+
+.org-au-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-au-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-au-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--org-text-muted);
+}

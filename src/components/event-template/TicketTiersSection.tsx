@@ -1,4 +1,7 @@
-import type {CSSProperties} from 'react';
+import {useEffect, useState, type CSSProperties} from 'react';
+import type {BienDongCongKhai} from '../../domain/priceChangeBadge.js';
+import {chiBaoBienDongGia} from '../../domain/priceChangeBadge.js';
+import {LUU_Y_GOI_Y, goiYThoiDiemMua} from '../../domain/buyTimingHint.js';
 import type {PublicTicketTier} from '../../services/eventService';
 import type {PriceConnectionStatus} from '../../services/priceRealtimeService';
 import {describePriceConnectionStatus} from '../../domain/pricePresentation.js';
@@ -10,6 +13,10 @@ type TicketTiersSectionProps = {
   onRetry?: () => void;
   priceConnectionStatus?: PriceConnectionStatus;
   hasPriceConnectedBefore?: boolean;
+  /** Lần đổi giá gần nhất của từng khu (khuVucId → biến động); thiếu thì không hiện chỉ báo. */
+  priceChanges?: ReadonlyMap<number, BienDongCongKhai>;
+  /** Thời điểm đóng bán (ISO) để gợi ý thời điểm mua; thiếu thì không có gợi ý. */
+  saleCloseAt?: string;
 };
 
 export function TicketTiersSection({
@@ -18,7 +25,17 @@ export function TicketTiersSection({
   onRetry,
   priceConnectionStatus,
   hasPriceConnectedBefore = false,
+  priceChanges,
+  saleCloseAt,
 }: TicketTiersSectionProps) {
+  // Cập nhật mỗi phút để "25 phút trước" không đứng yên.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!priceChanges || priceChanges.size === 0) return undefined; // chỉ cần đếm lại khi có chỉ báo
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [priceChanges]);
+
   const priceNotice = priceConnectionStatus
     ? describePriceConnectionStatus(priceConnectionStatus, {hasConnectedBefore: hasPriceConnectedBefore})
     : null;
@@ -43,6 +60,10 @@ export function TicketTiersSection({
             {priceNotice.text}
           </p>
         )}
+        <p className="et-price-policy">
+          Giá có thể thay đổi theo nhu cầu. Khi bạn giữ chỗ, giá lúc đó được chốt cho đến khi hết thời gian giữ chỗ.
+          {saleCloseAt ? ` ${LUU_Y_GOI_Y}` : ''}
+        </p>
       </div>
 
       {tierState === 'loading' && (
@@ -84,6 +105,17 @@ export function TicketTiersSection({
             const isSoldOut = tier.available <= 0;
             const benefits = parseTierBenefits(tier.description);
             const accentColor = tier.color || '#f59e0b';
+            const chiBao = chiBaoBienDongGia({bienDong: priceChanges?.get(tier.id), giaHienHanh: tier.price, now});
+            const dongBan = saleCloseAt ? Date.parse(saleCloseAt) : NaN;
+            const goiY = Number.isFinite(dongBan)
+              ? goiYThoiDiemMua({
+                  tong: tier.capacity,
+                  conLai: tier.available,
+                  gioConLai: Math.max(0, (dongBan - now) / 3_600_000),
+                  bienDong: priceChanges?.get(tier.id) ?? null,
+                  now,
+                })
+              : null;
 
             return (
               <div
@@ -110,6 +142,25 @@ export function TicketTiersSection({
                     <span className="et-tier-price et-num">{formatMoney(tier.price)}</span>
                     <span className="et-tier-price-sub">/ vé</span>
                   </div>
+                  {chiBao && (
+                    <p
+                      title={chiBao.mota}
+                      className={`et-tier-change et-tier-change--${chiBao.huong === 'TANG' ? 'up' : 'down'}`}
+                      data-od-id="price-change-indicator"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        {chiBao.huong === 'TANG' ? <path d="M12 19V5M5 12l7-7 7 7" /> : <path d="M12 5v14M19 12l-7 7-7-7" />}
+                      </svg>
+                      <span>
+                        {chiBao.nhanNgan} · {chiBao.thoiGianText}
+                      </span>
+                    </p>
+                  )}
+                  {goiY && (
+                    <p className={`et-tier-hint et-tier-hint--${goiY.muc === 'NEN_MUA_SOM' ? 'soon' : goiY.muc === 'CO_THE_CHO' ? 'wait' : 'steady'}`} data-od-id="buy-timing-hint">
+                      <strong>Gợi ý: {goiY.tieuDe}.</strong> {goiY.lyDo.join(' ')}
+                    </p>
+                  )}
 
                   {benefits.length > 0 && (
                     <ul className="et-tier-benefits" aria-label={`Quyền lợi của hạng vé ${tier.name}`}>

@@ -109,6 +109,7 @@ async function loadPricingComponents() {
                   export function layDanhSachDeXuat() {}
                   export function duyetDeXuatGia() {}
                   export function tuChoiDeXuatGia() {}
+                  export async function layNhatKyGia(suKienId) { return {suKienId, dong: [], nguon: 'THAT', luuTru: null}; }
                 `,
                 loader: 'js',
               }));
