@@ -935,6 +935,37 @@
   border: 1px solid #cbd5e1;
 }
 
+.et-price-policy {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.et-tier-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -8px 0 14px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.et-tier-change--up {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.et-tier-change--down {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
 .et-tier-price-sub {
   color: #64748b;
   font-size: 12px;

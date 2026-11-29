@@ -17,6 +17,7 @@ import {runtimeConfig} from '../config/runtime';
 import type {Database} from '../types/database.types';
 import {requireSupabaseClient} from './supabaseClient';
 import {computePriceProposal, ruleFromQuyTacGia} from '../domain/pricingEngine.js';
+import {gomBienDongTheoKhu, type BienDongCongKhai} from '../domain/priceChangeBadge.js';
 import type {
   PriceProposalResult,
   PricingAlertType,
@@ -1155,4 +1156,45 @@ export async function layNhatKyGia(
     .map(chuanHoaNhatKy)
     .filter((x): x is NhatKyGiaDong => x !== null);
   return {...datMeta(null), suKienId, dong};
+}
+
+export type BienDongGiaCongKhaiResult = DichVuMeta & {
+  suatDienId: number;
+  /** Lần đổi giá gần nhất của từng khu vực, khóa theo khuVucId. */
+  theoKhu: Map<number, BienDongCongKhai>;
+};
+
+/**
+ * Lần đổi giá gần nhất của từng khu trong một suất, để khán giả thấy "tăng/giảm bao nhiêu, đổi lúc nào".
+ * Không cần đăng nhập. Nhánh thật gọi RPC lay_bien_dong_gia_cong_khai (chỉ trả giá cũ, giá mới, mức đổi và thời điểm,
+ * không lộ người duyệt hay lý do nội bộ). Chỉ để hiển thị: lỗi được ném ra để giao diện bỏ qua chỉ báo, không ảnh hưởng đặt vé.
+ */
+export async function layBienDongGiaCongKhai(
+  suatDienId: number,
+  opts: PricingServiceOptions = {},
+): Promise<BienDongGiaCongKhaiResult> {
+  if (!Number.isInteger(suatDienId) || suatDienId <= 0) {
+    throw new PricingServiceError('Mã suất diễn không hợp lệ.', 'invalid_input');
+  }
+
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const khuTrongSuat = new Set(
+      Object.entries(phien.state.khuVuc ?? {})
+        .filter(([, kv]) => (kv as {SuatDienID?: number}).SuatDienID === suatDienId)
+        .map(([id]) => Number(id)),
+    );
+    const dong = (phien.state.nhatKyGia ?? []).filter(
+      (r: {KhuVucID: number; LoaiBienDong?: string}) => khuTrongSuat.has(r.KhuVucID) && r.LoaiBienDong !== 'KHOI_TAO',
+    );
+    return {...datMeta(phien.meta), suatDienId, theoKhu: gomBienDongTheoKhu(dong)};
+  }
+
+  // RPC mới chưa có trong database.types.ts (sinh từ lược đồ); gọi qua kiểu rộng nhưng vẫn chuẩn hoá từng dòng.
+  const client = layClient(opts) as unknown as {
+    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: {message: string; code?: string} | null}>;
+  };
+  const {data, error} = await client.rpc('lay_bien_dong_gia_cong_khai', {p_suat_dien_id: suatDienId});
+  if (error) throw new PricingServiceError(error.message, error.code);
+  return {...datMeta(null), suatDienId, theoKhu: gomBienDongTheoKhu(data)};
 }
