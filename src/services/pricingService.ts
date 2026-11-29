@@ -906,8 +906,9 @@ export async function laySoLieuDinhGia(
     const hang = laySoLieuMock(phien.state, suKienId, phien.now).map(
       (r): SoLieuDinhGiaRow => ({
         ...r,
-        ma_khu_vuc: null,
-        ten_khu_vuc: null,
+        // Tên khu lấy từ state mô phỏng như RPC thật trả về, để các panel không phải hiện "Khu #id".
+        ma_khu_vuc: phien.state.khuVuc?.[r.khu_vuc_id]?.MaKhuVuc ?? null,
+        ten_khu_vuc: phien.state.khuVuc?.[r.khu_vuc_id]?.TenKhuVuc ?? null,
         thoi_gian_mo_ban: isoHoacNull(r.thoi_gian_mo_ban),
         thoi_gian_dong_ban: isoHoacNull(r.thoi_gian_dong_ban),
         thoi_gian_bat_dau: isoHoacNull(r.thoi_gian_bat_dau),

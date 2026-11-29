@@ -19,14 +19,13 @@ export const DEMO_NGUOI_DUNG = Object.freeze({ id: 'mock-user', loaiTaiKhoan: 'O
 export const DEMO_TEN_SU_KIEN = `${TIEN_TO_MO_PHONG} Đêm nhạc demo định giá động`;
 
 const MS_GIO = 3600000;
-const SO_GHE_MOI_KHU = 20;
 
 // Số ghế đã bán và số ghế bán trong 6h gần nhất cho từng khu (ghế còn lại là TRONG).
 // Khu 1: bán nhanh, khu 2: lấp đầy khá + tốc độ vừa, khu 3: bán chậm. Engine quyết định hướng giá.
 const KHU_DEMO = Object.freeze([
-  { id: 990201, ma: 'DEMO_VIP', ten: `${TIEN_TO_MO_PHONG} Khu VIP`, mau: '#d8ff3e', gia: 1500000, daBan: 16, trong6h: 16 },
-  { id: 990202, ma: 'DEMO_STANDARD', ten: `${TIEN_TO_MO_PHONG} Khu Tiêu chuẩn`, mau: '#6ea8ff', gia: 800000, daBan: 14, trong6h: 1 },
-  { id: 990203, ma: 'DEMO_ECONOMY', ten: `${TIEN_TO_MO_PHONG} Khu Phổ thông`, mau: '#4ade80', gia: 520000, daBan: 4, trong6h: 0 },
+  { id: 990201, ma: 'DEMO_VIP', ten: `${TIEN_TO_MO_PHONG} Khu VIP`, mau: '#d8ff3e', gia: 1500000, tong: 100, daBan: 80, trong6h: 30 },
+  { id: 990202, ma: 'DEMO_STANDARD', ten: `${TIEN_TO_MO_PHONG} Khu Tiêu chuẩn`, mau: '#6ea8ff', gia: 800000, tong: 300, daBan: 165, trong6h: 6 },
+  { id: 990203, ma: 'DEMO_ECONOMY', ten: `${TIEN_TO_MO_PHONG} Khu Phổ thông`, mau: '#4ade80', gia: 520000, tong: 600, daBan: 120, trong6h: 0 },
 ]);
 
 const iso = (ms) => new Date(ms).toISOString();
@@ -62,7 +61,7 @@ export function taoSeedDemo(now) {
       SuKienID: DEMO_SU_KIEN_ID,
       SuatDienID: DEMO_SUAT_ID,
       GiaVeNiemYet: k.gia,
-      TongSoGhe: SO_GHE_MOI_KHU,
+      TongSoGhe: k.tong,
       TenKhuVuc: k.ten,
       MaKhuVuc: k.ma,
       MauSacHex: k.mau,
@@ -86,7 +85,7 @@ export function taoSeedDemo(now) {
       NgayCapNhat: iso(nowMs),
       moPhong: true,
     };
-    for (let n = 1; n <= SO_GHE_MOI_KHU; n += 1) {
+    for (let n = 1; n <= k.tong; n += 1) {
       let trangThai = 'TRONG';
       let capNhat = null;
       if (n <= k.daBan) {
@@ -175,7 +174,7 @@ export function taoSuKienWorkspaceDemo(now) {
     name: k.ten,
     type: 'GHE_NGOI',
     price: seed.khuVuc[k.id].GiaVeNiemYet,
-    capacity: SO_GHE_MOI_KHU,
+    capacity: k.tong,
     color: k.mau,
     benefits: `${TIEN_TO_MO_PHONG} Dữ liệu mô phỏng định giá, không phải vé thật.`,
     minPerOrder: 1,
@@ -196,7 +195,7 @@ export function taoSuKienWorkspaceDemo(now) {
     endsAt: iso(ketThuc),
     saleStartsAt: iso(mo),
     saleEndsAt: iso(dong),
-    capacity: SO_GHE_MOI_KHU * KHU_DEMO.length,
+    capacity: KHU_DEMO.reduce((tong, k) => tong + k.tong, 0),
     price: Math.min(...tiers.map((t) => t.price)),
     showCount: 1,
     moPhong: true,
