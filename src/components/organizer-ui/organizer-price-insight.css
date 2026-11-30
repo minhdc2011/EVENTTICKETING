@@ -475,3 +475,40 @@
     transition: none;
   }
 }
+
+/* Bốn bước: giá đang bán → hệ thống muốn → giới hạn → đề xuất */
+.org-pe-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.org-pe-step {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-pe-step-label {
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+.org-pe-step.is-main .org-pe-step-text {
+  font-weight: 600;
+  color: var(--org-text-primary);
+}
+
+@media (max-width: 640px) {
+  .org-pe-step {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

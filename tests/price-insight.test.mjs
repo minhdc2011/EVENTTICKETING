@@ -5,6 +5,7 @@ import {
   chuanHoaNhatKy,
   dinhDangPhanTram,
   giaiThichYeuTo,
+  kePhachDeXuatGia,
   tacDongDoanhThu,
   xayChuoiGia,
 } from '../src/domain/priceInsight.js';
@@ -174,7 +175,7 @@ test('PriceTimelineChart: chưa đổi giá thì nói rõ và không có bảng'
   assert.doesNotMatch(html, /Xem dạng bảng/);
 });
 
-test('ProposalExplain: hiện đóng góp ba yếu tố, hòa vốn và lời nhắc không phải dự báo', async () => {
+test('ProposalExplain: hiện đóng góp ba yếu tố và bốn bước từ giá đang bán đến giá đề xuất', async () => {
   const Explain = await loadComponent('src/components/organizer-ui/ProposalExplain.tsx', 'ProposalExplain');
   const row = {gia_goc: 1_500_000, nguong_thap: 0.3, nguong_cao: 0.6, trong_so_lap_day: 1, trong_so_toc_do: 1, trong_so_thoi_gian: 1, n_total: 200, n_sold: 150, n_hold: 10};
   const html = renderToStaticMarkup(
@@ -183,20 +184,48 @@ test('ProposalExplain: hiện đóng góp ba yếu tố, hòa vốn và lời nh
   assert.match(html, /Mức lấp đầy/);
   assert.match(html, /\+13,1%/);
   assert.match(html, /\+6%/);
-  assert.match(html, /Hòa vốn/);
-  assert.match(html, /83,8%/);
-  assert.match(html, /Đây không phải dự báo nhu cầu/);
+  assert.match(html, /Từ giá hiện tại đến giá đề xuất/);
+  assert.match(html, /Giá đang bán/);
+  assert.match(html, /Hệ thống muốn giá về/);
+  assert.match(html, /Đề xuất lần này/);
+  // Đã bỏ khối "Duyệt so với giữ giá" (dựa trên giả định số vé bán như nhau ở hai mức giá).
+  assert.doesNotMatch(html, /Hòa vốn|Duyệt so với giữ giá/);
 });
 
-test('ProposalExplain: hết vé trống thì không khẳng định tác động doanh thu; thiếu dòng số liệu thì bỏ khối doanh thu', async () => {
+test('ProposalExplain: hết vé trống hoặc thiếu dòng số liệu vẫn hiện lời giải thích, không có khối doanh thu', async () => {
   const Explain = await loadComponent('src/components/organizer-ui/ProposalExplain.tsx', 'ProposalExplain');
   const het = renderToStaticMarkup(
     React.createElement(Explain, {r: 1, u: 2, tRem: 10, giaHienHanh: 1_000_000, giaDeXuat: 1_100_000, row: {n_total: 10, n_sold: 10, n_hold: 0}}),
   );
-  assert.match(het, /Khu đã hết vé trống/);
+  assert.doesNotMatch(het, /Khu đã hết vé trống|Duyệt so với giữ giá/);
   const thieu = renderToStaticMarkup(
     React.createElement(Explain, {r: 0.5, u: 1, tRem: 100, giaHienHanh: 1_000_000, giaDeXuat: 1_100_000, row: null}),
   );
   assert.doesNotMatch(thieu, /Duyệt so với giữ giá/);
   assert.match(thieu, /Vì sao hệ thống đề xuất giá này/);
+});
+
+test('kePhachDeXuatGia: giá thô -25% so với giá gốc nhưng đề xuất chỉ -5% vì biên độ mỗi chu kỳ', () => {
+  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 744.6, giaGoc: 1_800_000, nguongThap: 0.3, nguongCao: 0.6});
+  const dong = kePhachDeXuatGia({giaHienHanh: 1_800_000, giaDeXuat: 1_710_000, giaGoc: 1_800_000, bienDo: 0.05, giaSan: 1_260_000, giaTran: 2_070_000, giaiThich});
+  assert.deepEqual(dong.map((d) => d.ma), ['DANG_BAN', 'MUON', 'GIOI_HAN', 'DE_XUAT']);
+  assert.match(dong[0].noiDung, /1\.800\.000 đ/);
+  assert.match(dong[1].noiDung, /1\.350\.000 đ.*−25%.*so với giá gốc.*mức lấp đầy −15%.*tốc độ bán −10%/);
+  assert.match(dong[2].noiDung, /tối đa 5% so với giá đang bán.*1\.710\.000 đ/);
+  assert.match(dong[3].noiDung, /1\.710\.000 đ \(−5% so với giá đang bán\)\. Nếu tình hình bán không đổi, các chu kỳ sau sẽ tiếp tục/);
+});
+
+test('kePhachDeXuatGia: giá thô thấp hơn giá sàn thì nói rõ giá không thể về tới mức đó', () => {
+  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 744.6, giaGoc: 2_500_000, nguongThap: 0.3, nguongCao: 0.6});
+  const dong = kePhachDeXuatGia({giaHienHanh: 2_500_000, giaDeXuat: 2_380_000, giaGoc: 2_500_000, bienDo: 0.05, giaSan: 2_125_000, giaTran: 2_875_000, giaiThich});
+  assert.match(dong[1].noiDung, /1\.875\.000 đ/);
+  assert.match(dong[2].noiDung, /Giá sàn của khu là 2\.125\.000 đ.*không thể về tới 1\.875\.000 đ/);
+  assert.match(dong[3].noiDung, /Giá sẽ dừng ở giới hạn của khu/);
+});
+
+test('kePhachDeXuatGia: đề xuất bằng giá thô thì không có giới hạn nào chặn; dữ liệu thiếu thì null', () => {
+  const giaiThich = giaiThichYeuTo({r: 0.1, u: 1, tRem: 400, giaGoc: 1_000_000, nguongThap: 0.3, nguongCao: 0.6});
+  const dong = kePhachDeXuatGia({giaHienHanh: 1_000_000, giaDeXuat: giaiThich.giaTho, giaGoc: 1_000_000, bienDo: 0.2, giaSan: 700_000, giaTran: 1_500_000, giaiThich});
+  assert.match(dong[2].noiDung, /Không có giới hạn nào chặn thêm/);
+  assert.equal(kePhachDeXuatGia({giaHienHanh: null, giaDeXuat: 1, giaiThich}), null);
 });
