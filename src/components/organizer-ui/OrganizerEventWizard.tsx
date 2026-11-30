@@ -605,7 +605,7 @@ export function OrganizerEventWizard({
                   <span>
                     Tên sự kiện <span className="org-label-required">*</span>
                   </span>
-                  <input
+                  <input name="name"
                     className="org-input"
                     value={formData.name}
                     onChange={(e) => {
@@ -628,7 +628,7 @@ export function OrganizerEventWizard({
                   <span>
                     Thể loại sự kiện <span className="org-label-required">*</span>
                   </span>
-                  <select
+                  <select name="category"
                     className="org-select"
                     value={formData.category}
                     onChange={(e) => updateField('category', e.target.value)}
@@ -654,7 +654,7 @@ export function OrganizerEventWizard({
                     <span>
                       Đường dẫn (Slug) <span className="org-label-required">*</span>
                     </span>
-                    <input
+                    <input name="slug"
                       className="org-input"
                       value={formData.slug}
                       onChange={(e) => {
@@ -671,7 +671,7 @@ export function OrganizerEventWizard({
 
               <label className="org-label wizard-label" style={{marginBottom: '16px'}}>
                 <span>Slogan / Thông điệp ngắn</span>
-                <input
+                <input name="slogan"
                   className="org-input"
                   value={formData.slogan || ''}
                   onChange={(e) => updateField('slogan', e.target.value)}
@@ -715,7 +715,7 @@ export function OrganizerEventWizard({
                 <span>
                   Mô tả chi tiết sự kiện <span className="org-label-required">*</span>
                 </span>
-                <textarea
+                <textarea name="description"
                   className="org-textarea"
                   rows={5}
                   value={formData.description || ''}
@@ -749,7 +749,7 @@ export function OrganizerEventWizard({
                   <span>
                     Hình thức tổ chức <span className="org-label-required">*</span>
                   </span>
-                  <select
+                  <select name="locationMode"
                     className="org-select"
                     value={formData.locationMode}
                     onChange={(e) => updateField('locationMode', e.target.value as any)}
@@ -769,7 +769,7 @@ export function OrganizerEventWizard({
                     <span>
                       Tên địa điểm / Nhà hát / Sân vận động <span className="org-label-required">*</span>
                     </span>
-                    <input
+                    <input name="venueName"
                       className="org-input"
                       value={formData.venueName || ''}
                       onChange={(e) => updateField('venueName', e.target.value)}
@@ -781,7 +781,7 @@ export function OrganizerEventWizard({
                     <span>
                       Địa chỉ chi tiết <span className="org-label-required">*</span>
                     </span>
-                    <input
+                    <input name="address"
                       className="org-input"
                       value={formData.address || ''}
                       onChange={(e) => updateField('address', e.target.value)}
@@ -798,7 +798,7 @@ export function OrganizerEventWizard({
                     <span>
                       Đường dẫn trực tuyến (URL) <span className="org-label-required">*</span>
                     </span>
-                    <input
+                    <input name="onlineLink"
                       className="org-input"
                       value={formData.onlineLink || ''}
                       onChange={(e) => updateField('onlineLink', e.target.value)}
@@ -808,7 +808,7 @@ export function OrganizerEventWizard({
                   </label>
                   <label className="org-label wizard-label">
                     <span>Hướng dẫn tham gia trực tuyến</span>
-                    <input
+                    <input name="onlineInstructions"
                       className="org-input"
                       value={formData.onlineInstructions || ''}
                       onChange={(e) => updateField('onlineInstructions', e.target.value)}
@@ -873,7 +873,7 @@ export function OrganizerEventWizard({
                         <span>
                           Tên suất diễn <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="show.name"
                           className="org-input"
                           value={show.name}
                           onChange={(e) => updateShow(idx, {name: e.target.value})}
@@ -885,7 +885,7 @@ export function OrganizerEventWizard({
                         <span>
                           Slug suất diễn <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="show.slug"
                           className="org-input"
                           value={show.slug}
                           onChange={(e) => updateShow(idx, {slug: toSlug(e.target.value)})}
@@ -900,7 +900,7 @@ export function OrganizerEventWizard({
                         <span>
                           Giờ bắt đầu biểu diễn <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="show.startsAt"
                           className="org-input"
                           type="datetime-local"
                           value={toLocalInput(show.startsAt)}
@@ -912,7 +912,7 @@ export function OrganizerEventWizard({
                         <span>
                           Giờ kết thúc biểu diễn <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="show.endsAt"
                           className="org-input"
                           type="datetime-local"
                           value={toLocalInput(show.endsAt)}
@@ -925,7 +925,7 @@ export function OrganizerEventWizard({
                     <div className="org-grid-3 wizard-grid-3">
                       <label className="org-label wizard-label">
                         <span>Giờ mở cửa đón khách (Doors Open)</span>
-                        <input
+                        <input name="show.doorsOpenAt"
                           className="org-input"
                           type="datetime-local"
                           value={toLocalInput(show.doorsOpenAt)}
@@ -937,7 +937,7 @@ export function OrganizerEventWizard({
                         <span>
                           Thời gian mở bán vé <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="show.saleStartsAt"
                           className="org-input"
                           type="datetime-local"
                           value={toLocalInput(show.saleStartsAt)}
@@ -947,7 +947,7 @@ export function OrganizerEventWizard({
                       </label>
                       <label className="org-label wizard-label">
                         <span>Thời gian đóng bán vé</span>
-                        <input
+                        <input name="show.saleEndsAt"
                           className="org-input"
                           type="datetime-local"
                           value={toLocalInput(show.saleEndsAt)}
@@ -1079,7 +1079,7 @@ export function OrganizerEventWizard({
                               <span>
                                 Tên hoạt động <span className="org-label-required">*</span>
                               </span>
-                              <input
+                              <input name="item.title"
                                 className="org-input"
                                 value={item.title}
                                 onChange={(e) => updateScheduleItem(sIdx, {title: e.target.value})}
@@ -1093,7 +1093,7 @@ export function OrganizerEventWizard({
 
                             <label className="org-label wizard-label">
                               <span>Địa điểm diễn ra (Khu vực / Sân khấu)</span>
-                              <input
+                              <input name="item.location"
                                 className="org-input"
                                 value={item.location || ''}
                                 onChange={(e) => updateScheduleItem(sIdx, {location: e.target.value})}
@@ -1107,7 +1107,7 @@ export function OrganizerEventWizard({
                               <span>
                                 Giờ bắt đầu (HH:mm) <span className="org-label-required">*</span>
                               </span>
-                              <input
+                              <input name="item.startTime"
                                 className="org-input"
                                 type="time"
                                 value={item.startTime}
@@ -1123,7 +1123,7 @@ export function OrganizerEventWizard({
                               <span>
                                 Giờ kết thúc (HH:mm) <span className="org-label-required">*</span>
                               </span>
-                              <input
+                              <input name="item.endTime"
                                 className="org-input"
                                 type="time"
                                 value={item.endTime}
@@ -1137,7 +1137,7 @@ export function OrganizerEventWizard({
 
                             <label className="org-label wizard-label">
                               <span>Thứ tự hiển thị</span>
-                              <input
+                              <input name="item.order"
                                 className="org-input"
                                 type="number"
                                 min="1"
@@ -1149,7 +1149,7 @@ export function OrganizerEventWizard({
 
                           <label className="org-label wizard-label" style={{marginTop: '4px'}}>
                             <span>Mô tả ngắn hoạt động</span>
-                            <input
+                            <input name="item.description"
                               className="org-input"
                               value={item.description || ''}
                               onChange={(e) => updateScheduleItem(sIdx, {description: e.target.value})}
@@ -1275,7 +1275,7 @@ export function OrganizerEventWizard({
                         <span>
                           Tên hạng vé <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="tier.name"
                           className="org-input"
                           value={tier.name}
                           onChange={(e) => {
@@ -1296,7 +1296,7 @@ export function OrganizerEventWizard({
                         <span>
                           Mã phân khu <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="tier.code"
                           className="org-input"
                           value={tier.code}
                           onChange={(e) =>
@@ -1312,7 +1312,7 @@ export function OrganizerEventWizard({
                         <span>
                           Loại vé <span className="org-label-required">*</span>
                         </span>
-                        <select
+                        <select name="tier.type"
                           className="org-select"
                           value={tier.type || 'DUNG_STAND'}
                           onChange={(e) =>
@@ -1330,7 +1330,7 @@ export function OrganizerEventWizard({
                         <span>
                           Giá vé niêm yết (VNĐ) <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="tier.price"
                           className="org-input"
                           type="number"
                           min="0"
@@ -1347,7 +1347,7 @@ export function OrganizerEventWizard({
                         <span>
                           Số lượng vé phát hành (Sức chứa) <span className="org-label-required">*</span>
                         </span>
-                        <input
+                        <input name="tier.capacity"
                           className="org-input"
                           type="number"
                           min="1"
@@ -1359,13 +1359,13 @@ export function OrganizerEventWizard({
                       <label className="org-label wizard-label">
                         <span>Màu sắc nhận diện</span>
                         <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                          <input
+                          <input name="tier.color"
                             type="color"
                             value={tier.color || '#84CC16'}
                             onChange={(e) => updateTier(selectedShowIdx, tIdx, {color: e.target.value})}
                             style={{width: '44px', height: '44px', padding: 0, cursor: 'pointer', background: 'none', border: '1px solid var(--org-border-default)', borderRadius: '4px'}}
                           />
-                          <input
+                          <input name="tier.color"
                             className="org-input"
                             value={tier.color || '#84CC16'}
                             onChange={(e) => updateTier(selectedShowIdx, tIdx, {color: e.target.value})}
@@ -1378,7 +1378,7 @@ export function OrganizerEventWizard({
                     <div className="org-grid-3 wizard-grid-3">
                       <label className="org-label wizard-label">
                         <span>Tối thiểu mỗi đơn</span>
-                        <input
+                        <input name="tier.minPerOrder"
                           className="org-input"
                           type="number"
                           min="1"
@@ -1388,7 +1388,7 @@ export function OrganizerEventWizard({
                       </label>
                       <label className="org-label wizard-label">
                         <span>Tối đa mỗi đơn</span>
-                        <input
+                        <input name="tier.maxPerOrder"
                           className="org-input"
                           type="number"
                           min="1"
@@ -1398,7 +1398,7 @@ export function OrganizerEventWizard({
                       </label>
                       <label className="org-label wizard-label">
                         <span>Quyền lợi đi kèm</span>
-                        <input
+                        <input name="tier.benefits"
                           className="org-input"
                           value={tier.benefits || ''}
                           onChange={(e) => updateTier(selectedShowIdx, tIdx, {benefits: e.target.value})}
@@ -1415,7 +1415,7 @@ export function OrganizerEventWizard({
                 <div className="org-grid-2 wizard-grid-2">
                   <label className="org-label wizard-label">
                     <span>Số vé tối đa mỗi đơn</span>
-                    <input
+                    <input name="configuration"
                       className="org-input"
                       type="number"
                       inputMode="numeric"
@@ -1431,7 +1431,7 @@ export function OrganizerEventWizard({
                   </label>
                   <label className="org-label wizard-label">
                     <span>Thời gian giữ chỗ (phút)</span>
-                    <input
+                    <input name="configuration"
                       className="org-input"
                       type="number"
                       inputMode="numeric"
@@ -1465,7 +1465,7 @@ export function OrganizerEventWizard({
                   <span>
                     Ảnh bìa sự kiện (Desktop Banner 16:9 / 3:1) <span className="org-label-required">*</span>
                   </span>
-                  <input
+                  <input name="bannerUrl"
                     className="org-input"
                     value={formData.bannerUrl || ''}
                     onChange={(e) => updateField('bannerUrl', e.target.value)}
@@ -1490,7 +1490,7 @@ export function OrganizerEventWizard({
                 <div>
                   <label className="org-label wizard-label">
                     <span>Ảnh đại diện / Poster đứng (Mobile Poster 2:3)</span>
-                    <input
+                    <input name="posterUrl"
                       className="org-input"
                       value={formData.posterUrl || ''}
                       onChange={(e) => updateField('posterUrl', e.target.value)}
@@ -1514,7 +1514,7 @@ export function OrganizerEventWizard({
                 <div>
                   <label className="org-label wizard-label">
                     <span>Sơ đồ khán đài / Sơ đồ chỗ ngồi (Mẫu hoặc URL)</span>
-                    <input
+                    <input name="seatingMapUrl"
                       className="org-input"
                       value={formData.seatingMapUrl || ''}
                       onChange={(e) => updateField('seatingMapUrl', e.target.value)}
@@ -1552,7 +1552,7 @@ export function OrganizerEventWizard({
 
               <label className="org-label wizard-label">
                 <span>Video giới thiệu sự kiện (YouTube Trailer URL)</span>
-                <input
+                <input name="trailerUrl"
                   className="org-input"
                   value={formData.trailerUrl || ''}
                   onChange={(e) => updateField('trailerUrl', e.target.value)}
@@ -1683,7 +1683,7 @@ export function OrganizerEventWizard({
                               <span>
                                 Nghệ danh / Tên hiển thị <span className="org-label-required">*</span>
                               </span>
-                              <input
+                              <input name="artist.name"
                                 className="org-input"
                                 value={artist.name}
                                 onChange={(e) => updateArtistItem(aIdx, {name: e.target.value})}
@@ -1697,7 +1697,7 @@ export function OrganizerEventWizard({
 
                             <label className="org-label wizard-label">
                               <span>Tên thật nghệ sĩ</span>
-                              <input
+                              <input name="artist.realName"
                                 className="org-input"
                                 value={artist.realName || ''}
                                 onChange={(e) => updateArtistItem(aIdx, {realName: e.target.value})}
@@ -1707,7 +1707,7 @@ export function OrganizerEventWizard({
 
                             <label className="org-label wizard-label">
                               <span>Vai trò / Dòng nhạc</span>
-                              <input
+                              <input name="artist.role"
                                 className="org-input"
                                 value={artist.role || ''}
                                 onChange={(e) => updateArtistItem(aIdx, {role: e.target.value})}
@@ -1720,7 +1720,7 @@ export function OrganizerEventWizard({
                             <div>
                               <label className="org-label wizard-label">
                                 <span>Ảnh đại diện (URL HTTPS)</span>
-                                <input
+                                <input name="artist.imageUrl"
                                   className="org-input"
                                   value={artist.imageUrl || ''}
                                   onChange={(e) => updateArtistItem(aIdx, {imageUrl: e.target.value})}
@@ -1746,7 +1746,7 @@ export function OrganizerEventWizard({
 
                             <label className="org-label wizard-label">
                               <span>Thứ tự hiển thị</span>
-                              <input
+                              <input name="artist.order"
                                 className="org-input"
                                 type="number"
                                 min="1"
@@ -1759,7 +1759,7 @@ export function OrganizerEventWizard({
 
                           <label className="org-label wizard-label" style={{marginTop: '4px'}}>
                             <span>Tiểu sử / Giới thiệu ngắn</span>
-                            <textarea
+                            <textarea name="artist.bio"
                               className="org-textarea"
                               value={artist.bio || ''}
                               onChange={(e) => updateArtistItem(aIdx, {bio: e.target.value})}
@@ -1790,7 +1790,7 @@ export function OrganizerEventWizard({
               <div className="org-grid-2 wizard-grid-2">
                 <label className="org-label wizard-label">
                   <span>Quy định độ tuổi</span>
-                  <select
+                  <select name="ageRestriction"
                     className="org-select"
                     value={formData.ageRestriction || '14+'}
                     onChange={(e) => updateField('ageRestriction', e.target.value)}
@@ -1805,7 +1805,7 @@ export function OrganizerEventWizard({
 
                 <label className="org-label wizard-label">
                   <span>Số giấy phép biểu diễn / Văn bản chấp thuận</span>
-                  <input
+                  <input name="permitNumber"
                     className="org-input"
                     value={formData.permitNumber || ''}
                     onChange={(e) => updateField('permitNumber', e.target.value)}
@@ -1820,7 +1820,7 @@ export function OrganizerEventWizard({
                   <span>
                     Email hỗ trợ khán giả <span className="org-label-required">*</span>
                   </span>
-                  <input
+                  <input name="contactEmail"
                     className="org-input"
                     type="email"
                     value={formData.contactEmail || ''}
@@ -1835,7 +1835,7 @@ export function OrganizerEventWizard({
                   <span>
                     Hotline hỗ trợ <span className="org-label-required">*</span>
                   </span>
-                  <input
+                  <input name="contactHotline"
                     className="org-input"
                     value={formData.contactHotline || ''}
                     onChange={(e) => updateField('contactHotline', e.target.value)}
@@ -1849,7 +1849,7 @@ export function OrganizerEventWizard({
               <div style={{marginBottom: '16px'}}>
                 <label className="org-label wizard-label">
                   <span>Kênh thông tin chính thức (Fanpage / Website)</span>
-                  <input
+                  <input name="fanpageUrl"
                     className="org-input"
                     value={formData.fanpageUrl || ''}
                     onChange={(e) => updateField('fanpageUrl', e.target.value)}
@@ -1863,7 +1863,7 @@ export function OrganizerEventWizard({
                   <span>
                     Chính sách hoàn / hủy vé <span className="org-label-required">*</span>
                   </span>
-                  <textarea
+                  <textarea name="refundPolicy"
                     className="org-textarea"
                     rows={3}
                     value={formData.refundPolicy || ''}
@@ -1877,7 +1877,7 @@ export function OrganizerEventWizard({
 
               <label className="org-label wizard-label">
                 <span>Quy định tham gia sự kiện</span>
-                <textarea
+                <textarea name="termsAndConditions"
                   className="org-textarea"
                   rows={4}
                   value={formData.termsAndConditions || ''}
