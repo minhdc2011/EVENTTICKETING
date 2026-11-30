@@ -146,6 +146,7 @@ export function OrganizerPriceProposals({
   const [fieldErrors, setFieldErrors] = useState<AdjustedPriceErrors>({});
   const [dialogFeedback, setDialogFeedback] = useState<DialogFeedback | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [xacNhanTatCa, setXacNhanTatCa] = useState(false);
 
   const servicesRef = useRef(services);
   servicesRef.current = services;
@@ -481,6 +482,46 @@ export function OrganizerPriceProposals({
     }
   }
 
+  /** Duyệt lần lượt từng đề xuất đang hiện; máy chủ vẫn kiểm lại từng cái (còn hạn, giá chưa đổi, sàn–trần). */
+  async function handleDuyetTatCa() {
+    if (submitting || session.busy || proposals.length === 0) return;
+    setXacNhanTatCa(false);
+    setBanner(null);
+    setSubmitting(true);
+    let daDuyet = 0;
+    const biBoQua: string[] = [];
+    const khongLam = async () => {};
+    for (const p of proposals) {
+      const kq = await approvePriceProposal(session, servicesRef.current, {
+        activeOrg: ctxRef.current.activeOrg,
+        event: ctxRef.current.event,
+        deXuatId: p.deXuatId,
+        ghiChu: 'Duyệt tất cả',
+        onReload: khongLam,
+        refreshMetrics: khongLam,
+      });
+      if (kq.status === 'stale') return;
+      if (kq.status === 'approved') daDuyet += 1;
+      else biBoQua.push('message' in kq && typeof kq.message === 'string' ? kq.message : 'không duyệt được');
+    }
+    setSubmitting(false);
+    let taiLaiLoi = false;
+    try {
+      await reloadProposals();
+      await refreshMetrics();
+    } catch {
+      taiLaiLoi = true;
+    }
+    setBanner({
+      tone: biBoQua.length > 0 || taiLaiLoi ? 'warning' : 'success',
+      message:
+        `Đã duyệt ${daDuyet} đề xuất.` +
+        (biBoQua.length > 0 ? ` Bỏ qua ${biBoQua.length} đề xuất vì máy chủ không cho duyệt (ví dụ hết hạn hoặc giá đã đổi): ${biBoQua[0]}` : '') +
+        (taiLaiLoi ? ' Không tải lại được danh sách, vui lòng tải lại thủ công.' : ''),
+      canReload: taiLaiLoi,
+    });
+  }
+
   const isSimulated = rawResult?.nguon === 'MO_PHONG';
 
   return (
@@ -521,6 +562,31 @@ export function OrganizerPriceProposals({
         Mỗi đề xuất do hệ thống tính bằng công thức cố định (mức lấp đầy, tốc độ bán, thời gian còn lại), không phải AI và không
         phải mẫu soạn sẵn. Giá chỉ đổi khi bạn duyệt; đề xuất tự hết hạn sau 120 phút.
       </p>
+
+      {allowed && loadState === 'ready' && proposals.length > 1 && (
+        <div className="org-proposals-all">
+          {xacNhanTatCa ? (
+            <>
+              <span>Duyệt {proposals.length} đề xuất đang hiện, áp đúng giá đề xuất?</span>
+              <button type="button" className="org-btn org-btn-primary" onClick={() => void handleDuyetTatCa()} disabled={submitting}>
+                Xác nhận duyệt tất cả
+              </button>
+              <button type="button" className="org-btn org-btn-secondary" onClick={() => setXacNhanTatCa(false)}>
+                Hủy
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="org-btn org-btn-primary"
+              onClick={() => setXacNhanTatCa(true)}
+              disabled={submitting || loadState !== 'ready'}
+            >
+              Duyệt tất cả ({proposals.length})
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="org-proposals-feedback" aria-live="polite">
         {allowed && banner && (
