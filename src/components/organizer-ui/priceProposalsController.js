@@ -193,7 +193,7 @@ function buildKhung(khu) {
 function khuLabel(khu) {
   const ten = typeof khu.tenKhuVuc === 'string' && khu.tenKhuVuc.trim() !== '' ? khu.tenKhuVuc.trim() : null;
   const ma = typeof khu.maKhuVuc === 'string' && khu.maKhuVuc.trim() !== '' ? khu.maKhuVuc.trim() : null;
-  if (ten && ma && ten !== ma) return `${ten} (${ma})`;
+  // Chỉ hiện tên khu; mã nội bộ (BOX_A, SEC_101…) chỉ dùng khi khu không có tên.
   return ten ?? ma ?? `Khu #${khu.khuVucId}`;
 }
 

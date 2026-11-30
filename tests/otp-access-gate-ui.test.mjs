@@ -55,7 +55,7 @@ test('T3 AC1: EventTemplate wraps both SeatMapSection and slots.seating in Purch
   // EventTemplate bọc cả slots.seating (Super Concert) lẫn SeatMapSection mặc định
   assert.match(
     templateSrc,
-    /<PurchaseAccessGate\s+event=\{event\}\s+onAccessChange=\{handlePurchaseAccessChange\}>\s*\{slots\?\.seating\s*!==\s*undefined\s*\?\s*\(?\s*slots\.seating\s*\)?\s*:\s*\(?\s*<SeatMapSection\s+event=\{event\}\s*\/>\s*\)?\s*\}\s*<\/PurchaseAccessGate>/s,
+    /<PurchaseAccessGate\s+event=\{event\}\s+onAccessChange=\{handlePurchaseAccessChange\}>\s*\{slots\?\.seating\s*!==\s*undefined\s*\?\s*\(?\s*slots\.seating\s*\)?\s*:\s*\(?\s*<SeatMapSection\s+event=\{event\}(?:\s+priceChanges=\{priceChanges\})?\s*\/>\s*\)?\s*\}\s*<\/PurchaseAccessGate>/s,
     'EventTemplate must wrap both slots.seating and default SeatMapSection inside PurchaseAccessGate',
   );
   // Super Concert dùng SeatMapSection chung (không còn khe seating riêng), nên cũng nằm trong PurchaseAccessGate.

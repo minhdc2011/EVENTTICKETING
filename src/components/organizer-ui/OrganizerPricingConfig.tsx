@@ -574,7 +574,7 @@ export function OrganizerPricingConfig({
           <span>
             <strong>Tự duyệt khi mức đổi nhỏ</strong>
             <span className="org-mode-sub">
-              Đề xuất đổi không quá ngưỡng được máy chủ tự áp ngay khi xuất hiện (kể cả khi không ai mở trang này); lớn hơn thì chờ bạn duyệt. Vẫn qua PriceGuard và
+              Đề xuất đổi không quá ngưỡng được máy chủ tự áp ngay khi xuất hiện (kể cả khi không ai mở trang này); lớn hơn thì chờ bạn duyệt. Vẫn qua bước kiểm tra giá an toàn của hệ thống và
               ghi nhật ký có tên bạn.
             </span>
           </span>

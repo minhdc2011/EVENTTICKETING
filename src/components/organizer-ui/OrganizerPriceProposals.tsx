@@ -659,7 +659,7 @@ export function OrganizerPriceProposals({
       {allowed && loadState === 'ready' && proposals.length === 0 && (
         <div className="org-pricing-state" role="status">
           <IconInfoCircle size={18} />
-          <span>Hiện không có đề xuất giá nào ở trạng thái chờ duyệt (PENDING).</span>
+          <span>Hiện không có đề xuất giá nào đang chờ duyệt.</span>
         </div>
       )}
 
@@ -677,8 +677,8 @@ export function OrganizerPriceProposals({
                     {p.nhanKhu}
                   </h4>
                   <p className="org-proposal-show-meta">
-                    {describeSuatInfo(rows, p)} · Đề xuất{' '}
-                    <span className="org-proposal-num">#{p.deXuatId}</span>
+                    {describeSuatInfo(rows, p)} · Đề xuất số{' '}
+                    <span className="org-proposal-num">{p.deXuatId}</span>
                   </p>
                 </div>
                 <div className="org-proposal-warnings">
@@ -756,19 +756,19 @@ export function OrganizerPriceProposals({
 
               <div className="org-proposal-metrics-grid">
                 <div className="org-proposal-stat">
-                  <span className="org-proposal-stat-label">Tỷ lệ lấp đầy (r)</span>
+                  <span className="org-proposal-stat-label">Tỷ lệ lấp đầy</span>
                   <strong className="org-proposal-stat-value org-proposal-num">
                     {p.hienThi.r}
                   </strong>
                 </div>
                 <div className="org-proposal-stat">
-                  <span className="org-proposal-stat-label">Tốc độ bán (u)</span>
+                  <span className="org-proposal-stat-label">Tốc độ bán so với kỳ vọng</span>
                   <strong className="org-proposal-stat-value org-proposal-num">
                     {p.hienThi.u}
                   </strong>
                 </div>
                 <div className="org-proposal-stat">
-                  <span className="org-proposal-stat-label">Thời gian còn lại (T_rem)</span>
+                  <span className="org-proposal-stat-label">Thời gian còn lại</span>
                   <strong className="org-proposal-stat-value org-proposal-num">
                     {p.hienThi.tRem}
                   </strong>

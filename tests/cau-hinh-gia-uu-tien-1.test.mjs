@@ -67,3 +67,21 @@ test('mỗi chu kỳ làm mới nền chỉ làm mới số liệu một lần, 
   const interval = panel.match(/window\.setInterval\(\(\) => \{[\s\S]*?CHU_KY_CAP_NHAT_MS\);/)[0];
   assert.equal((interval.match(/refreshMetrics\(\)/g) ?? []).length, 1);
 });
+
+test('ưu tiên 2-3: nhãn thân thiện, giá cũ ở vé đứng, gợi ý cuộn bảng, autocomplete và công tắc đăng nhập nhanh', async () => {
+  const prop = await doc('src/components/organizer-ui/OrganizerPriceProposals.tsx');
+  for (const jargon of ['(PENDING)', '(r)', '(u)', 'T_rem']) assert.ok(!prop.includes(jargon), `còn nhãn kỹ thuật ${jargon}`);
+  assert.doesNotMatch(prop, /#\{p\.deXuatId\}/);
+  assert.doesNotMatch(await doc('src/components/organizer-ui/OrganizerPricingConfig.tsx'), /PriceGuard/);
+  const ctl = await doc('src/components/organizer-ui/priceProposalsController.js');
+  assert.doesNotMatch(ctl, /\$\{ten\} \(\$\{ma\}\)/);
+  const standing = await doc('src/components/event-template/StandingTicketPicker.tsx');
+  assert.match(standing, /<s className="et-tier-price-old et-num"/);
+  assert.match(await doc('src/components/event-template/SeatMapSection.tsx'), /priceChanges=\{priceChanges\}/);
+  const ov = await doc('src/components/organizer-ui/OrganizerPriceOverview.tsx');
+  assert.match(ov, /org-ph-scroll-hint/);
+  assert.match(ov, /role="region"[^>]*tabIndex=\{0\}/);
+  assert.match(await doc('src/components/OrganizerPortal.tsx'), /name="orgEventSearch"\s+autoComplete="off"/);
+  const wf = await doc('.github/workflows/deploy.yml');
+  assert.match(wf, /VITE_DEMO_QUICK_LOGIN: \$\{\{ vars\.DEMO_QUICK_LOGIN \|\| 'true' \}\}/);
+});
