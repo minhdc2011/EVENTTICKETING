@@ -33,7 +33,6 @@ import {
       const ZONE_KEY_BY_CODE = {
         VVIP_DIAMOND: 'VIP',
         VIP_PLATINUM_1: 'VIP',
-        VIP_PLATINUM_2: 'VIP',
         GA_STAND_1: 'STANDING',
         GA_STAND_2: 'STANDING',
         ZONE_A_T1: 'A',
@@ -43,7 +42,6 @@ import {
       const ZONE_VISUAL_COLORS = {
         VVIP_DIAMOND: '#d8ff3e',
         VIP_PLATINUM_1: '#6ea8ff',
-        VIP_PLATINUM_2: '#58c7ff',
         GA_STAND_1: '#4ade80',
         GA_STAND_2: '#2dd4bf',
         ZONE_A_T1: '#ffb454',
@@ -59,8 +57,7 @@ import {
 
       const FALLBACK_ZONES = [
         { KhuVucID: 1, MaKhuVuc: 'VVIP_DIAMOND', TenKhuVuc: 'VVIP Diamond Lounge', GiaVeNiemYet: 4500000, MauSacHex: '#D500F9' },
-        { KhuVucID: 2, MaKhuVuc: 'VIP_PLATINUM_1', TenKhuVuc: 'VIP Platinum 1', GiaVeNiemYet: 3500000, MauSacHex: '#2979FF' },
-        { KhuVucID: 3, MaKhuVuc: 'VIP_PLATINUM_2', TenKhuVuc: 'VIP Platinum 2', GiaVeNiemYet: 3000000, MauSacHex: '#00B0FF' },
+        { KhuVucID: 2, MaKhuVuc: 'VIP_PLATINUM_1', TenKhuVuc: 'VIP Platinum', GiaVeNiemYet: 3500000, MauSacHex: '#2979FF' },
         { KhuVucID: 4, MaKhuVuc: 'GA_STAND_1', TenKhuVuc: 'GA Fanzone Standing 1 (Khu A)', GiaVeNiemYet: 2200000, MauSacHex: '#00E676' },
         { KhuVucID: 5, MaKhuVuc: 'GA_STAND_2', TenKhuVuc: 'GA Fanzone Standing 2 (Khu B)', GiaVeNiemYet: 1800000, MauSacHex: '#76FF03' },
         { KhuVucID: 6, MaKhuVuc: 'ZONE_A_T1', TenKhuVuc: 'Khán đài A Tầng 1 (Tribune A)', GiaVeNiemYet: 1500000, MauSacHex: '#FF9100' },
@@ -646,7 +643,7 @@ import {
 
         const vvipCodes = ['105','104','106'];
         [[234,258],[258,282],[282,306]].forEach(([start,end],index) => sectorConfigs.push({ start,end,radii:[272,240,224,196],zoneCode:'VVIP_DIAMOND',zoneFilter:'VIP',color:'#e5bc38',tier:`VVIP Lounge · Sector ${vvipCodes[index]}`,sectorCode:vvipCodes[index] }));
-        [[234,258],[258,282],[282,306]].forEach(([start,end]) => sectorConfigs.push({ start,end,radii:[350,315,280,247],zoneCode:'VIP_PLATINUM_1',zoneFilter:'VIP_PLATINUM_1',color:'#6f95ed',tier:'VIP Platinum 1' }));
+        [[234,258],[258,282],[282,306]].forEach(([start,end]) => sectorConfigs.push({ start,end,radii:[350,315,280,247],zoneCode:'VIP_PLATINUM_1',zoneFilter:'VIP_PLATINUM_1',color:'#6f95ed',tier:'VIP Platinum' }));
 
         sectorConfigs.forEach((config,index) => {
           const [outerRx,outerRy,innerRx,innerRy] = config.radii;
@@ -1124,7 +1121,7 @@ import {
           const actionLabel = isSelected
             ? 'Bỏ chọn ghế này'
             : unavailable ? statusLabel : limitReached ? 'Đã chọn đủ vé' : 'Thêm vào lựa chọn';
-          const shortZone = {VVIP_DIAMOND: 'VVIP', VIP_PLATINUM_1: 'VIP 1', VIP_PLATINUM_2: 'VIP 2', ZONE_A_T1: 'A', ZONE_B_T2: 'B', ZONE_CD_UP: 'C–D'}[seat.zoneCode] || seat.zoneName;
+          const shortZone = {VVIP_DIAMOND: 'VVIP', VIP_PLATINUM_1: 'VIP', ZONE_A_T1: 'A', ZONE_B_T2: 'B', ZONE_CD_UP: 'C–D'}[seat.zoneCode] || seat.zoneName;
           const reason = unavailable
             ? (seat.status === 'SOLD' ? 'Ghế này đã có người mua.' : 'Ghế đang được người khác giữ tạm thời.')
             : limitReached ? `Bạn chỉ được chọn tối đa ${currentLimits.maxPerOrder} vé trong một lượt đặt.${describePurchaseLimits(currentLimits).differ ? ` ${describePurchaseLimits(currentLimits).text}` : ''} Bỏ chọn một ghế để chọn ghế khác.` : '';
@@ -1744,7 +1741,7 @@ import {
           const labels = {
             ALL: 'Hiển thị tất cả',
             VIP: 'VVIP Lounge & VIP Platinum',
-            VIP_PLATINUM_1: 'VIP Platinum 1',
+            VIP_PLATINUM_1: 'VIP Platinum',
             STANDING: 'Fanzone Standing 1 & 2',
             A: 'Khán đài A · Tầng 1',
             B: 'Khán đài B · Tầng 2',

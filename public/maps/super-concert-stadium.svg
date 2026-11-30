@@ -69,7 +69,7 @@
     <path data-zone-code="ZONE_CD_UP" role="button" tabindex="0" aria-label="Khán đài C-D Tầng cao (Upper Tier)" data-arc="500 415 452 400 352 310 -29 209" d="M 883.32 203.03 A 452 400 0 1 1 116.68 203.03 L 201.49 250.73 A 352 310 0 1 0 798.51 250.73 Z" fill="url(#sc-upper)" stroke="#7c3aed" stroke-width="1.4"/>
     <path data-zone-code="ZONE_A_T1" role="button" tabindex="0" aria-label="Khán đài A Tầng 1 (Tribune A)" data-arc="500 415 326 286 242 210 137 209" d="M 273.54 620.73 A 326 286 0 0 1 223.54 263.44 L 294.77 303.72 A 242 210 0 0 0 331.89 566.06 Z" fill="url(#sc-bowl)" stroke="#d97706" stroke-width="1.4"/>
     <path data-zone-code="ZONE_B_T2" role="button" tabindex="0" aria-label="Khán đài B Tầng 2 (Tribune B)" data-arc="500 415 326 286 242 210 -29 43" d="M 776.46 263.44 A 326 286 0 0 1 726.46 620.73 L 668.11 566.06 A 242 210 0 0 0 705.23 303.72 Z" fill="url(#sc-bowl)" stroke="#d97706" stroke-width="1.4"/>
-    <path data-zone-code="VIP_PLATINUM_1" role="button" tabindex="0" aria-label="VIP Platinum 1" data-arc="500 415 326 286 242 210 52 128" d="M 709.55 634.09 A 326 286 0 0 1 290.45 634.09 L 344.45 575.87 A 242 210 0 0 0 655.55 575.87 Z" fill="url(#sc-vip)" stroke="#2563eb" stroke-width="1.6"/>
+    <path data-zone-code="VIP_PLATINUM_1" role="button" tabindex="0" aria-label="VIP Platinum" data-arc="500 415 326 286 242 210 52 128" d="M 709.55 634.09 A 326 286 0 0 1 290.45 634.09 L 344.45 575.87 A 242 210 0 0 0 655.55 575.87 Z" fill="url(#sc-vip)" stroke="#2563eb" stroke-width="1.6"/>
     <path data-zone-code="VVIP_DIAMOND" role="button" tabindex="0" aria-label="VVIP Diamond Lounge" data-arc="500 415 222 192 162 138 51 129" d="M 648.55 557.68 A 222 192 0 0 1 351.45 557.68 L 391.60 517.55 A 162 138 0 0 0 608.40 517.55 Z" fill="url(#sc-vvip)" stroke="#b45309" stroke-width="1.8"/>
   </g>
   <path d="M 948.03 362.10 L 848.91 374.00 M 932.71 530.61 L 836.98 504.60 M 840.09 678.48 L 764.85 619.19 M 686.72 779.27 L 645.41 697.31 M 500.00 815.00 L 500.00 725.00 M 313.28 779.27 L 354.59 697.31 M 159.91 678.48 L 235.15 619.19 M 67.29 530.61 L 163.02 504.60 M 51.97 362.10 L 151.09 374.00 M 193.66 512.82 L 272.59 486.82 M 175.79 385.10 L 259.33 393.05 M 824.21 385.10 L 740.67 393.05 M 806.34 512.82 L 727.41 486.82 M 575.18 693.29 L 555.81 619.34 M 424.82 693.29 L 444.19 619.34 M 553.71 601.30 L 539.19 548.90 M 446.29 601.30 L 460.81 548.90" fill="none" stroke="rgba(15, 23, 42, 0.14)" stroke-width="1.4" pointer-events="none" aria-hidden="true"/>
@@ -82,7 +82,7 @@
     <text x="218.12" y="458.22" fill="#b45309" font-size="10" font-weight="600" text-anchor="middle">Tầng 1</text>
     <text x="781.88" y="441.22" fill="#78350f" font-size="11" font-weight="800" text-anchor="middle">KHÁN ĐÀI B</text>
     <text x="781.88" y="458.22" fill="#b45309" font-size="10" font-weight="600" text-anchor="middle">Tầng 2</text>
-    <text x="500.00" y="659.00" fill="#1e3a8a" font-size="13" font-weight="800" text-anchor="middle">VIP PLATINUM 1</text>
+    <text x="500.00" y="659.00" fill="#1e3a8a" font-size="13" font-weight="800" text-anchor="middle">VIP PLATINUM</text>
     <text x="500.00" y="676.00" fill="#1d4ed8" font-size="10" font-weight="600" text-anchor="middle">Trung tâm tầng 1</text>
     <text x="500.00" y="576.00" fill="#713f12" font-size="13" font-weight="800" text-anchor="middle">VVIP DIAMOND</text>
     <text x="500.00" y="593.00" fill="#a16207" font-size="10" font-weight="600" text-anchor="middle">Trung tâm hạng nhất</text>

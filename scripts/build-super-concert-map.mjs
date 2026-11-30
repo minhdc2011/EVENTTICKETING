@@ -95,7 +95,7 @@ const zones = [
   },
   {
     code: 'VIP_PLATINUM_1',
-    name: 'VIP Platinum 1',
+    name: 'VIP Platinum',
     fill: 'url(#sc-vip)',
     stroke: '#2563eb',
     strokeWidth: '1.6',
@@ -103,7 +103,7 @@ const zones = [
     range: [50, 130],
     seats: [52, 128],
     slices: 3,
-    label: 'VIP PLATINUM 1',
+    label: 'VIP PLATINUM',
     labelColor: '#1e3a8a',
     sublabel: 'Trung tâm tầng 1',
     subColor: '#1d4ed8',

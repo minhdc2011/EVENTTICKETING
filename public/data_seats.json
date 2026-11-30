@@ -122,7 +122,7 @@
 	{
 		"GheID": 13,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "C",
 		"SoGhe": "01",
 		"MaGheDayDu": "VIP1-C-01",
@@ -132,7 +132,7 @@
 	{
 		"GheID": 14,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "C",
 		"SoGhe": "02",
 		"MaGheDayDu": "VIP1-C-02",
@@ -142,7 +142,7 @@
 	{
 		"GheID": 15,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "C",
 		"SoGhe": "03",
 		"MaGheDayDu": "VIP1-C-03",
@@ -152,7 +152,7 @@
 	{
 		"GheID": 16,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "C",
 		"SoGhe": "04",
 		"MaGheDayDu": "VIP1-C-04",
@@ -162,7 +162,7 @@
 	{
 		"GheID": 17,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "C",
 		"SoGhe": "05",
 		"MaGheDayDu": "VIP1-C-05",
@@ -172,7 +172,7 @@
 	{
 		"GheID": 18,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "C",
 		"SoGhe": "06",
 		"MaGheDayDu": "VIP1-C-06",
@@ -182,7 +182,7 @@
 	{
 		"GheID": 19,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "D",
 		"SoGhe": "01",
 		"MaGheDayDu": "VIP1-D-01",
@@ -192,7 +192,7 @@
 	{
 		"GheID": 20,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "D",
 		"SoGhe": "02",
 		"MaGheDayDu": "VIP1-D-02",
@@ -202,7 +202,7 @@
 	{
 		"GheID": 21,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "D",
 		"SoGhe": "03",
 		"MaGheDayDu": "VIP1-D-03",
@@ -212,7 +212,7 @@
 	{
 		"GheID": 22,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "D",
 		"SoGhe": "04",
 		"MaGheDayDu": "VIP1-D-04",
@@ -222,7 +222,7 @@
 	{
 		"GheID": 23,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "D",
 		"SoGhe": "05",
 		"MaGheDayDu": "VIP1-D-05",
@@ -232,7 +232,7 @@
 	{
 		"GheID": 24,
 		"KhuVucID": 2,
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"SoHang": "D",
 		"SoGhe": "06",
 		"MaGheDayDu": "VIP1-D-06",
