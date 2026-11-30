@@ -420,17 +420,6 @@ export function OrganizerPricingPanel({
 
 
               <div hidden={view !== 'de-xuat' && view !== 'tat-ca'}>
-              <section className="org-pricing-section" aria-labelledby="pricing-run-title">
-                <h3 id="pricing-run-title" className="org-pricing-section-title">
-                  Đề xuất giá
-                </h3>
-                <p className="org-pricing-hint">
-                  Máy chủ tự tính đề xuất mỗi phút và ngay sau mỗi lần có người thanh toán, kể cả khi không ai mở trang này. Khu để
-                  chế độ tự duyệt tự đổi giá khi mức đổi nằm trong ngưỡng; còn lại vào danh sách chờ duyệt bên dưới. Danh sách tự
-                  cập nhật vài giây một lần khi trang đang mở. Đề xuất do công thức cố định tính (mức lấp đầy, tốc độ bán, thời
-                  gian còn lại), không phải AI và không phải mẫu soạn sẵn.
-                </p>
-              </section>
               </div>
 
               <div hidden={view !== 'gia-lap' && view !== 'tat-ca'}>

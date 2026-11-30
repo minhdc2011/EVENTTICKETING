@@ -1,4 +1,4 @@
-import {useEffect, useId, useMemo, useState} from 'react';
+import {useEffect, useId, useMemo, useRef, useState} from 'react';
 import * as pricingService from '../../services/pricingService';
 import type {NhatKyGiaResult, SoLieuDinhGiaRow} from '../../services/pricingService';
 import {dinhDangPhanTram, xayChuoiGia} from '../../domain/priceInsight.js';
@@ -48,6 +48,19 @@ function nhanKhu(row: SoLieuDinhGiaRow): string {
 
 type TrangThai = 'loading' | 'ready' | 'error';
 
+function daiDienDong(d: NhatKyGiaDong[]): string {
+  return d.map((x) => `${x.nhatKyId ?? x.thoiGian}:${x.giaMoi}`).join('|');
+}
+
+/** Mỗi khu giữ từ dòng KHOI_TAO (đặt lại) gần nhất trở đi; khu chưa từng đặt lại giữ nguyên. */
+function locTuLanDatLai(dong: NhatKyGiaDong[]): NhatKyGiaDong[] {
+  const moc = new Map<number, number>();
+  for (const d of dong) {
+    if (d.loaiBienDong === 'KHOI_TAO' && d.thoiGian >= (moc.get(d.khuVucId) ?? -Infinity)) moc.set(d.khuVucId, d.thoiGian);
+  }
+  return dong.filter((d) => d.thoiGian >= (moc.get(d.khuVucId) ?? -Infinity));
+}
+
 export type OrganizerPriceHistoryProps = {
   suKienId: number;
   rows: SoLieuDinhGiaRow[];
@@ -67,17 +80,25 @@ export function OrganizerPriceHistory({suKienId, rows, moPhong, services = defau
   const [lanTai, setLanTai] = useState(0);
   const toggleId = useId();
 
-  const khuIds = useMemo(() => rows.map((r) => r.khu_vuc_id), [rows]);
+  // Khóa ổn định: đọc lại số liệu mỗi 5 giây tạo mảng rows mới, không được coi là "đổi khu" (tránh nháy "đang tải").
+  const khuKey = rows.map((r) => r.khu_vuc_id).join(',');
+  // Giá hiện hành đổi thì đọc lại nhật ký ngầm để biểu đồ có điểm mới.
+  const giaKey = rows.map((r) => `${r.khu_vuc_id}:${r.gia_hien_hanh ?? ''}`).join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const khuIds = useMemo(() => rows.map((r) => r.khu_vuc_id), [khuKey]);
+  const daCoDuLieu = useRef(false);
   const khuChon = rows.find((r) => r.khu_vuc_id === chon) ?? rows[0] ?? null;
 
   useEffect(() => {
     let huy = false;
-    setTrangThai('loading');
+    // Lần đầu hoặc bấm "Tải lại" mới hiện trạng thái đang tải; cập nhật ngầm giữ nguyên biểu đồ đang xem.
+    if (!daCoDuLieu.current) setTrangThai('loading');
     Promise.resolve()
       .then(() => services.layNhatKyGia(suKienId, khuIds))
       .then((kq) => {
         if (huy) return;
-        setDong(kq.dong);
+        daCoDuLieu.current = true;
+        setDong((cu) => (daiDienDong(cu) === daiDienDong(kq.dong) ? cu : kq.dong));
         setLoi(null);
         setTrangThai('ready');
       })
@@ -89,20 +110,23 @@ export function OrganizerPriceHistory({suKienId, rows, moPhong, services = defau
     return () => {
       huy = true;
     };
-  }, [services, suKienId, khuIds, lanTai]);
+  }, [services, suKienId, khuIds, lanTai, giaKey]);
 
   const bayGio = now ?? Date.now();
 
+  // Chỉ vẽ từ lần đặt lại gần nhất của từng khu (nhật ký cũ vẫn lưu trong CSDL để kiểm toán).
+  const dongHienThi = useMemo(() => locTuLanDatLai(dong), [dong]);
+
   const chuoi = useMemo(() => {
     if (!khuChon) return null;
-    const cuaKhu = dong.filter((d) => d.khuVucId === khuChon.khu_vuc_id);
+    const cuaKhu = dongHienThi.filter((d) => d.khuVucId === khuChon.khu_vuc_id);
     return xayChuoiGia(cuaKhu, {giaHienHanh: khuChon.gia_hien_hanh, now: bayGio});
-  }, [dong, khuChon, bayGio]);
+  }, [dongHienThi, khuChon, bayGio]);
 
   const bang = useMemo(() => {
-    const loc = tatCaKhu || !khuChon ? dong : dong.filter((d) => d.khuVucId === khuChon.khu_vuc_id);
+    const loc = tatCaKhu || !khuChon ? dongHienThi : dongHienThi.filter((d) => d.khuVucId === khuChon.khu_vuc_id);
     return loc.slice().sort((a, b) => b.thoiGian - a.thoiGian);
-  }, [dong, khuChon, tatCaKhu]);
+  }, [dongHienThi, khuChon, tatCaKhu]);
 
   const tenKhuTheoId = useMemo(() => new Map(rows.map((r) => [r.khu_vuc_id, nhanKhu(r)])), [rows]);
 
