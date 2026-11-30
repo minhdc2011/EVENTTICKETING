@@ -58,6 +58,7 @@ export function ProposalExplain({r, u, tRem, giaHienHanh, giaDeXuat, row}: Propo
         bienDo: row?.bien_do,
         giaSan: row?.gia_san,
         giaTran: row?.gia_tran,
+        buocNhay: row?.buoc_nhay,
         giaiThich,
       }),
     [giaHienHanh, giaDeXuat, row, giaiThich],

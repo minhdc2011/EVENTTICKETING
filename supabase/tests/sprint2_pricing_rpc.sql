@@ -34,7 +34,7 @@
 
 BEGIN;
 
-SELECT plan(261);
+SELECT plan(262);
 
 -- ============================================================================
 -- Fixtures (IDs 997xxx are isolated from other test files)
@@ -318,6 +318,9 @@ SELECT throws_ok(
 SELECT throws_ok(
   $$ SELECT public.luu_quy_tac_gia(997101, 200000, 150000, 350000, 10000, 0.2, 0.3, 0.6, 1, -1, 1, true) $$,
   '22023', 'QUY_TAC_GIA_KHONG_HOP_LE: p_trong_so_toc_do_ban', 'negative weight');
+SELECT throws_ok(
+  $$ SELECT public.luu_quy_tac_gia(997101, 200000, 150000, 350000, 10000, 0.2, 0.3, 0.6, 0, 0, 0, true) $$,
+  '22023', 'QUY_TAC_GIA_KHONG_HOP_LE: p_trong_so_lap_day', 'three zero weights are rejected while dynamic pricing is on');
 SELECT throws_ok(
   $$ SELECT public.luu_quy_tac_gia(997101, 10000000000, 150000, 350000, 10000, 0.2, 0.3, 0.6, 1, 1, 1, true) $$,
   '22023', 'QUY_TAC_GIA_KHONG_HOP_LE: p_gia_goc', 'price beyond NUMERIC(12,2) precision');

@@ -76,3 +76,10 @@
   font-size: 13px;
   color: var(--org-text-secondary);
 }
+
+.org-ph-table .org-ov-suat-row th {
+  font-weight: 600;
+  color: var(--org-text-primary);
+  background: var(--org-surface-sunken);
+  white-space: nowrap;
+}

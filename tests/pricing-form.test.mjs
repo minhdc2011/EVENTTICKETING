@@ -175,3 +175,19 @@ test('danh sách membership: BIEN_TAP cùng tổ chức không thừa hưởng q
   assert.equal(canManagePricing(list, 'org-3'), false);
   assert.equal(canManagePricing([null, {organizationId: 'org-1', role: 'QUAN_TRI'}], 'org-1'), true);
 });
+
+test('ba trọng số cùng bằng 0 khi bật định giá động bị chặn; tắt định giá động hoặc có một trọng số > 0 thì hợp lệ', () => {
+  const r = invalidField({trongSoLapDay: 0, trongSoTocDoBan: 0, trongSoThoiGian: 0}, 'trongSoLapDay');
+  assert.match(r.errors.trongSoLapDay, /không được cùng bằng 0/);
+  assert.equal(r.firstInvalidSqlParam, 'p_trong_so_lap_day');
+  assert.equal(validatePricingForm({...valid(), trongSoLapDay: 0, trongSoTocDoBan: 0, trongSoThoiGian: 0.0001}).ok, true);
+  assert.equal(validatePricingForm({...valid(), trongSoLapDay: 0, trongSoTocDoBan: 0, trongSoThoiGian: 0, trangThaiKichHoat: false}).ok, true);
+  // 0,00004 làm tròn về 0 theo thang 4 chữ số: vẫn tính là 0.
+  invalidField({trongSoLapDay: 0.00004, trongSoTocDoBan: '0', trongSoThoiGian: 0}, 'trongSoLapDay');
+});
+
+test('thông báo biên độ dùng đơn vị %, không lộ thang đo nội bộ', () => {
+  const r = invalidField({bienDoToiDa: 1.5}, 'bienDoToiDa');
+  assert.match(r.errors.bienDoToiDa, /lớn hơn 0% và không quá 100%/);
+  assert.doesNotMatch(r.errors.bienDoToiDa, /\(0, 1\]/);
+});

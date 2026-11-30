@@ -390,6 +390,7 @@ describe('luuQuyTacGia', () => {
     ['trọng số lấp đầy < 0', { trongSoLapDay: -1 }, 'p_trong_so_lap_day'],
     ['trọng số tốc độ < 0', { trongSoTocDoBan: -1 }, 'p_trong_so_toc_do_ban'],
     ['trọng số thời gian < 0', { trongSoThoiGian: -1 }, 'p_trong_so_thoi_gian'],
+    ['ba trọng số cùng 0 khi bật định giá động', { trongSoLapDay: 0, trongSoTocDoBan: 0, trongSoThoiGian: 0 }, 'p_trong_so_lap_day'],
     ['cờ kích hoạt NULL', { trangThaiKichHoat: null }, 'p_trang_thai_kich_hoat'],
     ['vượt độ chính xác cột', { giaGoc: 1e10 }, 'p_gia_goc'],
     // thứ tự: kiểm từng trường (NULL/vô cực/độ chính xác) trước, rồi mới luật miền

@@ -5,6 +5,7 @@ import type {CheDoDuyet, CheDoDuyetKhu, CheDoDuyetResult, SoLieuDinhGiaRow} from
 import {PRICING_FIELDS, validatePricingForm} from './pricingFormLogic.js';
 import {MAU_THIET_LAP, bienDoSangPhanTram, moTaMauDaDien, phanTramSangBienDo, tinhMauThietLap, tomTatKhungGia} from '../../domain/pricingPresets.js';
 import {kiemTraNguong, moTaLoiCheDoDuyet, nguongToiDa} from '../../domain/approvalMode.js';
+import {nhanCacSuatDien} from '../../domain/suatDienNhan.js';
 import type {PricingFieldKey, PricingFormErrors} from './pricingFormLogic';
 import {
   buildFormValues,
@@ -86,9 +87,16 @@ export function OrganizerPricingConfig({
   const [lanTaiCheDo, setLanTaiCheDo] = useState(0);
   const [applyingAll, setApplyingAll] = useState(false);
   const [applyAllNote, setApplyAllNote] = useState<string | null>(null);
+  // Có thay đổi chưa lưu ở khu đang chọn (ô nhập, mẫu thiết lập hoặc chế độ duyệt). Chặn làm mới nền đè lên bản nháp
+  // và hỏi lại trước khi đổi suất/khu.
+  const [chuaLuu, setChuaLuu] = useState(false);
+  const [moNangCao, setMoNangCao] = useState(false);
   const inputRefs = useRef<Partial<Record<PricingFieldKey, HTMLInputElement | null>>>({});
 
-  const khuIds = useMemo(() => rows.map((r) => r.khu_vuc_id), [rows]);
+  // Số liệu được làm mới nền mỗi vài giây tạo mảng `rows` mới; chỉ nạp lại chế độ duyệt khi tập khu thật sự đổi.
+  const khuIdsKey = rows.map((r) => r.khu_vuc_id).join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const khuIds = useMemo(() => rows.map((r) => r.khu_vuc_id), [khuIdsKey]);
   useEffect(() => {
     let huy = false;
     Promise.resolve()
@@ -105,7 +113,9 @@ export function OrganizerPricingConfig({
   }, [approvalServices, khuIds, lanTaiCheDo]);
 
   // Chế độ hiển thị theo khu đang chọn: Tắt (quy tắc có nhưng tắt), tự tay duyệt, hoặc tự duyệt kèm ngưỡng.
+  // Không ghi đè khi BTC đang sửa dở (chuaLuu): làm mới nền mỗi 5 giây từng đặt lại lựa chọn về giá trị máy chủ.
   useEffect(() => {
+    if (chuaLuu) return;
     const row = findRow(rows, selection.khuVucId);
     const may = selection.khuVucId !== null ? cheDoMay.get(selection.khuVucId) : undefined;
     if (row && row.co_quy_tac === true && row.kich_hoat === false) setCheDo('TAT');
@@ -113,9 +123,10 @@ export function OrganizerPricingConfig({
     else setCheDo('THU_CONG');
     setNguong(may?.nguongPhanTram !== null && may?.nguongPhanTram !== undefined ? String(may.nguongPhanTram) : '5');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selection.khuVucId, cheDoMay, rows]);
+  }, [selection.khuVucId, cheDoMay, rows, chuaLuu]);
 
   const suatList = useMemo(() => groupBySuat(rows), [rows]);
+  const nhanSuat = useMemo(() => nhanCacSuatDien(rows), [rows]);
   const khuList = suatList.find((s) => s.suatDienId === selection.suatDienId)?.khuVuc ?? [];
 
   // Số liệu được làm mới: giữ lựa chọn nếu còn hợp lệ, nếu không chuyển sang mục đầu và nạp lại.
@@ -129,6 +140,7 @@ export function OrganizerPricingConfig({
   }, [rows]);
 
   function loadKhu(khuVucId: number | null) {
+    setChuaLuu(false);
     setMauNote(null);
     setValues(buildFormValues(findRow(rows, khuVucId)));
     setErrors({});
@@ -136,13 +148,32 @@ export function OrganizerPricingConfig({
     setFailure(null);
   }
 
+  function chapNhanBoThayDoi(): boolean {
+    if (!chuaLuu) return true;
+    if (typeof window === 'undefined' || typeof window.confirm !== 'function') return true;
+    return window.confirm('Bạn có thay đổi chưa lưu ở khu này. Chuyển sang mục khác sẽ bỏ các thay đổi đó. Tiếp tục?');
+  }
+
+  // Đóng hoặc tải lại trang khi còn bản nháp: để trình duyệt hỏi lại.
+  useEffect(() => {
+    if (!chuaLuu || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined;
+    const chan = (ev: BeforeUnloadEvent) => {
+      ev.preventDefault();
+      ev.returnValue = '';
+    };
+    window.addEventListener('beforeunload', chan);
+    return () => window.removeEventListener('beforeunload', chan);
+  }, [chuaLuu]);
+
   function handleSuatChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    if (!chapNhanBoThayDoi()) return;
     const next = resolveSelection(rows, {suatDienId: Number(e.target.value), khuVucId: null});
     setSelection(next);
     loadKhu(next.khuVucId);
   }
 
   function handleKhuChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    if (!chapNhanBoThayDoi()) return;
     const khuVucId = Number(e.target.value);
     setSelection((s) => ({...s, khuVucId}));
     loadKhu(khuVucId);
@@ -163,6 +194,7 @@ export function OrganizerPricingConfig({
   }
 
   function handleFieldChange(key: PricingFieldKey, raw: string | boolean) {
+    setChuaLuu(true);
     setValues((v) => ({...v, [key]: raw}));
     setErrors((prev) => {
       if (!prev[key]) return prev;
@@ -185,6 +217,7 @@ export function OrganizerPricingConfig({
       return;
     }
     setValues(mau);
+    setChuaLuu(true);
     setErrors({});
     setNotice(null);
     setFailure(null);
@@ -224,6 +257,11 @@ export function OrganizerPricingConfig({
     onSaved?.();
   }
 
+  function chonCheDo(c: CheDoKhu) {
+    setCheDo(c);
+    setChuaLuu(true);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (saving || locked) return;
@@ -261,9 +299,12 @@ export function OrganizerPricingConfig({
     switch (outcome.status) {
       case 'invalid':
         setErrors(outcome.errors);
-        inputRefs.current[outcome.firstInvalidField]?.focus();
+        // Ô lỗi nằm trong mục "Tùy chỉnh nâng cao" đang thu gọn thì mở ra để BTC thấy thông báo.
+        if (Object.keys(outcome.errors).some((k) => !['giaGoc', 'giaSan', 'giaTran'].includes(k))) setMoNangCao(true);
+        setTimeout(() => inputRefs.current[outcome.firstInvalidField]?.focus(), 0);
         break;
       case 'saved': {
+        setChuaLuu(false);
         setErrors({});
         setNotice(outcome.notice);
         // Chế độ duyệt đi sau khi lưu quy tắc (cần quy tắc tồn tại và đang bật để tự duyệt).
@@ -376,8 +417,7 @@ export function OrganizerPricingConfig({
           >
             {suatList.map((s) => (
               <option key={s.suatDienId} value={s.suatDienId}>
-                Suất #{s.suatDienId}
-                {s.trangThai ? ` — ${s.trangThai}` : ''}
+                {nhanSuat.get(s.suatDienId)?.nhan ?? 'Suất diễn'}
               </option>
             ))}
           </select>
@@ -466,7 +506,7 @@ export function OrganizerPricingConfig({
       </details>
 
 
-      <details className="org-pricing-advanced">
+      <details className="org-pricing-advanced" open={moNangCao} onToggle={(e) => setMoNangCao((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>Tùy chỉnh nâng cao (tốc độ đổi giá, bước giá, ngưỡng lấp đầy, trọng số)</summary>
         <div className="org-pricing-grid">
           <div className="org-pricing-field" key="bienDoToiDa">
@@ -516,21 +556,21 @@ export function OrganizerPricingConfig({
       <fieldset className="org-mode" disabled={disabled}>
         <legend className="org-mode-legend">Giá của khu này</legend>
         <label className="org-mode-option" htmlFor="pricing-che-do-tat">
-          <input id="pricing-che-do-tat" type="radio" name="pricing-che-do" checked={cheDo === 'TAT'} onChange={() => setCheDo('TAT')} />
+          <input id="pricing-che-do-tat" type="radio" name="pricing-che-do" checked={cheDo === 'TAT'} onChange={() => chonCheDo('TAT')} />
           <span>
             <strong>Giữ giá cố định</strong>
             <span className="org-mode-sub">Tắt định giá động: hệ thống không đề xuất gì cho khu này.</span>
           </span>
         </label>
         <label className="org-mode-option" htmlFor="pricing-che-do-thu-cong">
-          <input id="pricing-che-do-thu-cong" type="radio" name="pricing-che-do" checked={cheDo === 'THU_CONG'} onChange={() => setCheDo('THU_CONG')} />
+          <input id="pricing-che-do-thu-cong" type="radio" name="pricing-che-do" checked={cheDo === 'THU_CONG'} onChange={() => chonCheDo('THU_CONG')} />
           <span>
             <strong>Hệ thống đề xuất, tôi duyệt</strong>
             <span className="org-mode-sub">Mặc định. Giá chỉ đổi khi bạn bấm Duyệt.</span>
           </span>
         </label>
         <label className="org-mode-option" htmlFor="pricing-che-do-tu-dong">
-          <input id="pricing-che-do-tu-dong" type="radio" name="pricing-che-do" checked={cheDo === 'TU_DONG'} onChange={() => setCheDo('TU_DONG')} />
+          <input id="pricing-che-do-tu-dong" type="radio" name="pricing-che-do" checked={cheDo === 'TU_DONG'} onChange={() => chonCheDo('TU_DONG')} />
           <span>
             <strong>Tự duyệt khi mức đổi nhỏ</strong>
             <span className="org-mode-sub">
@@ -547,13 +587,21 @@ export function OrganizerPricingConfig({
               className="org-input org-mode-input"
               inputMode="decimal"
               value={nguong}
-              onChange={(e) => setNguong(e.target.value)}
+              onChange={(e) => {
+                setNguong(e.target.value);
+                setChuaLuu(true);
+              }}
             />
           </div>
         )}
       </fieldset>
 
       <div className="org-pricing-actions">
+        {chuaLuu && !saving && (
+          <p className="org-pricing-hint org-pricing-unsaved" role="status" data-od-id="pricing-chua-luu">
+            Có thay đổi chưa lưu ở khu này.
+          </p>
+        )}
         <button type="submit" className="org-btn org-btn-primary" disabled={disabled}>
           {saving ? (
             <>

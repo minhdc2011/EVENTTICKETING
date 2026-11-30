@@ -68,7 +68,7 @@ export function validatePricingForm(input) {
     }
     const rounded = roundScale(n, f.scale);
     if (rounded === null || Math.abs(rounded) >= f.max) {
-      errors[f.key] = `${f.label} vượt quá độ chính xác cho phép (tối đa ${f.scale} chữ số thập phân, |giá trị| < ${f.max}).`;
+      errors[f.key] = `${f.label} quá lớn hoặc có quá nhiều chữ số thập phân (tối đa ${f.scale} chữ số thập phân, nhỏ hơn ${f.max}).`;
       continue;
     }
     v[f.key] = rounded;
@@ -84,7 +84,7 @@ export function validatePricingForm(input) {
   if (has('giaTran', 'giaGoc') && v.giaTran < v.giaGoc) fail('giaTran', 'Giá trần phải lớn hơn hoặc bằng giá gốc.');
   if (has('buocNhayGia') && v.buocNhayGia <= 0) fail('buocNhayGia', 'Bước nhảy giá phải lớn hơn 0.');
   if (has('bienDoToiDa') && (v.bienDoToiDa <= 0 || v.bienDoToiDa > 1)) {
-    fail('bienDoToiDa', 'Biên độ tối đa phải thuộc khoảng (0, 1].');
+    fail('bienDoToiDa', 'Tốc độ đổi giá tối đa phải lớn hơn 0% và không quá 100%.');
   }
   if (has('nguongLapDayThap') && (v.nguongLapDayThap < 0 || v.nguongLapDayThap > 1)) {
     fail('nguongLapDayThap', 'Ngưỡng lấp đầy thấp phải thuộc đoạn [0, 1].');
@@ -99,6 +99,17 @@ export function validatePricingForm(input) {
     if (has(key) && v[key] < 0) {
       fail(key, `${PRICING_FIELDS.find((f) => f.key === key).label} phải lớn hơn hoặc bằng 0.`);
     }
+  }
+  // Ba trọng số cùng bằng 0 khi đang bật định giá động: công thức luôn cho mức đổi 0%, giá không bao giờ đổi nhưng
+  // BTC vẫn tưởng định giá động đang chạy. Tắt định giá động (trangThaiKichHoat = false) thì 0 là hợp lệ.
+  if (
+    source.trangThaiKichHoat === true &&
+    has('trongSoLapDay', 'trongSoTocDoBan', 'trongSoThoiGian') &&
+    v.trongSoLapDay === 0 &&
+    v.trongSoTocDoBan === 0 &&
+    v.trongSoThoiGian === 0
+  ) {
+    fail('trongSoLapDay', 'Ba trọng số không được cùng bằng 0 khi bật định giá động, vì giá sẽ không bao giờ đổi. Hãy đặt ít nhất một trọng số lớn hơn 0, hoặc chọn "Giữ giá cố định".');
   }
 
   if (typeof source.trangThaiKichHoat !== 'boolean') {

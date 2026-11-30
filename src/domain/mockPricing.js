@@ -346,6 +346,10 @@ function kiemTraQuyTac(params) {
   if (v.trongSoLapDay < 0) return { truong: 'p_trong_so_lap_day' };
   if (v.trongSoTocDoBan < 0) return { truong: 'p_trong_so_toc_do_ban' };
   if (v.trongSoThoiGian < 0) return { truong: 'p_trong_so_thoi_gian' };
+  // Ba trọng số cùng 0 khi đang bật: giá không bao giờ đổi, khớp luu_quy_tac_gia (migration 20261201130000).
+  if (v.trangThaiKichHoat === true && v.trongSoLapDay === 0 && v.trongSoTocDoBan === 0 && v.trongSoThoiGian === 0) {
+    return { truong: 'p_trong_so_lap_day' };
+  }
   return { v };
 }
 

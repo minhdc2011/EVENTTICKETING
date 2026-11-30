@@ -1,5 +1,7 @@
+import {Fragment} from 'react';
 import type {SoLieuDinhGiaRow} from '../../services/pricingService';
 import {danhGiaGiaKhu} from '../../domain/priceOverview.js';
+import {nhanCacSuatDien} from '../../domain/suatDienNhan.js';
 import type {MucGia} from '../../domain/priceOverview';
 import {IconArrowDown, IconArrowUp, IconCheck, IconInfoCircle} from './OrganizerIcons';
 import './organizer-price-overview.css';
@@ -30,6 +32,9 @@ export type OrganizerPriceOverviewProps = {
 /** Tình hình bán và giá hiện tại của từng khu, kèm nhận xét "giá có hợp lý không" bằng ngôn ngữ BTC. */
 export function OrganizerPriceOverview({rows, moPhong, onGoto}: OrganizerPriceOverviewProps) {
   if (rows.length === 0) return null;
+  // Sự kiện nhiều suất: cùng một tên khu xuất hiện ở mỗi suất, nên thêm dòng tiêu đề để biết dòng nào của suất nào.
+  const nhanSuat = nhanCacSuatDien(rows);
+  const nhieuSuat = nhanSuat.size > 1;
   const tong = rows.reduce((s, r) => s + (r.n_total ?? 0), 0);
   const ban = rows.reduce((s, r) => s + (r.n_sold ?? 0), 0);
   const giu = rows.reduce((s, r) => s + (r.n_hold ?? 0), 0);
@@ -90,7 +95,8 @@ export function OrganizerPriceOverview({rows, moPhong, onGoto}: OrganizerPriceOv
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {rows.map((r, i) => {
+              const dauSuat = nhieuSuat && (i === 0 || rows[i - 1].suat_dien_id !== r.suat_dien_id);
               const d = danhGiaGiaKhu({
                 nTotal: r.n_total, nSold: r.n_sold, nHold: r.n_hold, giaHienHanh: r.gia_hien_hanh, giaGoc: r.gia_goc,
                 giaSan: r.gia_san, giaTran: r.gia_tran, tRemGio: r.t_rem_gio, coQuyTac: r.co_quy_tac, kichHoat: r.kich_hoat,
@@ -99,7 +105,15 @@ export function OrganizerPriceOverview({rows, moPhong, onGoto}: OrganizerPriceOv
               const tang = d.soVoiGoc !== null && d.soVoiGoc > 0.0005;
               const giam = d.soVoiGoc !== null && d.soVoiGoc < -0.0005;
               return (
-                <tr key={`${r.suat_dien_id}-${r.khu_vuc_id}`}>
+                <Fragment key={`${r.suat_dien_id}-${r.khu_vuc_id}`}>
+                  {dauSuat && (
+                    <tr className="org-ov-suat-row">
+                      <th scope="rowgroup" colSpan={5}>
+                        {nhanSuat.get(r.suat_dien_id)?.nhan ?? 'Suất diễn'}
+                      </th>
+                    </tr>
+                  )}
+                  <tr>
                   <td className="org-ov-name">{tenKhu(r)}</td>
                   <td className="org-ph-nowrap">
                     <span className="org-ov-num">
@@ -131,6 +145,7 @@ export function OrganizerPriceOverview({rows, moPhong, onGoto}: OrganizerPriceOv
                     <span className="org-ov-text">{d.nhanXet}</span>
                   </td>
                 </tr>
+                </Fragment>
               );
             })}
           </tbody>

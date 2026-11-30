@@ -4,7 +4,6 @@ import * as pricingService from '../../services/pricingService';
 import type {LayDanhSachDeXuatResult, SoLieuDinhGiaRow} from '../../services/pricingService';
 import {
   NHAN_MO_PHONG_UI,
-  findRow,
 } from './pricingPanelController.js';
 import type {PricingEventLike, PricingOrgLike} from './pricingPanelController';
 import {
@@ -41,6 +40,7 @@ import {
   IconInfoCircle,
   IconSpinner,
 } from './OrganizerIcons';
+import {nhanCacSuatDien} from '../../domain/suatDienNhan.js';
 import {ProposalExplain} from './ProposalExplain';
 import './organizer-price-proposals.css';
 
@@ -105,10 +105,8 @@ function serializeOrgContext(activeOrg: PricingOrgLike): string {
 }
 
 function describeSuatInfo(rows: SoLieuDinhGiaRow[], proposal: PriceProposalView): string {
-  const matched = findRow(rows, proposal.khuVucId);
-  const parts = [`Suất #${proposal.suatDienId}`];
-  if (matched?.trang_thai_suat) parts.push(matched.trang_thai_suat);
-  return parts.join(' — ');
+  // Tên suất theo giờ diễn ("Suất 1 · 09:00 30/12/2026 · Đang mở bán"), không lộ mã suất hay mã trạng thái nội bộ.
+  return nhanCacSuatDien(rows).get(proposal.suatDienId)?.nhan ?? 'Suất diễn';
 }
 
 function renderDirectionIcon(huongDoi: PriceProposalView['huongDoi']) {
