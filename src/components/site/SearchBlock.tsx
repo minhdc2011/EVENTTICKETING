@@ -20,6 +20,8 @@ export function SearchBlock({value, onChange, onSubmit}: SearchBlockProps) {
         <IconSearch size={18} />
         <input
           type="search"
+          id="event-search"
+          name="eventSearch"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Tìm theo sự kiện, địa điểm biểu diễn…"

@@ -183,8 +183,8 @@ function OrganizerFrame({
     <div className="organizer-shell org-portal">
       <div
         className="org-portal-background"
+        // inert đã ẩn vùng này khỏi trình đọc màn hình và chặn focus; không thêm aria-hidden vì gây cảnh báo khi còn phần tử đang focus.
         inert={backgroundInert || undefined}
-        aria-hidden={backgroundInert ? true : undefined}
       >
         <OrganizerTopBar userEmail={userEmail} onSignOut={onSignOut} />
         {children}
@@ -701,6 +701,8 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
                       <div className="org-events-controls">
                         <input
                           type="search"
+                          id="org-event-search"
+                          name="orgEventSearch"
                           className="org-input org-events-search"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}

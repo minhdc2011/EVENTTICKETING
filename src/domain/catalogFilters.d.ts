@@ -27,3 +27,6 @@ export function toggleCatalogArtist(selectedKeys: readonly string[], key: string
 export function filterCatalogEvents<
   T extends {name: string; venueName?: string; category: string; artists?: CatalogArtist[]},
 >(events: readonly T[], filters?: CatalogFilterState): T[];
+export type CatalogSort = 'DEFAULT' | 'DATE_ASC' | 'DATE_DESC' | 'NAME_ASC';
+export const CATALOG_SORTS: Readonly<Record<CatalogSort, CatalogSort>>;
+export function sortCatalogEvents<T extends {name?: string; startsAt?: string}>(events: readonly T[], sort?: CatalogSort): T[];

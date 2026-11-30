@@ -12,6 +12,8 @@ export interface HoldConfirmationDialogProps {
   holdId?: string;
   selectedSeats: SeatRecord[];
   standingLines?: StandingLine[];
+  /** Tên hiển thị theo mã khu: dùng khi lượt chọn đã được xóa sau khi giữ chỗ (tránh hiện mã thô như DEMO_VIP). */
+  zoneNameByCode?: Record<string, string>;
   heldPriceSnapshot?: HeldPriceSnapshot | null;
   remainingSeconds: number;
   openerRef?: RefObject<HTMLElement | null>;
@@ -29,6 +31,7 @@ export function HoldConfirmationDialog({
   holdId,
   selectedSeats,
   standingLines = [],
+  zoneNameByCode,
   heldPriceSnapshot = null,
   remainingSeconds,
   openerRef,
@@ -57,7 +60,7 @@ export function HoldConfirmationDialog({
   const resolvedStandingLines = heldPriceSnapshot
     ? heldPriceSnapshot.standingLines.map((line) => ({
         ...line,
-        name: standingNameByCode.get(line.zoneCode) || line.zoneCode,
+        name: standingNameByCode.get(line.zoneCode) || zoneNameByCode?.[line.zoneCode] || line.zoneCode,
       }))
     : standingLines
         .filter((line) => line.quantity > 0)

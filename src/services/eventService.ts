@@ -702,7 +702,9 @@ const DEMO_MAP_SECTIONS: Record<string, DemoMapSection[]> = {
 
 export async function loadPublicTicketTiers(event: PublicEventRecord): Promise<PublicTicketTier[]> {
   const specificTiers = EVENT_SPECIFIC_TIERS[event.slug] || EVENT_SPECIFIC_TIERS[deduplicateSlug(event.slug)];
-  if (specificTiers && event.templateKey !== 'SUPER_CONCERT_2026') return specificTiers;
+  // Danh sách cố định chỉ dùng cho chế độ mô phỏng hoặc khi chưa nối cơ sở dữ liệu. Khi đã nối CSDL, bảng giá phải đọc từ
+  // KHU_VUC để khớp sơ đồ và phản ánh giá động; danh sách cố định chỉ còn là dự phòng khi CSDL chưa có khu nào.
+  if (specificTiers && event.templateKey !== 'SUPER_CONCERT_2026' && (runtimeConfig.useMockData || !isSupabaseConfigured())) return specificTiers;
 
   if (runtimeConfig.useMockData) {
     if (event.templateKey === 'SUPER_CONCERT_2026') return SUPER_CONCERT_TIERS;
@@ -742,7 +744,11 @@ export async function loadPublicTicketTiers(event: PublicEventRecord): Promise<P
   const {data, error} = await supabase.from('KHU_VUC')
     .select('KhuVucID, MaKhuVuc, TenKhuVuc, LoaiKhuVuc, GiaVeNiemYet, MauSacHex, MoTaQuyenLoi, TongSoGhe, GHE(TrangThai)')
     .eq('SuatDienID', event.selectedShow.id).order('GiaVeNiemYet');
-  if (error) throw error;
+  if (error) {
+    if (specificTiers) return specificTiers;
+    throw error;
+  }
+  if (specificTiers && (data ?? []).length === 0) return specificTiers;
   // Khu đứng không có dòng GHE: đếm vé đã đặt (giữ chỗ còn hạn + đã thanh toán) qua hàm công khai, không suy từ GHE.
   const daDatKhuDung = new Map<number, number>();
   if ((data ?? []).some((row: Record<string, any>) => row.LoaiKhuVuc === 'DUNG_STAND')) {

@@ -8,7 +8,8 @@ import {CATEGORY_THEMES, CATEGORY_KEYS, getCategoryTheme} from '../domain/catego
 import {GlobalHeader} from './site/GlobalHeader';
 import {SearchBlock} from './site/SearchBlock';
 import {ArtistFilter} from './site/ArtistFilter';
-import {collectCatalogArtistOptions, filterCatalogEvents} from '../domain/catalogFilters.js';
+import {CATALOG_SORTS, collectCatalogArtistOptions, filterCatalogEvents, sortCatalogEvents} from '../domain/catalogFilters.js';
+import type {CatalogSort} from '../domain/catalogFilters';
 import {
   CategoryIcon,
   IconBuilding,
@@ -41,6 +42,7 @@ export function EventCatalog() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('ALL');
+  const [sort, setSort] = useState<CatalogSort>('DEFAULT');
   const [selectedArtistKey, setSelectedArtistKey] = useState('');
   const [buyerSession, setBuyerSession] = useState<BuyerSession | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -80,12 +82,15 @@ export function EventCatalog() {
 
   const filtered = useMemo(
     () =>
-      filterCatalogEvents(events, {
-        artistKeys: selectedArtistKeys,
-        category,
-        query,
-      }),
-    [events, query, category, selectedArtistKeys],
+      sortCatalogEvents(
+        filterCatalogEvents(events, {
+          artistKeys: selectedArtistKeys,
+          category,
+          query,
+        }),
+        sort,
+      ),
+    [events, query, category, selectedArtistKeys, sort],
   );
 
   const resetFilters = () => {
@@ -232,6 +237,18 @@ export function EventCatalog() {
             );
           })}
         </div>
+
+        {isReady && events.length > 1 && (
+          <div className="marketplace-sort">
+            <label htmlFor="catalog-sort">Sắp xếp</label>
+            <select id="catalog-sort" name="catalogSort" value={sort} onChange={(e) => setSort(e.target.value as CatalogSort)}>
+              <option value={CATALOG_SORTS.DEFAULT}>Mặc định</option>
+              <option value={CATALOG_SORTS.DATE_ASC}>Ngày diễn: gần nhất trước</option>
+              <option value={CATALOG_SORTS.DATE_DESC}>Ngày diễn: xa nhất trước</option>
+              <option value={CATALOG_SORTS.NAME_ASC}>Tên A → Z</option>
+            </select>
+          </div>
+        )}
 
         <div ref={resultsRef} className="marketplace-results" tabIndex={-1}>
           {isReady && selectedArtist && (
