@@ -314,7 +314,7 @@ test('organizerService, scheduleService, and artistService implement mock and Su
   assert.match(orgServiceTs, /const artists:\s*FullEventArtistInput\[\]\s*=\s*Array\.isArray\(found\.artists\)/i, 'Mock load hydrates artists array');
 
   // 2. organizerService Supabase mode queries LICH_TRINH and SU_KIEN_NGHE_SI
-  assert.match(orgServiceTs, /\.from\(['"]LICH_TRINH['"]\)/i, 'Supabase load queries LICH_TRINH');
+  assert.doesNotMatch(orgServiceTs, /\.from\(['"]LICH_TRINH['"]\)/i, 'Bảng LICH_TRINH đã bị xóa: không truy vấn nữa (tránh lỗi 404)');
   assert.match(orgServiceTs, /\.from\(['"]SU_KIEN_NGHE_SI['"]\)/i, 'Supabase load queries SU_KIEN_NGHE_SI');
   assert.match(orgServiceTs, /NGHE_SI\s*\(/i, 'Supabase load joins master NGHE_SI table');
 

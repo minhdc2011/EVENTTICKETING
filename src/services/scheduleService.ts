@@ -86,43 +86,9 @@ export async function loadPublicSchedule(
     return resolvePublicScheduleFallback(event);
   }
 
-  try {
-    const {requireSupabaseClient} = await import('./supabaseClient');
-    const supabase = requireSupabaseClient() as any;
-
-    const {data, error} = await supabase
-      .from('LICH_TRINH')
-      .select(`
-        LichTrinhID,
-        SuKienID,
-        GioBatDau,
-        GioKetThuc,
-        TenHoatDong,
-        MoTaHoatDong,
-        DiaDiemHoatDong,
-        ThuTu
-      `)
-      .eq('SuKienID', eventId)
-      .order('ThuTu', {ascending: true});
-
-    if (error) {
-      // Table may not exist after cleanup migration, fallback cleanly
-      return resolvePublicScheduleFallback(event);
-    }
-
-    if (!data || data.length === 0) {
-      return resolvePublicScheduleFallback(event);
-    }
-
-    const items = (data as unknown[])
-      .map(normalizeScheduleRow)
-      .filter((s): s is PublicScheduleItem => s !== null);
-
-    const sorted = sortScheduleItems(items);
-    return sorted.length > 0 ? sorted : resolvePublicScheduleFallback(event);
-  } catch (err) {
-    return resolvePublicScheduleFallback(event);
-  }
+  // Bảng LICH_TRINH đã bị xóa (migration 20261028100000): lịch trình nằm trong mô tả sự kiện, không gọi API nữa
+  // để tránh lỗi 404 trên mỗi trang.
+  return resolvePublicScheduleFallback(event);
 }
 
 export {loadPublicSchedule as loadEventSchedule};
