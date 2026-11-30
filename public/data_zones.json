@@ -10,18 +10,10 @@
 	{
 		"KhuVucID": 2,
 		"MaKhuVuc": "VIP_PLATINUM_1",
-		"TenKhuVuc": "VIP Platinum 1",
+		"TenKhuVuc": "VIP Platinum",
 		"LoaiKhuVuc": "GHE_NGOI",
 		"GiaVeNiemYet": 3500000.0,
 		"MauSacHex": "#2979FF"
-	},
-	{
-		"KhuVucID": 3,
-		"MaKhuVuc": "VIP_PLATINUM_2",
-		"TenKhuVuc": "VIP Platinum 2",
-		"LoaiKhuVuc": "GHE_NGOI",
-		"GiaVeNiemYet": 3000000.0,
-		"MauSacHex": "#00B0FF"
 	},
 	{
 		"KhuVucID": 4,
