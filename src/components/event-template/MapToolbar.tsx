@@ -181,6 +181,7 @@ export function MapToolbar({
         <span className="sr-only">Tìm mã ghế, ví dụ A-D03 hoặc VVIP-A-01</span>
         <input
           id="search"
+          name="seatSearch"
           data-od-id="seat-search"
           placeholder="Tìm mã ghế…"
           value={searchQuery}

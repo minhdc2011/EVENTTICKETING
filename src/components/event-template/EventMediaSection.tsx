@@ -31,6 +31,8 @@ export function EventMediaSection({event}: EventMediaSectionProps) {
                 alt={`Sơ đồ phân khu khán đài của ${event.name}`}
                 className="et-seating-img"
                 loading="lazy"
+                width={1000}
+                height={750}
               />
             </div>
           )}

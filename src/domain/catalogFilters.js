@@ -121,3 +121,35 @@ export function filterCatalogEvents(events, {artistKeys = [], category = 'ALL', 
     return true;
   });
 }
+
+export const CATALOG_SORTS = Object.freeze({
+  DEFAULT: 'DEFAULT',
+  DATE_ASC: 'DATE_ASC',
+  DATE_DESC: 'DATE_DESC',
+  NAME_ASC: 'NAME_ASC',
+});
+
+/** Sắp xếp danh sách sự kiện (không đổi mảng gốc). Sự kiện thiếu ngày diễn xếp cuối; hòa thì giữ thứ tự ban đầu. */
+export function sortCatalogEvents(events, sort = CATALOG_SORTS.DEFAULT) {
+  const list = Array.isArray(events) ? events.slice() : [];
+  if (sort === CATALOG_SORTS.DEFAULT || !Object.values(CATALOG_SORTS).includes(sort)) return list;
+  const time = (e) => {
+    const t = Date.parse(e && e.startsAt);
+    return Number.isFinite(t) ? t : null;
+  };
+  const indexed = list.map((event, index) => ({event, index}));
+  indexed.sort((a, b) => {
+    if (sort === CATALOG_SORTS.NAME_ASC) {
+      const c = String(a.event.name ?? '').localeCompare(String(b.event.name ?? ''), 'vi');
+      return c !== 0 ? c : a.index - b.index;
+    }
+    const ta = time(a.event);
+    const tb = time(b.event);
+    if (ta === null && tb === null) return a.index - b.index;
+    if (ta === null) return 1;
+    if (tb === null) return -1;
+    const d = sort === CATALOG_SORTS.DATE_DESC ? tb - ta : ta - tb;
+    return d !== 0 ? d : a.index - b.index;
+  });
+  return indexed.map((x) => x.event);
+}

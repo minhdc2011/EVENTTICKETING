@@ -53,6 +53,9 @@ export function OrganizerSidebar({
                 <label className="org-label">
                   <span>Chọn tổ chức</span>
                   <select
+                    id="org-switcher"
+                    name="organization"
+                    title={activeOrg?.organizationName}
                     className="org-select"
                     value={activeOrg?.organizationId || ''}
                     onChange={(e) => onSelectOrg(e.target.value)}

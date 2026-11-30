@@ -141,6 +141,11 @@ export function TicketTiersSection({
                   <div className="et-tier-price-row">
                     <span className="et-tier-price et-num">{formatMoney(tier.price)}</span>
                     <span className="et-tier-price-sub">/ vé</span>
+                    {chiBao && (
+                      <s className="et-tier-price-old et-num" aria-label={`Giá trước đó ${formatMoney(chiBao.giaCu)}`}>
+                        {formatMoney(chiBao.giaCu)}
+                      </s>
+                    )}
                   </div>
                   {chiBao && (
                     <p

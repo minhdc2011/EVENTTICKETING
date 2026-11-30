@@ -392,6 +392,7 @@ export function BuyerAuth({page}: {page?: string}) {
                   <label className="et-auth__field">
                     <span>Họ và tên (không bắt buộc)</span>
                     <input
+                      name="fullName"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -404,6 +405,7 @@ export function BuyerAuth({page}: {page?: string}) {
                 <label className="et-auth__field">
                   <span>Email</span>
                   <input
+                    name="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -417,6 +419,7 @@ export function BuyerAuth({page}: {page?: string}) {
                   <span>Mật khẩu</span>
                   <div className="et-auth__password">
                     <input
+                      name="password"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -443,6 +446,7 @@ export function BuyerAuth({page}: {page?: string}) {
                     <span>Xác nhận mật khẩu</span>
                     <div className="et-auth__password">
                       <input
+                        name="confirmPassword"
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}

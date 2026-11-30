@@ -981,6 +981,11 @@ export function SeatMapSection({event, selectedTier = null}: SeatMapSectionProps
     [priceConnectionStatus, hasPriceConnectedBefore],
   );
 
+  const zoneNameByCode = useMemo(
+    () => Object.fromEntries((catalog?.zones || []).map((z) => [z.MaKhuVuc, z.TenKhuVuc])) as Record<string, string>,
+    [catalog?.zones],
+  );
+
   const standingLines = useMemo(
     () =>
       (Object.entries(standing) as Array<[string, number]>)
@@ -1376,6 +1381,7 @@ export function SeatMapSection({event, selectedTier = null}: SeatMapSectionProps
           holdId={activeHold?.holdId}
           selectedSeats={heldSeatsSnapshot.length > 0 ? heldSeatsSnapshot : selectedSeats}
           standingLines={standingLines}
+          zoneNameByCode={zoneNameByCode}
           heldPriceSnapshot={heldPriceSnapshot}
           remainingSeconds={remainingSeconds}
           openerRef={holdButtonRef}
