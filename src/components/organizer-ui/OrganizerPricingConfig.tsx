@@ -3,7 +3,7 @@ import type React from 'react';
 import * as pricingService from '../../services/pricingService';
 import type {CheDoDuyet, CheDoDuyetKhu, CheDoDuyetResult, SoLieuDinhGiaRow} from '../../services/pricingService';
 import {PRICING_FIELDS, validatePricingForm} from './pricingFormLogic.js';
-import {MAU_THIET_LAP, moTaMauDaDien, tinhMauThietLap} from '../../domain/pricingPresets.js';
+import {MAU_THIET_LAP, bienDoSangPhanTram, moTaMauDaDien, phanTramSangBienDo, tinhMauThietLap, tomTatKhungGia} from '../../domain/pricingPresets.js';
 import {kiemTraNguong, moTaLoiCheDoDuyet, nguongToiDa} from '../../domain/approvalMode.js';
 import type {PricingFieldKey, PricingFormErrors} from './pricingFormLogic';
 import {
@@ -78,6 +78,8 @@ export function OrganizerPricingConfig({
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [mauNote, setMauNote] = useState<string | null>(null);
+  // Tốc độ đổi giá nhập theo % (20), lưu dạng thập phân (0.2) trong biểu mẫu.
+  const [bienDoText, setBienDoText] = useState(() => bienDoSangPhanTram(values.bienDoToiDa));
   const [cheDoMay, setCheDoMay] = useState<Map<number, CheDoDuyetKhu>>(new Map());
   const [cheDo, setCheDo] = useState<CheDoKhu>('THU_CONG');
   const [nguong, setNguong] = useState('5');
@@ -144,6 +146,20 @@ export function OrganizerPricingConfig({
     const khuVucId = Number(e.target.value);
     setSelection((s) => ({...s, khuVucId}));
     loadKhu(khuVucId);
+  }
+
+  // Giá trị biểu mẫu đổi từ bên ngoài (chọn khu, bộ mẫu): đồng bộ ô phần trăm, không ghi đè khi BTC đang gõ dở.
+  useEffect(() => {
+    const dangGo = phanTramSangBienDo(bienDoText);
+    const dangLuu = Number(String(values.bienDoToiDa).trim().replace(',', '.'));
+    if (dangGo === null || Math.abs(Number(dangGo) - dangLuu) > 1e-9) setBienDoText(bienDoSangPhanTram(values.bienDoToiDa));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.bienDoToiDa]);
+
+  function handleBienDoChange(raw: string) {
+    setBienDoText(raw);
+    const dec = phanTramSangBienDo(raw);
+    handleFieldChange('bienDoToiDa', dec ?? raw);
   }
 
   function handleFieldChange(key: PricingFieldKey, raw: string | boolean) {
@@ -290,6 +306,24 @@ export function OrganizerPricingConfig({
 
   const disabled = saving || locked || applyingAll;
 
+  const bienDoSo = Number(String(values.bienDoToiDa).trim().replace(',', '.'));
+  const khongGioiHan = Number.isFinite(bienDoSo) && bienDoSo >= 1;
+  const tomTat = tomTatKhungGia({
+    giaGoc: Number(String(values.giaGoc).trim().replace(',', '.')),
+    giaSan: Number(String(values.giaSan).trim().replace(',', '.')),
+    giaTran: Number(String(values.giaTran).trim().replace(',', '.')),
+    bienDo: Number.isFinite(bienDoSo) ? bienDoSo : null,
+    trongSo: {
+      lapDay: Number(String(values.trongSoLapDay).trim().replace(',', '.')),
+      tocDo: Number(String(values.trongSoTocDoBan).trim().replace(',', '.')),
+    },
+  });
+
+  const NHAN_HIEN_THI: Partial<Record<PricingFieldKey, string>> = {
+    giaSan: 'Giá thấp nhất bạn chấp nhận bán (sàn)',
+    giaTran: 'Giá cao nhất (trần)',
+  };
+
   function renderField(f: (typeof PRICING_FIELDS)[number]) {
           const id = `pricing-${f.key}`;
           const errId = `${id}-error`;
@@ -297,7 +331,7 @@ export function OrganizerPricingConfig({
           return (
             <div className="org-pricing-field" key={f.key}>
               <label className="org-label" htmlFor={id}>
-                {f.label}
+                {NHAN_HIEN_THI[f.key] ?? f.label}
               </label>
               <input
                 id={id}
@@ -380,8 +414,21 @@ export function OrganizerPricingConfig({
         . Lưu cấu hình không tự áp giá mới cho khán giả.
       </p>
 
-      <fieldset className="org-preset" disabled={disabled}>
-        <legend className="org-preset-legend">Thiết lập nhanh theo giá gốc</legend>
+      <div className="org-pricing-grid">
+        {PRICING_FIELDS.filter((f) => ['giaGoc', 'giaSan', 'giaTran'].includes(f.key)).map(renderField)}
+      </div>
+
+      {tomTat && (
+        <div className={`org-pricing-summary${tomTat.hepHon ? ' is-narrow' : ''}`} role="status" data-od-id="pricing-khung-tom-tat">
+          <p>{tomTat.khung}</p>
+          {tomTat.tocDo && <p>{tomTat.tocDo}</p>}
+        </div>
+      )}
+
+      <details className="org-pricing-advanced org-preset-details">
+        <summary>Thiết lập nhanh theo giá gốc (tùy chọn)</summary>
+        <fieldset className="org-preset" disabled={disabled}>
+        <legend className="org-preset-legend">Điền sẵn sàn, trần và tốc độ đổi giá</legend>
         <div className="org-preset-options">
           {MAU_THIET_LAP.map((m) => (
             <button key={m.ma} type="button" className="org-btn org-btn-secondary org-preset-btn" onClick={() => handleMau(m.ma)}>
@@ -415,15 +462,53 @@ export function OrganizerPricingConfig({
             {applyAllNote}
           </p>
         )}
-      </fieldset>
+        </fieldset>
+      </details>
 
-      <div className="org-pricing-grid">
-        {PRICING_FIELDS.filter((f) => ['giaGoc', 'giaSan', 'giaTran', 'bienDoToiDa'].includes(f.key)).map(renderField)}
-      </div>
 
       <details className="org-pricing-advanced">
-        <summary>Tùy chỉnh nâng cao (bước giá, ngưỡng lấp đầy, trọng số)</summary>
+        <summary>Tùy chỉnh nâng cao (tốc độ đổi giá, bước giá, ngưỡng lấp đầy, trọng số)</summary>
         <div className="org-pricing-grid">
+          <div className="org-pricing-field" key="bienDoToiDa">
+            <label className="org-label" htmlFor="pricing-bienDoToiDa">
+              Tốc độ đổi giá tối đa mỗi lần (%)
+            </label>
+            <input
+              id="pricing-bienDoToiDa"
+              name="bienDoToiDaPhanTram"
+              ref={(el) => {
+                inputRefs.current.bienDoToiDa = el;
+              }}
+              className="org-input org-pricing-num"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              value={bienDoText}
+              onChange={(e) => handleBienDoChange(e.target.value)}
+              aria-invalid={errors.bienDoToiDa ? true : undefined}
+              aria-describedby={errors.bienDoToiDa ? 'pricing-bienDoToiDa-error' : 'pricing-bienDoToiDa-hint'}
+              disabled={disabled}
+            />
+            <label className="org-mode-option" htmlFor="pricing-khong-gioi-han">
+              <input
+                id="pricing-khong-gioi-han"
+                name="khongGioiHanTocDo"
+                type="checkbox"
+                checked={khongGioiHan}
+                onChange={(e) => handleBienDoChange(e.target.checked ? '100' : '20')}
+                disabled={disabled}
+              />
+              <span>Không giới hạn tốc độ (100%)</span>
+            </label>
+            <p id="pricing-bienDoToiDa-hint" className="org-pricing-hint">
+              Mỗi chu kỳ giá không được đổi quá mức này so với giá đang bán. Mặc định 20%.
+            </p>
+            {errors.bienDoToiDa && (
+              <p id="pricing-bienDoToiDa-error" className="org-field-error" role="alert">
+                {errors.bienDoToiDa}
+              </p>
+            )}
+          </div>
           {PRICING_FIELDS.filter((f) => !['giaGoc', 'giaSan', 'giaTran', 'bienDoToiDa'].includes(f.key)).map(renderField)}
         </div>
       </details>

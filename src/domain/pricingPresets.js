@@ -7,7 +7,7 @@ export const MAU_THIET_LAP = Object.freeze([
   {
     ma: 'than_trong',
     nhan: 'Thận trọng',
-    moTa: 'Giá dao động hẹp quanh giá gốc, mỗi lần đổi tối đa 5%.',
+    moTa: 'Giá đổi chậm, quanh giá gốc ±15%. Công thức thường bị giới hạn cắt, ít tự động.',
     sanPhanTram: 15,
     tranPhanTram: 15,
     bienDo: 0.05,
@@ -71,4 +71,60 @@ export function moTaMauDaDien(ma, giaTri) {
   if (!mau || !giaTri) return '';
   const f = new Intl.NumberFormat('vi-VN');
   return `Đã điền mẫu ${mau.nhan}: giá nằm trong ${f.format(Number(giaTri.giaSan))} – ${f.format(Number(giaTri.giaTran))} đ, mỗi lần đổi tối đa ${Math.round(mau.bienDo * 100)}%. Bấm Lưu cấu hình để áp dụng.`;
+}
+
+/** Khung mặc định khi tạo quy tắc mới: sàn 70%, trần 150% so với giá gốc, tốc độ đổi tối đa 20% mỗi chu kỳ (theo tài liệu bài toán). */
+export const KHUNG_MAC_DINH = Object.freeze({sanPhanTram: 30, tranPhanTram: 50, bienDo: 0.2});
+
+/** Biên độ (0–1, dạng thập phân) → chữ phần trăm cho BTC nhập: 0.2 → "20"; không hợp lệ → "". */
+export function bienDoSangPhanTram(bienDo) {
+  const n = so(bienDo);
+  if (n === null) return '';
+  return String(Math.round(n * 10000) / 100);
+}
+
+/** Chữ phần trăm BTC nhập → biên độ dạng thập phân (chuỗi): "20" → "0.2"; không phải số → null. */
+export function phanTramSangBienDo(text) {
+  if (typeof text !== 'string' || text.trim() === '') return null;
+  const n = Number(text.trim().replace(',', '.'));
+  if (!Number.isFinite(n)) return null;
+  return String(Math.round(n * 100) / 10000);
+}
+
+const phanTramFmt = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 1});
+const pt = (x) => `${phanTramFmt.format(Math.round(x * 1000) / 10)}%`;
+
+/**
+ * Câu tóm tắt cho BTC: khung giá họ đặt so với vùng mà công thức thường muốn và tốc độ đổi giá. Vùng "thường gặp" là
+ * hai yếu tố lấp đầy + tốc độ bán ở mức cực đoan (bán chậm từ lúc mở bán: giảm 25%; cháy vé: tăng 50%); yếu tố thời
+ * gian còn lại có thể thêm tới 12% hoặc 8% khi sát giờ diễn. Chỉ để giải thích; không đổi công thức.
+ *
+ * @returns {null | {khung: string, tocDo: string, hepHon: boolean}}
+ */
+export function tomTatKhungGia({giaGoc, giaSan, giaTran, bienDo, trongSo = {}} = {}) {
+  const goc = so(giaGoc);
+  const san = so(giaSan);
+  const tran = so(giaTran);
+  if (goc === null || san === null || tran === null || !(goc > 0) || !(san > 0) || !(tran >= goc) || !(san <= goc)) return null;
+  const wr = so(trongSo.lapDay) ?? 1;
+  const wv = so(trongSo.tocDo) ?? 1;
+  const giamThuong = 0.15 * wr + 0.1 * wv;
+  const tangThuong = 0.3 * wr + 0.2 * wv;
+  const choPhepGiam = (goc - san) / goc;
+  const choPhepTang = (tran - goc) / goc;
+  const hepHon = choPhepGiam < giamThuong - 1e-9 || choPhepTang < tangThuong - 1e-9;
+  const khung =
+    `Khi bán chậm từ đầu, công thức thường muốn giảm tới ${pt(giamThuong)}; khi cháy vé, tăng tới ${pt(tangThuong)} so với giá gốc. ` +
+    `Khung bạn đặt cho phép giảm ${pt(choPhepGiam)} và tăng ${pt(choPhepTang)}. ` +
+    (hepHon
+      ? 'Khung hẹp hơn mức đó: giá sẽ dừng ở giá thấp nhất hoặc giá cao nhất bạn đặt, công thức không theo đúng được.'
+      : 'Khung đủ rộng: giá đề xuất sẽ theo đúng mức công thức muốn.');
+  const b = so(bienDo);
+  const tocDo =
+    b === null
+      ? ''
+      : b >= 1
+        ? 'Không giới hạn tốc độ: giá có thể đổi thẳng tới mức công thức muốn trong một lần. Khu nhỏ có thể dao động mạnh khi chỉ vài vé đổi chủ.'
+        : `Mỗi lần giá chỉ được đổi tối đa ${pt(b)} so với giá đang bán, nên nếu mức công thức muốn ở xa thì giá sẽ đi từng bước qua nhiều chu kỳ.`;
+  return {khung, tocDo, hepHon};
 }

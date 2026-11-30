@@ -51,3 +51,49 @@ test('bước giá theo mặt bằng giá và câu tóm tắt', () => {
   assert.match(moTaMauDaDien('than_trong', v), /Đã điền mẫu Thận trọng: giá nằm trong 850\.000 – 1\.150\.000 đ, mỗi lần đổi tối đa 5%/);
   assert.equal(moTaMauDaDien('sai', v), '');
 });
+
+test('biên độ nhập theo phần trăm: đổi qua lại với dạng thập phân, không hợp lệ thì null', async () => {
+  const {bienDoSangPhanTram, phanTramSangBienDo} = await import('../src/domain/pricingPresets.js');
+  assert.equal(bienDoSangPhanTram('0.2'), '20');
+  assert.equal(bienDoSangPhanTram(1), '100');
+  assert.equal(bienDoSangPhanTram('abc'), '');
+  assert.equal(phanTramSangBienDo('20'), '0.2');
+  assert.equal(phanTramSangBienDo('12,5'), '0.125');
+  assert.equal(phanTramSangBienDo('100'), '1');
+  assert.equal(phanTramSangBienDo(''), null);
+  assert.equal(phanTramSangBienDo('x'), null);
+});
+
+test('tomTatKhungGia: khung mặc định 70%–150% đủ rộng; khung 85%–115% và bộ Cân bằng báo hẹp hơn công thức', async () => {
+  const {tomTatKhungGia, KHUNG_MAC_DINH} = await import('../src/domain/pricingPresets.js');
+  assert.deepEqual(KHUNG_MAC_DINH, {sanPhanTram: 30, tranPhanTram: 50, bienDo: 0.2});
+  const rong = tomTatKhungGia({giaGoc: 1_800_000, giaSan: 1_260_000, giaTran: 2_700_000, bienDo: 0.2});
+  assert.equal(rong.hepHon, false);
+  assert.match(rong.khung, /thường muốn giảm tới 25%.*tăng tới 50%.*cho phép giảm 30% và tăng 50%.*Khung đủ rộng/);
+  assert.match(rong.tocDo, /tối đa 20% so với giá đang bán/);
+  const hep = tomTatKhungGia({giaGoc: 1_800_000, giaSan: 1_530_000, giaTran: 2_070_000, bienDo: 0.05});
+  assert.equal(hep.hepHon, true);
+  assert.match(hep.khung, /cho phép giảm 15% và tăng 15%.*Khung hẹp hơn mức đó/);
+  const canBang = tomTatKhungGia({giaGoc: 100, giaSan: 75, giaTran: 125, bienDo: 0.1});
+  assert.equal(canBang.hepHon, true);
+  const khongGioiHan = tomTatKhungGia({giaGoc: 100, giaSan: 70, giaTran: 150, bienDo: 1});
+  assert.match(khongGioiHan.tocDo, /Không giới hạn tốc độ/);
+  assert.equal(tomTatKhungGia({giaGoc: 0, giaSan: 1, giaTran: 2}), null);
+  assert.equal(tomTatKhungGia({giaGoc: 100, giaSan: 120, giaTran: 150}), null);
+});
+
+test('màn Cấu hình: sàn/trần là ô chính, tốc độ đổi giá nhập theo % ở phần nâng cao, mặc định 70%–150% và 20%', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const cfg = await readFile('src/components/organizer-ui/OrganizerPricingConfig.tsx', 'utf8');
+  assert.match(cfg, /\['giaGoc', 'giaSan', 'giaTran'\]\.includes\(f\.key\)/);
+  assert.match(cfg, /Giá thấp nhất bạn chấp nhận bán \(sàn\)/);
+  assert.match(cfg, /Tốc độ đổi giá tối đa mỗi lần \(%\)/);
+  assert.match(cfg, /Không giới hạn tốc độ \(100%\)/);
+  assert.match(cfg, /data-od-id="pricing-khung-tom-tat"/);
+  assert.doesNotMatch(cfg, /0,1 = 10%/);
+  assert.match(cfg, /Thiết lập nhanh theo giá gốc \(tùy chọn\)/);
+  const ctl = await readFile('src/components/organizer-ui/pricingPanelController.js', 'utf8');
+  assert.match(ctl, /base \* 0\.7 \* 100/);
+  assert.match(ctl, /base \* 1\.5 \* 100/);
+  assert.match(ctl, /bienDoToiDa: '0\.2'/);
+});

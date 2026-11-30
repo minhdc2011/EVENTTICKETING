@@ -365,15 +365,15 @@ export function buildFormValues(row) {
   const hasBase = typeof base === 'number' && Number.isFinite(base) && base > 0;
   return {
     giaGoc: hasBase ? text(base) : '',
-    giaSan: hasBase ? text(Math.round(base * 0.8 * 100) / 100) : '',
-    giaTran: hasBase ? text(Math.round(base * 1.2 * 100) / 100) : '',
+    giaSan: hasBase ? text(Math.round(base * 0.7 * 100) / 100) : '',
+    giaTran: hasBase ? text(Math.round(base * 1.5 * 100) / 100) : '',
     buocNhayGia: hasBase ? text(Math.max(1, Math.round(base * 0.05))) : '',
-    bienDoToiDa: '0.1',
+    bienDoToiDa: '0.2',
     nguongLapDayThap: '0.3',
-    nguongLapDayCao: '0.8',
-    trongSoLapDay: '0.5',
-    trongSoTocDoBan: '0.3',
-    trongSoThoiGian: '0.2',
+    nguongLapDayCao: '0.6',
+    trongSoLapDay: '1',
+    trongSoTocDoBan: '1',
+    trongSoThoiGian: '1',
     trangThaiKichHoat: false,
   };
 }
