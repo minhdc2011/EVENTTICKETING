@@ -94,5 +94,6 @@ export function kePhachDeXuatGia(p: {
   bienDo?: unknown;
   giaSan?: unknown;
   giaTran?: unknown;
+  buocNhay?: unknown;
   giaiThich: GiaiThichYeuToResult;
 }): DongKePhach[] | null;

@@ -647,3 +647,10 @@
     display: none;
   }
 }
+
+
+.org-pricing-unsaved {
+  margin: 0;
+  font-weight: 600;
+  color: var(--org-text-primary);
+}

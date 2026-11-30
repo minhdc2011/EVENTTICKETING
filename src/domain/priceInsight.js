@@ -207,7 +207,7 @@ const vnd = (x) => `${tien.format(Math.round(x))} đ`;
  * thức) khác với mức đổi so với GIÁ ĐANG BÁN (đề xuất bị giới hạn biên độ mỗi chu kỳ và sàn-trần chặn lại).
  *
  * @param {{giaHienHanh: unknown, giaDeXuat: unknown, giaGoc?: unknown, bienDo?: unknown, giaSan?: unknown,
- *   giaTran?: unknown, giaiThich: ReturnType<typeof giaiThichYeuTo>}} p
+ *   giaTran?: unknown, buocNhay?: unknown, giaiThich: ReturnType<typeof giaiThichYeuTo>}} p
  * @returns {null | Array<{ma: 'DANG_BAN'|'MUON'|'GIOI_HAN'|'DE_XUAT', nhan: string, noiDung: string}>}
  */
 export function kePhachDeXuatGia(p) {
@@ -218,6 +218,7 @@ export function kePhachDeXuatGia(p) {
   const bd = soHoacNull(p.bienDo);
   const san = soHoacNull(p.giaSan);
   const tran = soHoacNull(p.giaTran);
+  const buoc = soHoacNull(p.buocNhay);
   const g = p.giaiThich ?? {yeuTo: [], tong: null, giaTho: null};
   const muon = soHoacNull(g.giaTho);
 
@@ -238,10 +239,30 @@ export function kePhachDeXuatGia(p) {
 
   const doi = (de - cur) / cur;
   const cungMuc = muon !== null && Math.abs(de - muon) <= Math.max(1, muon * 0.002);
-  const chanBoiBienDo = muon !== null && bd !== null && bd > 0 && !cungMuc && (muon < cur * (1 - bd) - 1 || muon > cur * (1 + bd) + 1);
+  // Engine chạy theo thứ tự: giới hạn biên độ → làm tròn → chặn sàn/trần. Biên độ chỉ là lý do của giá đề xuất khi
+  // chính nó quyết định giá cuối; nếu sau biên độ giá vẫn thấp hơn sàn (hoặc cao hơn trần) thì sàn/trần mới là lý do,
+  // và nói "tối đa X%" khi mức đổi thực tế nhỏ hơn X% sẽ khiến BTC hiểu sai.
+  const sauBienDo =
+    muon !== null && bd !== null && bd > 0 ? Math.min(Math.max(muon, cur * (1 - bd)), cur * (1 + bd)) : muon;
+  const bienDoCham = muon !== null && bd !== null && bd > 0 && !cungMuc && (muon < cur * (1 - bd) - 1 || muon > cur * (1 + bd) + 1);
+  const sanChanLanNay = sauBienDo !== null && san !== null && sauBienDo < san - 1;
+  const tranChanLanNay = sauBienDo !== null && tran !== null && sauBienDo > tran + 1;
+  // Biên độ chỉ là lý do khi giá đề xuất thật sự nằm sát mức biên độ cho phép (chênh lệch tối đa một bước giá do làm tròn).
+  // Nếu đề xuất nhỏ hơn mức biên độ hiện tại cho phép mà không có sàn/trần nào chặn, đề xuất này được tính khi cấu hình
+  // còn khác (đề xuất không lưu lại tham số lúc tính) và không được nói "chỉ đổi tới" do biên độ.
+  const dungSai = Math.max(buoc ?? 0, cur * 0.005, 1);
+  const khongBiSanTran = !sanChanLanNay && !tranChanLanNay;
+  const khopBienDo = sauBienDo !== null && Math.abs(de - sauBienDo) <= dungSai;
+  const chanBoiBienDo = bienDoCham && khongBiSanTran && khopBienDo;
+  const lechCauHinh = bienDoCham && khongBiSanTran && !khopBienDo && Math.abs(de - cur) < cur * bd - dungSai;
   const chanBoiSan = muon !== null && san !== null && muon < san - 1;
   const chanBoiTran = muon !== null && tran !== null && muon > tran + 1;
   const gioiHan = [];
+  if (lechCauHinh) {
+    gioiHan.push(
+      `Mức đổi lần này (${dinhDangPhanTram((de - cur) / cur, {dau: true})}) nhỏ hơn giới hạn hiện tại là tối đa ${dinhDangPhanTram(bd)} mỗi chu kỳ, vì đề xuất này được tính khi cấu hình còn khác. Cấu hình hiện tại sẽ áp dụng cho các đề xuất sau`,
+    );
+  }
   if (chanBoiBienDo) {
     gioiHan.push(`Mỗi chu kỳ giá chỉ được đổi tối đa ${dinhDangPhanTram(bd)} so với giá đang bán, nên lần này chỉ đổi tới ${vnd(de)}`);
   }
@@ -256,7 +277,9 @@ export function kePhachDeXuatGia(p) {
   }
 
   const doiText = Math.abs(doi) < 0.0005 ? 'giữ nguyên giá' : `${dinhDangPhanTram(doi, {dau: true})} so với giá đang bán`;
-  const tiepTuc = chanBoiBienDo && !chanBoiSan && !chanBoiTran
+  const tiepTuc = lechCauHinh
+    ? ' Các chu kỳ sau sẽ tính lại theo cấu hình hiện tại.'
+    : chanBoiBienDo && !chanBoiSan && !chanBoiTran
     ? ' Nếu tình hình bán không đổi, các chu kỳ sau sẽ tiếp tục đổi theo hướng này.'
     : chanBoiSan || chanBoiTran
       ? ' Giá sẽ dừng ở giới hạn của khu.'

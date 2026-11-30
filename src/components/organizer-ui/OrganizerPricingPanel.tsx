@@ -112,7 +112,6 @@ export function OrganizerPricingPanel({
   const [thuNghiemNote, setThuNghiemNote] = useState<{loai: 'ok' | 'loi'; text: string} | null>(null);
   const [xacNhanDatLai, setXacNhanDatLai] = useState(false);
 
-  const [proposalTick, setProposalTick] = useState(0);
 
   const submitting = configBusy || thuNghiemBusy;
 
@@ -172,8 +171,9 @@ export function OrganizerPricingPanel({
     if (loadState !== 'ready') return undefined;
     const timer = window.setInterval(() => {
       if (session.busy) return;
+      // Làm mới số liệu là đủ: danh sách đề xuất tự nạp lại khi `rows` đổi, không cần thêm một nhịp riêng (trước đây
+      // mỗi chu kỳ nạp đề xuất hai lần).
       void refreshMetrics();
-      setProposalTick((n) => n + 1);
     }, CHU_KY_CAP_NHAT_MS);
     return () => window.clearInterval(timer);
   }, [loadState, refreshMetrics, session]);
@@ -358,8 +358,9 @@ export function OrganizerPricingPanel({
                     nhanh ở mục Cấu hình, không cần nhập từng chỉ số.
                   </li>
                   <li>
-                    <strong>Hệ thống tính đề xuất</strong> bằng công thức cố định từ số vé đã bán, tốc độ bán và thời gian còn
-                    lại. Đây không phải AI và không phải mẫu soạn sẵn. Bấm <em>Tính đề xuất giá ngay</em> để tính.
+                    <strong>Hệ thống tự tính đề xuất</strong> trên máy chủ, mỗi phút kiểm tra một lần (kể cả khi không ai mở trang
+                    này), bằng công thức cố định từ số vé đã bán, tốc độ bán và thời gian còn lại. Đây không phải AI và không
+                    phải mẫu soạn sẵn. Đề xuất mới hiện ở mục Đề xuất giá, bạn không cần bấm nút tính.
                   </li>
                   <li>
                     <strong>Bạn quyết định</strong>: duyệt từng đề xuất, hoặc cho khu tự duyệt khi mức đổi nhỏ. Giá chỉ đổi sau
@@ -473,7 +474,6 @@ export function OrganizerPricingPanel({
                   activeOrg={activeOrg}
                   rows={rows}
                   refreshMetrics={refreshMetrics}
-                  refreshTrigger={proposalTick}
                 />
               ))}
           </div>
