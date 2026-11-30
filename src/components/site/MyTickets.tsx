@@ -83,9 +83,15 @@ function TicketCard({ve}: {ve: MyTicket}) {
           </dl>
           <p className="et-tk__zone-name">{ve.tenKhuVuc}{ve.laKhuDung ? ' · vé đứng' : ''}</p>
           <p className="et-tk__price">
-            <span>{ve.laKhuDung && ve.soLuong > 1 ? `Đơn giá × ${ve.soLuong}` : 'Giá vé'}</span>
+            <span>{ve.laKhuDung && ve.soLuong > 1 ? 'Đơn giá (mỗi vé)' : 'Giá vé'}</span>
             <strong>{ve.donGia === null ? '—' : formatMoneyVND(ve.donGia)}</strong>
           </p>
+          {ve.laKhuDung && ve.soLuong > 1 && ve.donGia !== null && (
+            <p className="et-tk__price">
+              <span>{`Thành tiền (${ve.soLuong} vé)`}</span>
+              <strong>{formatMoneyVND(ve.donGia * ve.soLuong)}</strong>
+            </p>
+          )}
         </div>
       </article>
     </div>

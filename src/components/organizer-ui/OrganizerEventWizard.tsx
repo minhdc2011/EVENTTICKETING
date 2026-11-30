@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {toLocalInput} from '../../domain/localDateTime.js';
 import {buildPublicPath, deduplicateSlug} from '../../domain/publicRoute';
 import {
   evaluatePublishReadiness,
@@ -902,7 +903,7 @@ export function OrganizerEventWizard({
                         <input
                           className="org-input"
                           type="datetime-local"
-                          value={show.startsAt ? show.startsAt.slice(0, 16) : ''}
+                          value={toLocalInput(show.startsAt)}
                           onChange={(e) => updateShow(idx, {startsAt: e.target.value})}
                           required
                         />
@@ -914,7 +915,7 @@ export function OrganizerEventWizard({
                         <input
                           className="org-input"
                           type="datetime-local"
-                          value={show.endsAt ? show.endsAt.slice(0, 16) : ''}
+                          value={toLocalInput(show.endsAt)}
                           onChange={(e) => updateShow(idx, {endsAt: e.target.value})}
                           required
                         />
@@ -927,7 +928,7 @@ export function OrganizerEventWizard({
                         <input
                           className="org-input"
                           type="datetime-local"
-                          value={show.doorsOpenAt ? show.doorsOpenAt.slice(0, 16) : ''}
+                          value={toLocalInput(show.doorsOpenAt)}
                           onChange={(e) => updateShow(idx, {doorsOpenAt: e.target.value || undefined})}
                         />
                         <span className="org-label-hint">Trước hoặc bằng giờ bắt đầu.</span>
@@ -939,7 +940,7 @@ export function OrganizerEventWizard({
                         <input
                           className="org-input"
                           type="datetime-local"
-                          value={show.saleStartsAt ? show.saleStartsAt.slice(0, 16) : ''}
+                          value={toLocalInput(show.saleStartsAt)}
                           onChange={(e) => updateShow(idx, {saleStartsAt: e.target.value})}
                           required
                         />
@@ -949,7 +950,7 @@ export function OrganizerEventWizard({
                         <input
                           className="org-input"
                           type="datetime-local"
-                          value={show.saleEndsAt ? show.saleEndsAt.slice(0, 16) : ''}
+                          value={toLocalInput(show.saleEndsAt)}
                           onChange={(e) => updateShow(idx, {saleEndsAt: e.target.value || undefined})}
                         />
                         <span className="org-label-hint">Trước giờ diễn.</span>

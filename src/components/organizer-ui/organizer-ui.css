@@ -115,6 +115,8 @@
 /* The topbar logo also carries .marketplace-logo, whose light-surface colors would vanish on the dark bar. */
 .org-topbar-logo.marketplace-logo {
   color: #ffffff;
+  /* .marketplace-logo có gap 2px giữa "EV" và "ENT", làm logo bị tách thành "EV ENT". */
+  gap: 0;
 }
 
 .org-topbar-logo.marketplace-logo span {
@@ -1872,4 +1874,11 @@ textarea:focus-visible {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Ô chọn tổ chức: dùng hết chiều rộng thẻ, tên dài hiện dấu ba chấm thay vì bị cắt giữa chữ. */
+.org-sidebar-org-card .org-select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }

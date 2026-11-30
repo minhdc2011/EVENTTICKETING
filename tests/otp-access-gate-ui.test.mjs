@@ -220,7 +220,7 @@ test('T3 AC4: OTP input is masked, ephemeral, never logged or leaked with sample
   ]);
 
   assert.match(panelSrc, /type="password"/);
-  assert.match(panelSrc, /inputMode="numeric"/);
+  assert.match(panelSrc, /inputMode=\{choPhepMaDemo \? 'text' : 'numeric'\}/, 'OTP thật: bàn phím số; chỉ tài khoản demo được nhập chữ');
   assert.match(panelSrc, /autoComplete="one-time-code"/);
   // Xóa sạch mã khi xác minh xong, khi lỗi, khi đổi ngữ cảnh và khi unmount
   assert.ok((panelSrc.match(/setCode\(''\)/g) ?? []).length >= 4, 'Clears OTP input on change, unmount, verify success and error');

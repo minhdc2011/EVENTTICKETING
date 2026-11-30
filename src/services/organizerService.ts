@@ -725,13 +725,8 @@ export async function loadEventForEditing(eventId: number): Promise<FullEventAgg
       .select('*, SUAT_DIEN(*, KHU_VUC(*))')
       .eq('SuKienID', eventId)
       .single(),
-    // LICH_TRINH was dropped (it is no longer in the generated types); the query is kept only so editing still
-    // works on a database that has not applied migration 20261028100000 yet.
-    (supabase as unknown as {from: (table: string) => any})
-      .from('LICH_TRINH')
-      .select('LichTrinhID, SuKienID, GioBatDau, GioKetThuc, TenHoatDong, MoTaHoatDong, DiaDiemHoatDong, ThuTu')
-      .eq('SuKienID', eventId)
-      .order('ThuTu', {ascending: true}),
+    // LICH_TRINH đã bị xóa (migration 20261028100000): không truy vấn nữa, lịch trình nằm trong mô tả sự kiện.
+    Promise.resolve({data: [] as unknown[], error: null as {code?: string; message?: string; details?: string} | null}),
     supabase
       .from('SU_KIEN_NGHE_SI')
       .select(`

@@ -415,9 +415,9 @@ export function OrganizerPurchaseConfig({
                       disabled={saving}
                     />
                     <span className="org-purchase-toggle-text">
-                      <span>Yêu cầu xác minh OTP (YeuCauXacMinhOTP)</span>
+                      <span>Yêu cầu xác minh OTP khi thanh toán</span>
                       <small id={OTP_HINT_ID}>
-                        Khi bật, khán giả phải xác minh OTP trước khi tạo giữ chỗ cho sự kiện này.
+                        Khi bật, khán giả giữ chỗ trước, rồi phải nhập mã OTP gửi qua email để xác nhận thanh toán.
                       </small>
                     </span>
                   </label>

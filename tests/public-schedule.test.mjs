@@ -201,9 +201,7 @@ test('resolvePublicScheduleFallback enforces Super Concert fallback and generic 
 test('scheduleService.ts implements typed query, ThuTu ordering, and Supabase integration', async () => {
   const serviceTs = await readFile('src/services/scheduleService.ts', 'utf8');
 
-  assert.match(serviceTs, /\.from\(['"]LICH_TRINH['"]\)/i, 'Queries LICH_TRINH table');
-  assert.match(serviceTs, /\.eq\(['"]SuKienID['"],\s*eventId\)/i, 'Filters by target SuKienID');
-  assert.match(serviceTs, /\.order\(['"]ThuTu['"],\s*\{\s*ascending:\s*true\s*\}\)/i, 'Orders query by ThuTu ascending');
+  assert.doesNotMatch(serviceTs, /\.from\(['"]LICH_TRINH['"]\)/i, 'Bảng LICH_TRINH đã bị xóa: không truy vấn nữa (tránh lỗi 404)');
   assert.match(serviceTs, /normalizeScheduleRow/i, 'Normalizes rows defensively');
   assert.match(serviceTs, /sortScheduleItems/i, 'Sorts normalized items with stable tie-breakers');
   assert.match(serviceTs, /resolvePublicScheduleFallback/i, 'Falls back safely on error or empty data');

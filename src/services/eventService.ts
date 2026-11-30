@@ -741,12 +741,22 @@ export async function loadPublicTicketTiers(event: PublicEventRecord): Promise<P
   const {requireSupabaseClient} = await import('./supabaseClient');
   const supabase = requireSupabaseClient();
   const {data, error} = await supabase.from('KHU_VUC')
-    .select('KhuVucID, MaKhuVuc, TenKhuVuc, GiaVeNiemYet, MauSacHex, MoTaQuyenLoi, TongSoGhe, GHE(TrangThai)')
+    .select('KhuVucID, MaKhuVuc, TenKhuVuc, LoaiKhuVuc, GiaVeNiemYet, MauSacHex, MoTaQuyenLoi, TongSoGhe, GHE(TrangThai)')
     .eq('SuatDienID', event.selectedShow.id).order('GiaVeNiemYet');
   if (error) throw error;
+  // Khu đứng không có dòng GHE: đếm vé đã đặt (giữ chỗ còn hạn + đã thanh toán) qua hàm công khai, không suy từ GHE.
+  const daDatKhuDung = new Map<number, number>();
+  if ((data ?? []).some((row: Record<string, any>) => row.LoaiKhuVuc === 'DUNG_STAND')) {
+    const {data: tonKho, error: tonKhoError} = await supabase.rpc('lay_ton_kho_khu_dung', {p_suat_dien_id: event.selectedShow.id});
+    if (!tonKhoError) {
+      for (const r of (tonKho ?? []) as Array<{khu_vuc_id: number; da_dat: number}>) daDatKhuDung.set(Number(r.khu_vuc_id), Number(r.da_dat) || 0);
+    }
+  }
   return (data ?? []).map((row: Record<string, any>) => {
     const seats = Array.isArray(row.GHE) ? row.GHE : (row.GHE ? [row.GHE] : []);
-    const available = seats.length ? seats.filter((seat: Record<string, unknown>) => seat.TrangThai === 'TRONG').length : Number(row.TongSoGhe || 0);
+    const available = row.LoaiKhuVuc === 'DUNG_STAND'
+      ? Math.max(0, Number(row.TongSoGhe || 0) - (daDatKhuDung.get(Number(row.KhuVucID)) ?? 0))
+      : seats.length ? seats.filter((seat: Record<string, unknown>) => seat.TrangThai === 'TRONG').length : Number(row.TongSoGhe || 0);
     return {id: Number(row.KhuVucID), code: String(row.MaKhuVuc), name: String(row.TenKhuVuc), price: Number(row.GiaVeNiemYet), color: String(row.MauSacHex || '#84cc16'), description: row.MoTaQuyenLoi ?? undefined, capacity: Number(row.TongSoGhe || 0), available};
   });
 }

@@ -299,7 +299,7 @@ export function OtpVerificationPanel({
             id={inputId}
             className="et-otp-input"
             type="password"
-            inputMode="numeric"
+            inputMode={choPhepMaDemo ? 'text' : 'numeric'}
             autoComplete="one-time-code"
             maxLength={choPhepMaDemo ? 32 : MA_TOI_DA}
             value={code}
@@ -315,7 +315,9 @@ export function OtpVerificationPanel({
             disabled={busy === 'verify'}
           />
           <p id={hintId} className="et-otp-note">
-            Chỉ nhập chữ số ({MA_TOI_THIEU}–{MA_TOI_DA} số). Mã được che khi nhập.
+            {choPhepMaDemo
+              ? 'Nhập mã OTP (chữ hoặc số). Mã được che khi nhập.'
+              : `Chỉ nhập chữ số (${MA_TOI_THIEU}–${MA_TOI_DA} số). Mã được che khi nhập.`}
           </p>
         </div>
 

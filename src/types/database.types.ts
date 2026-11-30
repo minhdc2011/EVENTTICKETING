@@ -1026,6 +1026,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      lay_ton_kho_khu_dung: {
+        Args: { p_suat_dien_id: number }
+        Returns: Array<{ khu_vuc_id: number; da_dat: number }>
+      }
       lay_so_lieu_dinh_gia: {
         Args: { p_su_kien_id: number }
         Returns: Array<{
