@@ -325,7 +325,7 @@ export function EventTemplate({
               {slots?.seating !== undefined ? (
                 slots.seating
               ) : (
-                <SeatMapSection event={event} />
+                <SeatMapSection event={event} priceChanges={priceChanges} />
               )}
             </PurchaseAccessGate>
 

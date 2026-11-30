@@ -703,6 +703,7 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
                           type="search"
                           id="org-event-search"
                           name="orgEventSearch"
+                          autoComplete="off"
                           className="org-input org-events-search"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}

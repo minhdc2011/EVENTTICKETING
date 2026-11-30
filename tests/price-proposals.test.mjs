@@ -186,7 +186,7 @@ test('normalizeProposals chỉ lấy PENDING và gắn thông tin khu, giá, khu
   const items = normalizeProposals({khuVuc: [khuMau()]}, NOW);
   assert.equal(items.length, 1);
   const [it] = items;
-  assert.equal(it.nhanKhu, 'Khu VIP (VIP)');
+  assert.equal(it.nhanKhu, 'Khu VIP'); // chỉ tên khu, không lộ mã nội bộ (VIP)
   assert.equal(it.suatDienId, 21);
   assert.equal(it.giaDaThayDoi, false);
   assert.equal(it.canhBaoGiaDoi, null);

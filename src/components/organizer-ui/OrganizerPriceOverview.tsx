@@ -83,7 +83,8 @@ export function OrganizerPriceOverview({rows, moPhong, onGoto}: OrganizerPriceOv
         )}
       </p>
 
-      <div className="org-ph-table-wrap">
+      <p className="org-ph-scroll-hint">Vuốt ngang để xem đủ các cột.</p>
+      <div className="org-ph-table-wrap" role="region" aria-label="Bảng tình hình bán và giá hiện tại, cuộn ngang để xem thêm cột" tabIndex={0}>
         <table className="org-ph-table">
           <thead>
             <tr>

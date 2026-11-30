@@ -64,6 +64,7 @@ import {StadiumOverview} from './StadiumOverview';
 import {ZoneSeatGrid} from './ZoneSeatGrid';
 import {resolveSeatSearch} from '../../domain/seatSearch.js';
 import {SelectionSummary} from './SelectionSummary';
+import type {BienDongCongKhai} from '../../domain/priceChangeBadge.js';
 import {StandingTicketPicker} from './StandingTicketPicker';
 import {HoldConfirmationDialog} from './HoldConfirmationDialog';
 import {OfficialSeatingMap, type OfficialSeatingMapHandle} from './OfficialSeatingMap';
@@ -88,9 +89,11 @@ export interface SeatMapSectionProps {
   event?: PublicEventRecord | null;
   /** Ticket tier picked in the tier list: the map focuses its zone (tier.code === zone MaKhuVuc). */
   selectedTier?: {code: string} | null;
+  /** Lần đổi giá gần nhất theo khu (KhuVucID); dùng để hiện giá cũ gạch ngang ở cụm vé đứng. */
+  priceChanges?: ReadonlyMap<number, BienDongCongKhai>;
 }
 
-export function SeatMapSection({event, selectedTier = null}: SeatMapSectionProps) {
+export function SeatMapSection({event, selectedTier = null, priceChanges}: SeatMapSectionProps) {
   const [catalog, setCatalog] = useState<TicketingCatalog | null>(null);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error' | 'empty'>('loading');
   const [viewMode, setViewMode] = useState<'interactive' | 'official'>(
@@ -1283,6 +1286,7 @@ export function SeatMapSection({event, selectedTier = null}: SeatMapSectionProps
                 roomLeft={roomLeft}
                 disabled={!saleOpen || isPending || Boolean(activeHold)}
                 onChange={handleStandingChange}
+                priceChanges={priceChanges}
               />
             )}
 
