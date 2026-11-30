@@ -1,10 +1,8 @@
 import {useMemo} from 'react';
 import type {SoLieuDinhGiaRow} from '../../services/pricingService';
-import {THANG_YEU_TO_TOI_DA, dinhDangPhanTram, giaiThichYeuTo, tacDongDoanhThu} from '../../domain/priceInsight.js';
+import {THANG_YEU_TO_TOI_DA, dinhDangPhanTram, giaiThichYeuTo, kePhachDeXuatGia} from '../../domain/priceInsight.js';
 import type {YeuToGia} from '../../domain/priceInsight';
 import {IconArrowDown, IconArrowUp} from './OrganizerIcons';
-
-const vnd = new Intl.NumberFormat('vi-VN');
 
 export type ProposalExplainProps = {
   /** Số liệu tại thời điểm đề xuất. */
@@ -51,12 +49,18 @@ export function ProposalExplain({r, u, tRem, giaHienHanh, giaDeXuat, row}: Propo
       }),
     [r, u, tRem, row],
   );
-  const doanhThu = useMemo(
+  const kePhach = useMemo(
     () =>
-      row
-        ? tacDongDoanhThu({giaHienHanh, giaDeXuat, nTotal: row.n_total, nSold: row.n_sold, nHold: row.n_hold})
-        : null,
-    [giaHienHanh, giaDeXuat, row],
+      kePhachDeXuatGia({
+        giaHienHanh,
+        giaDeXuat,
+        giaGoc: row?.gia_goc,
+        bienDo: row?.bien_do,
+        giaSan: row?.gia_san,
+        giaTran: row?.gia_tran,
+        giaiThich,
+      }),
+    [giaHienHanh, giaDeXuat, row, giaiThich],
   );
 
   return (
@@ -79,58 +83,19 @@ export function ProposalExplain({r, u, tRem, giaHienHanh, giaDeXuat, row}: Propo
             </li>
           ))}
         </ul>
-        {giaiThich.tong !== null && (
-          <p className="org-pe-sum">
-            Cộng ba yếu tố: <strong className="org-pe-num">{dinhDangPhanTram(giaiThich.tong, {dau: true})}</strong> so với
-            giá gốc
-            {giaiThich.giaTho !== null && (
-              <>
-                {' '}
-                (giá thô <span className="org-pe-num">{vnd.format(Math.round(giaiThich.giaTho))} đ</span>)
-              </>
-            )}
-            . Giá đề xuất còn qua giới hạn biên độ mỗi chu kỳ, làm tròn theo bước giá và kẹp trong sàn–trần.
-          </p>
-        )}
       </div>
 
-      {doanhThu && (
+      {kePhach && (
         <div className="org-pe-block">
-          <h5 className="org-pe-title">Duyệt so với giữ giá</h5>
-          {doanhThu.conTrong === 0 ? (
-            <p className="org-pe-note">Khu đã hết vé trống nên đổi giá không còn tác động tới doanh thu.</p>
-          ) : (
-            <>
-              <div className="org-pe-compare">
-                <div className="org-pe-cell">
-                  <span className="org-pe-cell-label">Giữ giá hiện hành</span>
-                  <strong className="org-pe-num">{vnd.format(doanhThu.doanhThuGiu)} đ</strong>
-                </div>
-                <div className="org-pe-cell org-pe-cell-main">
-                  <span className="org-pe-cell-label">Duyệt giá đề xuất</span>
-                  <strong className="org-pe-num">{vnd.format(doanhThu.doanhThuDuyet)} đ</strong>
-                </div>
-                <div className="org-pe-cell">
-                  <span className="org-pe-cell-label">Chênh lệch</span>
-                  <strong
-                    className={`org-pe-num ${doanhThu.chenhLech > 0 ? 'is-up' : doanhThu.chenhLech < 0 ? 'is-down' : ''}`}
-                  >
-                    {doanhThu.chenhLech > 0 ? '+' : doanhThu.chenhLech < 0 ? '−' : ''}
-                    {vnd.format(Math.abs(doanhThu.chenhLech))} đ
-                  </strong>
-                </div>
-              </div>
-              <p className="org-pe-note">
-                Tính trên {vnd.format(doanhThu.conTrong)} vé còn trống, giả định bán được như nhau ở hai mức giá. Hòa vốn:{' '}
-                {doanhThu.huong === 'TANG'
-                  ? `doanh thu không giảm nếu số vé bán được còn từ ${dinhDangPhanTram(doanhThu.hoaVonKhoiLuong)} so với khi giữ giá.`
-                  : doanhThu.huong === 'GIAM'
-                    ? `cần bán được ít nhất ${dinhDangPhanTram(doanhThu.hoaVonKhoiLuong)} số vé so với khi giữ giá mới bù được phần giảm.`
-                    : 'hai mức giá như nhau.'}{' '}
-                Đây không phải dự báo nhu cầu.
-              </p>
-            </>
-          )}
+          <h5 className="org-pe-title">Từ giá hiện tại đến giá đề xuất</h5>
+          <ol className="org-pe-steps">
+            {kePhach.map((d) => (
+              <li key={d.ma} className={`org-pe-step${d.ma === 'DE_XUAT' ? ' is-main' : ''}`}>
+                <span className="org-pe-step-label">{d.nhan}</span>
+                <span className="org-pe-step-text">{d.noiDung}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
     </div>

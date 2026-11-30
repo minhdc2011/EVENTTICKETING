@@ -82,3 +82,17 @@ export function xayChuoiGia(
   nhatKy: Array<NhatKyGiaDong | null> | null | undefined,
   opts: {giaHienHanh?: unknown; now: number},
 ): {diem: DiemGia[]; moc: MocDoiGia[]; coBienDong: boolean};
+export interface DongKePhach {
+  ma: 'DANG_BAN' | 'MUON' | 'GIOI_HAN' | 'DE_XUAT';
+  nhan: string;
+  noiDung: string;
+}
+export function kePhachDeXuatGia(p: {
+  giaHienHanh: unknown;
+  giaDeXuat: unknown;
+  giaGoc?: unknown;
+  bienDo?: unknown;
+  giaSan?: unknown;
+  giaTran?: unknown;
+  giaiThich: GiaiThichYeuToResult;
+}): DongKePhach[] | null;

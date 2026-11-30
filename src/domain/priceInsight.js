@@ -197,3 +197,70 @@ export function xayChuoiGia(nhatKy, {giaHienHanh, now}) {
   diem.push({t: Math.max(now, xs[xs.length - 1].thoiGian), gia: cuoi});
   return {diem, moc, coBienDong: true};
 }
+
+const tien = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
+const vnd = (x) => `${tien.format(Math.round(x))} đ`;
+
+/**
+ * Bốn dòng giải thích đề xuất bằng ngôn ngữ BTC: giá đang bán → giá hệ thống muốn → giới hạn nào chặn →
+ * giá đề xuất lần này. Thay cho câu "Cộng ba yếu tố…" vốn dễ gây hiểu nhầm: -25% so với GIÁ GỐC (mục tiêu công
+ * thức) khác với mức đổi so với GIÁ ĐANG BÁN (đề xuất bị giới hạn biên độ mỗi chu kỳ và sàn-trần chặn lại).
+ *
+ * @param {{giaHienHanh: unknown, giaDeXuat: unknown, giaGoc?: unknown, bienDo?: unknown, giaSan?: unknown,
+ *   giaTran?: unknown, giaiThich: ReturnType<typeof giaiThichYeuTo>}} p
+ * @returns {null | Array<{ma: 'DANG_BAN'|'MUON'|'GIOI_HAN'|'DE_XUAT', nhan: string, noiDung: string}>}
+ */
+export function kePhachDeXuatGia(p) {
+  const cur = soHoacNull(p?.giaHienHanh);
+  const de = soHoacNull(p?.giaDeXuat);
+  if (cur === null || de === null || !(cur > 0) || !(de > 0)) return null;
+  const goc = soHoacNull(p.giaGoc);
+  const bd = soHoacNull(p.bienDo);
+  const san = soHoacNull(p.giaSan);
+  const tran = soHoacNull(p.giaTran);
+  const g = p.giaiThich ?? {yeuTo: [], tong: null, giaTho: null};
+  const muon = soHoacNull(g.giaTho);
+
+  const dong = [{ma: 'DANG_BAN', nhan: 'Giá đang bán', noiDung: vnd(cur)}];
+
+  if (muon !== null && g.tong !== null) {
+    const lyDo = g.yeuTo
+      .filter((y) => y.delta !== null && y.huong !== 'GIU')
+      .map((y) => `${y.nhan.toLowerCase()} ${dinhDangPhanTram(y.delta, {dau: true})}`);
+    dong.push({
+      ma: 'MUON',
+      nhan: 'Hệ thống muốn giá về',
+      noiDung:
+        `${vnd(muon)} (${dinhDangPhanTram(g.tong, {dau: true})} so với giá gốc${goc !== null ? ` ${vnd(goc)}` : ''})` +
+        (lyDo.length > 0 ? `, vì ${lyDo.join(', ')}.` : '.'),
+    });
+  }
+
+  const doi = (de - cur) / cur;
+  const cungMuc = muon !== null && Math.abs(de - muon) <= Math.max(1, muon * 0.002);
+  const chanBoiBienDo = muon !== null && bd !== null && bd > 0 && !cungMuc && (muon < cur * (1 - bd) - 1 || muon > cur * (1 + bd) + 1);
+  const chanBoiSan = muon !== null && san !== null && muon < san - 1;
+  const chanBoiTran = muon !== null && tran !== null && muon > tran + 1;
+  const gioiHan = [];
+  if (chanBoiBienDo) {
+    gioiHan.push(`Mỗi chu kỳ giá chỉ được đổi tối đa ${dinhDangPhanTram(bd)} so với giá đang bán, nên lần này chỉ đổi tới ${vnd(de)}`);
+  }
+  if (chanBoiSan) gioiHan.push(`Giá sàn của khu là ${vnd(san)}, hệ thống không đề xuất thấp hơn nên giá không thể về tới ${vnd(muon)}`);
+  if (chanBoiTran) gioiHan.push(`Giá trần của khu là ${vnd(tran)}, hệ thống không đề xuất cao hơn nên giá không thể lên tới ${vnd(muon)}`);
+  if (muon !== null) {
+    dong.push({
+      ma: 'GIOI_HAN',
+      nhan: 'Giới hạn đang áp dụng',
+      noiDung: gioiHan.length > 0 ? `${gioiHan.join('. ')}.` : 'Không có giới hạn nào chặn thêm (chỉ làm tròn theo bước giá).',
+    });
+  }
+
+  const doiText = Math.abs(doi) < 0.0005 ? 'giữ nguyên giá' : `${dinhDangPhanTram(doi, {dau: true})} so với giá đang bán`;
+  const tiepTuc = chanBoiBienDo && !chanBoiSan && !chanBoiTran
+    ? ' Nếu tình hình bán không đổi, các chu kỳ sau sẽ tiếp tục đổi theo hướng này.'
+    : chanBoiSan || chanBoiTran
+      ? ' Giá sẽ dừng ở giới hạn của khu.'
+      : '';
+  dong.push({ma: 'DE_XUAT', nhan: 'Đề xuất lần này', noiDung: `${vnd(de)} (${doiText}).${tiepTuc}`});
+  return dong;
+}
