@@ -6,8 +6,6 @@ import {PRICING_FIELDS, validatePricingForm} from './pricingFormLogic.js';
 import {MAU_THIET_LAP, bienDoSangPhanTram, moTaMauDaDien, phanTramSangBienDo, tinhMauThietLap, tomTatKhungGia} from '../../domain/pricingPresets.js';
 import {kiemTraNguong, moTaLoiCheDoDuyet, nguongToiDa} from '../../domain/approvalMode.js';
 import {nhanCacSuatDien} from '../../domain/suatDienNhan.js';
-import {dienThongSoThuVaoForm} from '../../domain/thuThongSo.js';
-import type {ThuThongSo} from '../../domain/thuThongSo';
 import type {PricingFieldKey, PricingFormErrors} from './pricingFormLogic';
 import {
   buildFormValues,
@@ -59,8 +57,6 @@ type OrganizerPricingConfigProps = {
   /** Gọi sau khi lưu thành công để panel làm mới số liệu (không tự áp giá). */
   onSaved?: () => void;
   onBusyChange?: (busy: boolean) => void;
-  /** Thông số vừa thử ở Chạy nhanh thời gian; mỗi `id` mới điền một lần vào biểu mẫu của khu đang chọn (chưa lưu). */
-  banNhap?: {id: number; thu: ThuThongSo} | null;
 };
 
 export function OrganizerPricingConfig({
@@ -73,7 +69,6 @@ export function OrganizerPricingConfig({
   approvalServices = defaultApprovalServices,
   onSaved,
   onBusyChange,
-  banNhap = null,
 }: OrganizerPricingConfigProps) {
   const [selection, setSelection] = useState(() => resolveSelection(rows, null));
   const [values, setValues] = useState<PricingFormValues>(() =>
@@ -96,7 +91,6 @@ export function OrganizerPricingConfig({
   // và hỏi lại trước khi đổi suất/khu.
   const [chuaLuu, setChuaLuu] = useState(false);
   const [moNangCao, setMoNangCao] = useState(false);
-  const [banNhapNote, setBanNhapNote] = useState<string | null>(null);
   const inputRefs = useRef<Partial<Record<PricingFieldKey, HTMLInputElement | null>>>({});
 
   // Số liệu được làm mới nền mỗi vài giây tạo mảng `rows` mới; chỉ nạp lại chế độ duyệt khi tập khu thật sự đổi.
@@ -147,30 +141,12 @@ export function OrganizerPricingConfig({
 
   function loadKhu(khuVucId: number | null) {
     setChuaLuu(false);
-    setBanNhapNote(null);
     setMauNote(null);
     setValues(buildFormValues(findRow(rows, khuVucId)));
     setErrors({});
     setNotice(null);
     setFailure(null);
   }
-
-  // Điền thông số thử vào khu đang chọn, đúng một lần cho mỗi lần bấm "Dùng thông số này". Không lưu.
-  const banNhapDaDung = useRef<number | null>(null);
-  useEffect(() => {
-    if (!banNhap || banNhapDaDung.current === banNhap.id) return;
-    banNhapDaDung.current = banNhap.id;
-    const moi = dienThongSoThuVaoForm(values, banNhap.thu) as PricingFormValues;
-    setValues(moi);
-    setBienDoText(bienDoSangPhanTram(moi.bienDoToiDa));
-    setChuaLuu(true);
-    setMoNangCao(true);
-    setErrors({});
-    setNotice(null);
-    setFailure(null);
-    setBanNhapNote('Đã điền thông số vừa thử vào khu đang chọn. Kiểm tra lại rồi bấm Lưu cấu hình để áp dụng; chưa lưu thì giá thật không đổi.');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [banNhap]);
 
   function chapNhanBoThayDoi(): boolean {
     if (!chuaLuu) return true;
@@ -329,7 +305,6 @@ export function OrganizerPricingConfig({
         break;
       case 'saved': {
         setChuaLuu(false);
-        setBanNhapNote(null);
         setErrors({});
         setNotice(outcome.notice);
         // Chế độ duyệt đi sau khi lưu quy tắc (cần quy tắc tồn tại và đang bật để tự duyệt).
@@ -620,12 +595,6 @@ export function OrganizerPricingConfig({
           </div>
         )}
       </fieldset>
-
-      {banNhapNote && (
-        <p className="org-pricing-hint" role="status" data-od-id="pricing-ban-nhap">
-          {banNhapNote}
-        </p>
-      )}
 
       <div className="org-pricing-actions">
         {chuaLuu && !saving && (
