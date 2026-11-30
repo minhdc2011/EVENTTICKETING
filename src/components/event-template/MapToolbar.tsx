@@ -1,5 +1,5 @@
 import {MAX_ZOOM, MIN_ZOOM} from '../../domain/panZoom.js';
-import {useEffect, useRef, type KeyboardEvent} from 'react';
+import {memo, useEffect, useRef, type KeyboardEvent} from 'react';
 import type {ZoneRecord} from '../../types/ticketing';
 import type {RealtimeConnectionStatus} from '../../services/seatRealtimeService';
 
@@ -19,6 +19,24 @@ export interface MapToolbarProps {
   /** Ẩn cụm nút thu phóng (bản đồ kiểu Ticketmaster đã có nút ngay trên bản đồ). */
   hideZoom?: boolean;
 }
+
+/**
+ * Ô tìm mã ghế tách riêng và memo hóa: trang chi tiết re-render mỗi giây vì đồng hồ đếm ngược giữ chỗ, và React 19 ghi lại
+ * thuộc tính name của mọi <input> được re-render. Chỉ re-render khi nội dung ô hoặc hàm xử lý thật sự đổi.
+ */
+const SeatSearchInput = memo(function SeatSearchInput({value, onChange}: {value: string; onChange: (query: string) => void}) {
+  return (
+    <input
+      id="search"
+      name="seatSearch"
+      data-od-id="seat-search"
+      placeholder="Tìm mã ghế…"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      autoComplete="off"
+    />
+  );
+});
 
 export function MapToolbar({
   zones,
@@ -179,15 +197,7 @@ export function MapToolbar({
           <path d="m15 15 5 5" strokeLinecap="round" />
         </svg>
         <span className="sr-only">Tìm mã ghế, ví dụ A-D03 hoặc VVIP-A-01</span>
-        <input
-          id="search"
-          name="seatSearch"
-          data-od-id="seat-search"
-          placeholder="Tìm mã ghế…"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          autoComplete="off"
-        />
+        <SeatSearchInput value={searchQuery} onChange={onSearchChange} />
       </label>
 
       {/* 3. Zoom Controls */}

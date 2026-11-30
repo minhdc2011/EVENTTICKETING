@@ -63,3 +63,15 @@ test('trang sự kiện có ô sắp xếp; migration ẩn Hanou', async () => {
   assert.match(sql, /"Slug" = 'hanou'/);
   assert.match(sql, /'DA_AN'/);
 });
+
+test('vòng 2: ô tìm ghế memo hóa, sidebar Studio 320px ở cả hai nơi khai báo, modal sửa sự kiện có name', async () => {
+  const bar = await doc('src/components/event-template/MapToolbar.tsx');
+  assert.match(bar, /const SeatSearchInput = memo\(/);
+  assert.match(bar, /<SeatSearchInput value=\{searchQuery\} onChange=\{onSearchChange\} \/>/);
+  const css = await doc('src/index.css');
+  assert.match(css, /\.organizer-layout \{\s*display: grid;\s*grid-template-columns: 320px 1fr;/);
+  const wiz = await doc('src/components/organizer-ui/OrganizerEventWizard.tsx');
+  const tags = [...wiz.matchAll(/<(input|select|textarea)\b([\s\S]*?)(?<![=])>/g)].map((m) => m[2]);
+  const thieu = tags.filter((t) => !/\b(id|name)=/.test(t));
+  assert.equal(thieu.length, 0, `còn ${thieu.length} ô thiếu id/name trong modal sửa sự kiện`);
+});
