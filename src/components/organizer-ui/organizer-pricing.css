@@ -165,6 +165,9 @@
 
 .org-pricing-panel .org-input,
 .org-pricing-panel .org-select {
+  /* Ô nhập mặc định là content-box: width 100% cộng đệm và viền tràn ra ngoài cột 30px, chồng lên ô bên cạnh. */
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: 44px;
   background-color: var(--org-surface, #ffffff);
   color: var(--org-text-primary, #1f262d);
