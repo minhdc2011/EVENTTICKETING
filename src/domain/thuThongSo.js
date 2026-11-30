@@ -122,39 +122,3 @@ export function chiSoOnDinh(kq, quyTac) {
     buocLonNhatPhanTram: Math.max(0, ...kq.ngay.filter((d) => d.deXuat && d.deXuat.apDung).map((d) => Math.abs(d.deXuat.phanTram))),
   };
 }
-
-/**
- * Điền thông số thử vào giá trị biểu mẫu Cấu hình của một khu (chuỗi, như buildFormValues). Mẫu đặt lại sàn, trần,
- * bước giá và tốc độ theo giá gốc đang nhập; các trường đã sửa ghi đè. Không lưu; BTC vẫn phải bấm Lưu cấu hình.
- */
-export function dienThongSoThuVaoForm(values, thu) {
-  const v = {...values};
-  if (thu?.mau) {
-    const mau = tinhMauThietLap(thu.mau, so(v.giaGoc));
-    if (mau) {
-      v.giaSan = mau.giaSan;
-      v.giaTran = mau.giaTran;
-      v.buocNhayGia = mau.buocNhayGia;
-      v.bienDoToiDa = mau.bienDoToiDa;
-    }
-  }
-  const t = thu?.truong ?? {};
-  if ('bienDoPhanTram' in t) {
-    const dec = phanTramSangBienDo(t.bienDoPhanTram);
-    if (dec !== null) v.bienDoToiDa = dec;
-  }
-  const anh = {
-    nguongThap: 'nguongLapDayThap',
-    nguongCao: 'nguongLapDayCao',
-    trongSoLapDay: 'trongSoLapDay',
-    trongSoTocDo: 'trongSoTocDoBan',
-    trongSoThoiGian: 'trongSoThoiGian',
-  };
-  for (const [k, dich] of Object.entries(anh)) {
-    if (k in t) {
-      const n = soTuChuoi(t[k]);
-      if (n !== null) v[dich] = String(n);
-    }
-  }
-  return v;
-}

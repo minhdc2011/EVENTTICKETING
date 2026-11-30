@@ -10,7 +10,6 @@ import {OrganizerPriceProposals} from './OrganizerPriceProposals';
 import {OrganizerPriceOverview} from './OrganizerPriceOverview';
 import {OrganizerActivityLog} from './OrganizerActivityLog';
 import {OrganizerTimeLapse} from './OrganizerTimeLapse';
-import type {ThuThongSo} from '../../domain/thuThongSo';
 import {OrganizerPriceHistory} from './OrganizerPriceHistory';
 import {
   NHAN_MO_PHONG_UI,
@@ -108,8 +107,6 @@ export function OrganizerPricingPanel({
   const [configBusy, setConfigBusy] = useState(false);
 
   const [view, setView] = useState<PanelView | 'tat-ca'>(initialView);
-  // Thông số BTC vừa thử ở mục Chạy nhanh thời gian, chờ điền vào biểu mẫu Cấu hình (chưa lưu).
-  const [banNhap, setBanNhap] = useState<{id: number; thu: ThuThongSo} | null>(null);
 
   const [thuNghiemBusy, setThuNghiemBusy] = useState(false);
   const [thuNghiemNote, setThuNghiemNote] = useState<{loai: 'ok' | 'loi'; text: string} | null>(null);
@@ -392,7 +389,6 @@ export function OrganizerPricingPanel({
                   services={services}
                   onSaved={() => void refreshMetrics()}
                   onBusyChange={setConfigBusy}
-                  banNhap={banNhap}
                 />
               </section>
               <section className="org-pricing-section" aria-labelledby="pricing-thunghiem-title">
@@ -428,13 +424,7 @@ export function OrganizerPricingPanel({
               </div>
 
               <div hidden={view !== 'gia-lap' && view !== 'tat-ca'}>
-              <OrganizerTimeLapse
-                rows={rows}
-                onDungThongSo={(thu) => {
-                  setBanNhap({id: Date.now(), thu});
-                  setView('cau-hinh');
-                }}
-              />
+              <OrganizerTimeLapse rows={rows} />
               {simulationEnabled && (
                 <section className="org-pricing-section" aria-labelledby="pricing-datlai-title">
                   <h3 id="pricing-datlai-title" className="org-pricing-section-title">

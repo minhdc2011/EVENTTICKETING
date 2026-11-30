@@ -6,7 +6,6 @@ import {
   chiSoOnDinh,
   chonMauThu,
   dangThu,
-  dienThongSoThuVaoForm,
   kiemTraTruongThu,
   taoQuyTacThu,
 } from '../src/domain/thuThongSo.js';
@@ -104,24 +103,4 @@ test('chỉ số ổn định đếm đúng ngày chạm sàn khi bán chậm', 
   const s = chiSoOnDinh(kq, q);
   assert.ok(s.ngayChamSan > 0, 'bán chậm với tốc độ 100% phải chạm sàn');
   assert.equal(s.ngayChamTran, 0);
-});
-
-test('điền thông số thử vào biểu mẫu Cấu hình: chuỗi, không đụng trường chưa sửa, không sửa đối tượng gốc', () => {
-  const form = {
-    giaGoc: '1000000', giaSan: '700000', giaTran: '1500000', buocNhayGia: '10000', bienDoToiDa: '0.2',
-    nguongLapDayThap: '0.3', nguongLapDayCao: '0.6', trongSoLapDay: '1', trongSoTocDoBan: '1', trongSoThoiGian: '1',
-    trangThaiKichHoat: true,
-  };
-  const snap = JSON.stringify(form);
-  const a = dienThongSoThuVaoForm(form, {mau: null, truong: {bienDoPhanTram: '7,5', nguongCao: '0,8', trongSoTocDo: '2'}});
-  assert.equal(a.bienDoToiDa, '0.075');
-  assert.equal(a.nguongLapDayCao, '0.8');
-  assert.equal(a.trongSoTocDoBan, '2');
-  assert.equal(a.giaSan, '700000');
-  assert.equal(JSON.stringify(form), snap);
-  const b = dienThongSoThuVaoForm(form, chonMauThu('than_trong'));
-  assert.equal(b.bienDoToiDa, '0.05');
-  assert.equal(b.giaSan, '850000'); // −15%
-  assert.equal(b.giaTran, '1150000'); // +15%
-  assert.equal(b.trangThaiKichHoat, true);
 });

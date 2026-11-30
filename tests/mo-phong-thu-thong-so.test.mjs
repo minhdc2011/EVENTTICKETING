@@ -50,14 +50,14 @@ test('Chạy nhanh thời gian: không còn ô chọn số ngày, luôn chạy h
 
 test('Thử thông số: có ba mẫu, sáu ô nhập có nhãn, nút về cấu hình đang lưu; chưa thử thì chưa có đường thử', async () => {
   const TL = await loadComponent('src/components/organizer-ui/OrganizerTimeLapse.tsx', 'OrganizerTimeLapse');
-  const html = renderToStaticMarkup(React.createElement(TL, {rows: [HANG(1, 'Demo VIP')], onDungThongSo: () => {}}));
+  const html = renderToStaticMarkup(React.createElement(TL, {rows: [HANG(1, 'Demo VIP')]}));
   assert.match(html, /Thử thông số khác \(không lưu\)/);
   for (const mau of ['Thận trọng', 'Cân bằng', 'Tích cực']) assert.match(html, new RegExp(`<strong>${mau}</strong>`));
   for (const nhan of ['Tốc độ đổi giá tối đa mỗi lần \\(%\\)', 'Ngưỡng lấp đầy thấp', 'Ngưỡng lấp đầy cao', 'Trọng số lấp đầy', 'Trọng số tốc độ bán', 'Trọng số thời gian']) {
     assert.match(html, new RegExp(`<label[^>]*>${nhan}`));
   }
   assert.match(html, /Về cấu hình đang lưu/);
-  assert.match(html, /Dùng thông số này ở Cấu hình/);
+  assert.doesNotMatch(html, /Dùng thông số này/, 'đã bỏ nút điền thông số sang Cấu hình');
   assert.doesNotMatch(html, /org-tl-line-thu/, 'chưa thử thì không vẽ đường thử');
   assert.doesNotMatch(html, /Đang thử/);
   // Ô không sửa hiển thị đúng giá trị đang lưu của khu đầu tiên (20% và các ngưỡng, trọng số).
@@ -65,10 +65,9 @@ test('Thử thông số: có ba mẫu, sáu ô nhập có nhãn, nút về cấu
   assert.match(html, /name="thu-nguongCao"[^>]*value="0.6"/);
 });
 
-test('không có onDungThongSo thì ẩn nút áp dụng; lời nhắc không so doanh thu giữa hai bộ thông số', async () => {
+test('lời nhắc không so doanh thu giữa hai bộ thông số', async () => {
   const TL = await loadComponent('src/components/organizer-ui/OrganizerTimeLapse.tsx', 'OrganizerTimeLapse');
   const html = renderToStaticMarkup(React.createElement(TL, {rows: [HANG(1, 'Demo VIP')]}));
-  assert.doesNotMatch(html, /Dùng thông số này ở Cấu hình/);
   assert.match(html, /không so\s+doanh thu/);
 });
 
@@ -79,16 +78,12 @@ test('lỗi bố cục ô nhập: border-box để không tràn cột và chồn
   assert.match(rule, /max-width:\s*100%/);
 });
 
-test('nối mô phỏng với form Cấu hình: nút điền bản nháp, mỗi lần bấm điền đúng một lần, không tự lưu', async () => {
+test('mô phỏng thử thông số độc lập với form Cấu hình: không nối sang Cấu hình, không gọi dịch vụ lưu', async () => {
   const panel = await doc('src/components/organizer-ui/OrganizerPricingPanel.tsx');
-  assert.match(panel, /onDungThongSo=\{\(thu\) => \{\s*setBanNhap\(\{id: Date\.now\(\), thu\}\);\s*setView\('cau-hinh'\);/);
-  assert.match(panel, /banNhap=\{banNhap\}/);
+  assert.doesNotMatch(panel, /banNhap|onDungThongSo/);
+  assert.match(panel, /<OrganizerTimeLapse rows=\{rows\} \/>/);
   const cfg = await doc('src/components/organizer-ui/OrganizerPricingConfig.tsx');
-  assert.match(cfg, /banNhapDaDung\.current === banNhap\.id\) return;/);
-  assert.match(cfg, /dienThongSoThuVaoForm\(values, banNhap\.thu\)/);
-  assert.match(cfg, /setChuaLuu\(true\);\s*setMoNangCao\(true\);/);
-  assert.match(cfg, /data-od-id="pricing-ban-nhap"/);
-  // Trong effect điền bản nháp không được gọi dịch vụ lưu.
-  const effect = cfg.match(/const banNhapDaDung[\s\S]*?\}, \[banNhap\]\);/)[0];
-  assert.doesNotMatch(effect, /luuCauHinhGia|saveConfig|datCheDoDuyet/);
+  assert.doesNotMatch(cfg, /banNhap|dienThongSoThuVaoForm|pricing-ban-nhap/);
+  const tl = await doc('src/components/organizer-ui/OrganizerTimeLapse.tsx');
+  assert.doesNotMatch(tl, /onDungThongSo|luuCauHinhGia|saveConfig|datCheDoDuyet/);
 });

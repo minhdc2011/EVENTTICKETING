@@ -138,8 +138,6 @@ function BangChiSo({luu, thu}: {luu: ChiSoOnDinh | null; thu: ChiSoOnDinh | null
 
 export type OrganizerTimeLapseProps = {
   rows: SoLieuDinhGiaRow[];
-  /** Điền thông số đang thử vào form Cấu hình (chưa lưu). Không có thì ẩn nút. */
-  onDungThongSo?: (thu: ThuThongSo) => void;
 };
 
 /**
@@ -147,7 +145,7 @@ export type OrganizerTimeLapseProps = {
  * số vé bán là kịch bản (không phụ thuộc giá). Có thể thử thông số khác (mẫu hoặc tự sửa) và so với cấu hình đang lưu.
  * Không ghi dữ liệu.
  */
-export function OrganizerTimeLapse({rows, onDungThongSo}: OrganizerTimeLapseProps) {
+export function OrganizerTimeLapse({rows}: OrganizerTimeLapseProps) {
   const khuCoQuyTac = useMemo(() => rows.filter((r) => r.co_quy_tac), [rows]);
   const [kichBan, setKichBan] = useState('cham');
   const [tuDuyet, setTuDuyet] = useState(false);
@@ -319,7 +317,7 @@ export function OrganizerTimeLapse({rows, onDungThongSo}: OrganizerTimeLapseProp
         <summary>Thử thông số khác (không lưu){thuBat ? ' · đang thử' : ''}</summary>
         <p className="org-tl-hint">
           Chọn một mẫu hoặc sửa số để xem giá thay đổi ra sao so với cấu hình đang lưu. Ô bạn không sửa giữ theo cấu hình của
-          từng khu. Không có gì được lưu vào quy tắc thật.
+          từng khu. Không có gì được lưu vào quy tắc thật; muốn dùng thông số nào thì nhập ở mục Cấu hình.
         </p>
         <div className="org-tl-presets" role="group" aria-label="Mẫu để thử">
           {MAU_THIET_LAP.map((m) => (
@@ -366,13 +364,7 @@ export function OrganizerTimeLapse({rows, onDungThongSo}: OrganizerTimeLapseProp
           <button type="button" className="org-btn org-btn-secondary" onClick={() => setThu(THU_RONG as ThuThongSo)} disabled={!dangThu(thu)}>
             Về cấu hình đang lưu
           </button>
-          {onDungThongSo && (
-            <button type="button" className="org-btn org-btn-primary" onClick={() => onDungThongSo(thu)} disabled={!thuBat}>
-              Dùng thông số này ở Cấu hình
-            </button>
-          )}
         </div>
-        {onDungThongSo && <span className="org-tl-hint">Nút trên chỉ điền vào biểu mẫu Cấu hình của khu đang chọn; bạn vẫn phải bấm Lưu cấu hình.</span>}
       </details>
 
       <p className="org-tl-note">

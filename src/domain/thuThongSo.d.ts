@@ -30,4 +30,3 @@ export interface ChiSoOnDinh {
   buocLonNhatPhanTram: number;
 }
 export function chiSoOnDinh(kq: unknown, quyTac: QuyTacThu): ChiSoOnDinh | null;
-export function dienThongSoThuVaoForm<T extends Record<string, unknown>>(values: T, thu: ThuThongSo | null | undefined): T;
