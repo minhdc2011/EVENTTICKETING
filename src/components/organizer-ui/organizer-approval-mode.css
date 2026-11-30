@@ -431,3 +431,31 @@
   font-variant-numeric: tabular-nums;
   color: var(--org-text-muted);
 }
+
+/* Tóm tắt khung giá và tốc độ đổi giá dưới ô sàn / trần */
+.org-pricing-summary {
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--org-border-subtle);
+  border-radius: var(--org-radius-md);
+  background: var(--org-surface);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--org-text-secondary);
+}
+
+.org-pricing-summary p {
+  margin: 0;
+}
+
+.org-pricing-summary p + p {
+  margin-top: 6px;
+}
+
+.org-pricing-summary.is-narrow {
+  border-color: var(--org-warning, #b45309);
+}
+
+.org-preset-details {
+  margin: 8px 0 14px;
+}
