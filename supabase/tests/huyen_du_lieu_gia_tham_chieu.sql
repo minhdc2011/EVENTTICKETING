@@ -1,4 +1,4 @@
--- Huyen / Module A: du lieu gia tham chieu dung chung (migration 20261203110000).
+-- Huyen / Module A: du lieu gia tham chieu dung chung (migration 20261204100000).
 BEGIN;
 SELECT plan(6);
 

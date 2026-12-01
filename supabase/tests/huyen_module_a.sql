@@ -2,7 +2,7 @@
 -- Migration duoc kiem: 20261202092000_huyen_module_a_ke_hoach_doanh_thu.sql
 BEGIN;
 SELECT plan(14);
--- Bo du lieu tham chieu dung chung (migration 20261203110000) trong giao dich nay: test tu tao du lieu rieng.
+-- Bo du lieu tham chieu dung chung (migration 20261204100000) trong giao dich nay: test tu tao du lieu rieng.
 DELETE FROM public."GIA_THAM_CHIEU" WHERE "ToChucID" IS NULL;
 
 CREATE FUNCTION pg_temp.la(p UUID) RETURNS VOID LANGUAGE plpgsql AS $$

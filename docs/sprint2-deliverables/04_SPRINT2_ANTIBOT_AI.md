@@ -211,7 +211,7 @@ Sau đó BTC bật cho từng sự kiện: `select luu_cau_hinh_chong_bot(<SuKie
 
 ### Dữ liệu giá tham chiếu dùng chung
 
-Migration `20261203110000_huyen_du_lieu_gia_tham_chieu.sql` nạp 55 hạng vé (giá gốc, không phải giá phe vé) của 7 concert tại Hà Nội và TP.HCM, mỗi dòng có link nguồn: BLACKPINK Born Pink (2023), G-DRAGON Übermensch (2025), BIGBANG XX:COSMOS, Tinh Hà "Say Hi" Đêm 3, Mỹ Tâm See The Light Day 2, Hà Anh Tuấn Circus of Friends, Tùng Dương Bay Về Phía Mặt Trời (2026). `ToChucID = NULL` nên mọi BTC đều dùng được; BTC vẫn thêm tham chiếu riêng ở tab Doanh thu. Test: `supabase/tests/huyen_du_lieu_gia_tham_chieu.sql`.
+Migration `20261204100000_huyen_du_lieu_gia_tham_chieu.sql` nạp 55 hạng vé (giá gốc, không phải giá phe vé) của 7 concert tại Hà Nội và TP.HCM, mỗi dòng có link nguồn: BLACKPINK Born Pink (2023), G-DRAGON Übermensch (2025), BIGBANG XX:COSMOS, Tinh Hà "Say Hi" Đêm 3, Mỹ Tâm See The Light Day 2, Hà Anh Tuấn Circus of Friends, Tùng Dương Bay Về Phía Mặt Trời (2026). `ToChucID = NULL` nên mọi BTC đều dùng được; BTC vẫn thêm tham chiếu riêng ở tab Doanh thu. Test: `supabase/tests/huyen_du_lieu_gia_tham_chieu.sql`.
 
 Kết quả kNN với dữ liệu này (CSDL local): khu VVIP 4,5 triệu của SUPER CONCERT 2026 (Mỹ Đình, 40.000 chỗ) → P25/P50/P75 = 5 / 10 / 10,5 triệu, tin cậy **Cao**; khu khán đài 800.000 đ → 1 / 1,3 / 1,5 triệu, tin cậy Cao. Sự kiện DEMO 70 chỗ chỉ đạt tin cậy Trung bình vì không có sự kiện tương tự quy mô nhỏ.
 
