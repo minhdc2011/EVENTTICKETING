@@ -171,3 +171,8 @@ test('static check: portal and navigation files enforce role boundaries and safe
   assert.ok(!authViewSrc.includes(forbiddenBuyerPhrase), `OrganizerAuthView must not contain "${forbiddenBuyerPhrase}"`);
   assert.ok(!portalSrc.includes(forbiddenBuyerPhrase), `OrganizerPortal must not contain "${forbiddenBuyerPhrase}"`);
 });
+
+test('nút "Dành cho BTC" ở header chỉ hiện khi chưa đăng nhập', async () => {
+  const src = await readFile(new URL('../src/components/site/GlobalHeader.tsx', import.meta.url), 'utf8');
+  assert.match(src, /\{!isBuyer && !btcAccount && \(\s*<RouteLink target="organizer" className="et-header__link">\s*Dành cho BTC/);
+});

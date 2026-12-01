@@ -116,9 +116,12 @@ export function GlobalHeader({
         </nav>
 
         <div className="et-header__actions">
-          <RouteLink target="organizer" className="et-header__link">
-            Dành cho BTC
-          </RouteLink>
+          {/* Chỉ hiện khi chưa đăng nhập; đã đăng nhập (khán giả hay BTC) thì ẩn. */}
+          {!isBuyer && !btcAccount && (
+            <RouteLink target="organizer" className="et-header__link">
+              Dành cho BTC
+            </RouteLink>
+          )}
           {isBuyer ? (
             <>
               <RouteLink target="account" className="et-header__link et-header__badge" title={session.email}>
