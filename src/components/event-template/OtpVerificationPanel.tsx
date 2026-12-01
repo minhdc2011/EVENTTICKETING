@@ -267,6 +267,9 @@ export function OtpVerificationPanel({
 
   const khongGuiDuoc = busy !== null || (daGui && !thoiGian.coTheGuiLai);
   const dangNhapMaDemo = choPhepMaDemo && /\D/.test(code);
+  // Ô số hiện từng chữ số chỉ sau khi bấm Gửi mã. Chưa gửi, hoặc đang gõ mã demo (có chữ): giữ ô ẩn như cũ.
+  const hienOSo = daGui && !dangNhapMaDemo;
+  const soO = Math.min(MA_TOI_DA, Math.max(MA_TOI_THIEU, code.length));
   const khongXacMinhDuoc = dangNhapMaDemo
     ? busy !== null || code.length < 4
     : busy !== null || !daGui || thoiGian.biTamKhoaNhap || code.length < MA_TOI_THIEU || !thoiGian.conHieuLuc;
@@ -294,11 +297,24 @@ export function OtpVerificationPanel({
           <label className="et-otp-label" htmlFor={inputId}>
             Mã OTP
           </label>
+          <div className={`et-otp-entry${hienOSo ? ' is-boxes' : ''}`}>
+          {hienOSo ? (
+            <div className="et-otp-boxes" aria-hidden="true">
+              {Array.from({length: soO}, (_, i) => (
+                <span
+                  key={i}
+                  className={`et-otp-box${i === code.length ? ' is-active' : ''}${code[i] ? ' is-filled' : ''}`}
+                >
+                  {code[i] ?? ''}
+                </span>
+              ))}
+            </div>
+          ) : null}
           <input
             ref={inputRef}
             id={inputId}
             className="et-otp-input"
-            type="password"
+            type={hienOSo ? 'text' : 'password'}
             inputMode={choPhepMaDemo ? 'text' : 'numeric'}
             autoComplete="one-time-code"
             maxLength={choPhepMaDemo ? 32 : MA_TOI_DA}
@@ -314,10 +330,13 @@ export function OtpVerificationPanel({
             aria-describedby={error ? `${hintId} ${errorId}` : hintId}
             disabled={busy === 'verify'}
           />
+          </div>
           <p id={hintId} className="et-otp-note">
-            {choPhepMaDemo
-              ? 'Nhập mã OTP (chữ hoặc số). Mã được che khi nhập.'
-              : `Chỉ nhập chữ số (${MA_TOI_THIEU}–${MA_TOI_DA} số). Mã được che khi nhập.`}
+            {hienOSo
+              ? `Chỉ nhập chữ số (${MA_TOI_THIEU}–${MA_TOI_DA} số).`
+              : choPhepMaDemo
+                ? 'Nhập mã OTP (chữ hoặc số). Mã được che khi nhập.'
+                : `Chỉ nhập chữ số (${MA_TOI_THIEU}–${MA_TOI_DA} số). Mã được che khi nhập.`}
           </p>
         </div>
 
