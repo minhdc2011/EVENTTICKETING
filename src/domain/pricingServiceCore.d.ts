@@ -80,7 +80,20 @@ export interface ChayDinhGiaIo<R extends DongSoLieuCore, E extends EngineCore, L
   luuDeXuat(row: R, engine: E, ngayCapNhat: string): Promise<L>;
   /** Module B (Huyền), tùy chọn: ngữ cảnh chi_so_doanh_thu theo khu_vuc_id. Không có → hành vi Sprint 2. */
   nguCanhDoanhThu?(rows: R[]): Promise<Map<number, NguCanhDoanhThu>>;
+  /** Ghi nhật ký khi Anti-Bot / RevenueGuard tự giữ giá (best-effort). */
+  ghiTuGiuGia?(
+    row: R,
+    engine: E & {doanhThu?: {truoc: number; sau: number} | null},
+    maChan: 'TAM_GIU_GIA_CAU_BAT_THUONG' | 'GIAM_GIA_KHONG_BU_DOANH_THU',
+    ctx: NguCanhDoanhThu,
+  ): PromiseLike<unknown>;
 }
+
+export function formatLyDoDeXuat(engine: {
+  intermediate?: {fillRate?: number | null};
+  doanhThu?: {truoc: number; sau: number} | null;
+  warnings?: readonly string[];
+}): string;
 
 export function chayDinhGiaNgayLogic<R extends DongSoLieuCore, E extends EngineCore, L extends LuuDeXuatCore>(
   io: ChayDinhGiaIo<R, E, L>,

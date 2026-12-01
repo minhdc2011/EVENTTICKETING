@@ -392,6 +392,18 @@ export async function chayDinhGiaNgayLogic(io, suKienId) {
       const ctx = nguCanh.get(row.khu_vuc_id) ?? null;
       const engine = ctx ? ketHopRevenueGuard(io.tinh(apDungCauSach(row, ctx)), ctx) : io.tinh(row);
       if (!engine.shouldPropose) {
+        if (ctx && typeof io.ghiTuGiuGia === 'function') {
+          const maChan = engine.skipReasons.find(
+            (r) => r === 'TAM_GIU_GIA_CAU_BAT_THUONG' || r === 'GIAM_GIA_KHONG_BU_DOANH_THU',
+          );
+          if (maChan) {
+            try {
+              await io.ghiTuGiuGia(row, engine, maChan, ctx);
+            } catch {
+              // Ghi nhat ky tu giu gia la best-effort, khong lam hong chu ky dinh gia.
+            }
+          }
+        }
         theoKhu.push({...base, ketQua: 'BO_QUA', lyDoBoQua: engine.skipReasons});
         continue;
       }
@@ -511,7 +523,42 @@ export function chuanHoaLoiRpc(error) {
     const chiTiet = ma === 'NGOAI_KHUNG_GIA' ? parseKhungGiaChiTiet(details) : null;
     return new PricingServiceError(message, code, {status: 422, ma, chiTiet});
   }
+  if (code === 'P0001' && rawMsg.includes('TAM_DUNG_TU_DUYET_CAU_BAT_THUONG')) {
+    return new PricingServiceError(
+      'Khu vực đang có dấu hiệu cầu bất thường (AI Anti-Bot) nên hệ thống tạm giữ giá, không tự duyệt tăng giá.',
+      code,
+      {status: 409, ma: 'TAM_DUNG_TU_DUYET_CAU_BAT_THUONG', chiTiet: null},
+    );
+  }
   return new PricingServiceError(message, code, {status: null, ma: null, chiTiet: null});
+}
+
+const vndLyDo = new Intl.NumberFormat('vi-VN');
+const NHAN_CANH_BAO_MODULE_B = {
+  DUOI_MUC_HOA_VON: 'Dưới mức hòa vốn',
+  CAO_HON_THI_TRUONG: 'Cao hơn thị trường (P75)',
+  TIN_HIEU_CAU_BAT_THUONG: 'Cầu bất thường',
+  GIAM_GIA_KHONG_BU_DOANH_THU: 'Giảm giá không bù doanh thu',
+};
+
+/**
+ * Tạo chuỗi LyDoDeXuat chuẩn lưu vào DE_XUAT_GIA:
+ * giữ nguyên tiền tố Sprint 2 ("Đề xuất tự động (r=...%)") và nối thêm doanh thu dự kiến + cảnh báo Module B nếu có.
+ */
+export function formatLyDoDeXuat(engine) {
+  const rPct = ((engine?.intermediate?.fillRate ?? 0) * 100).toFixed(1);
+  const parts = [`Đề xuất tự động (r=${rPct}%)`];
+  const dt = engine?.doanhThu;
+  if (dt && Number.isFinite(dt.truoc) && Number.isFinite(dt.sau)) {
+    parts.push(`Doanh thu dự kiến: ${vndLyDo.format(Math.round(dt.truoc))} → ${vndLyDo.format(Math.round(dt.sau))} đ`);
+  }
+  const tags = (Array.isArray(engine?.warnings) ? engine.warnings : [])
+    .map((w) => NHAN_CANH_BAO_MODULE_B[w])
+    .filter(Boolean);
+  if (tags.length > 0) {
+    parts.push(`Cảnh báo: ${tags.join(', ')}`);
+  }
+  return parts.join(' | ');
 }
 
 function docKetQuaHetHan(v) {

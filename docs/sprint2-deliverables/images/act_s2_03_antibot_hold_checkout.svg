@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="1020" viewBox="0 0 1540 1020" font-family="Arial, Liberation Sans, sans-serif">
+<defs>
+  <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#334155"/>
+  </marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#D97706"/>
+  </marker>
+  <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#0F766E"/>
+  </marker>
+  <marker id="arr-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+  </marker>
+  <marker id="arr-open-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round"/>
+  </marker>
+  <marker id="arr-open-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linecap="round"/>
+  </marker>
+  <filter id="sh" x="-4%" y="-4%" width="108%" height="112%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.12"/>
+  </filter>
+</defs>
+<rect x="0" y="0" width="1540" height="1020" fill="#F8FAFC"/>
+<rect x="0" y="0" width="1540" height="82" fill="#2A3342"/>
+<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">ACTIVITY DIAGRAM 03 (ACT-S2-03) — ANTI-BOT AI: CHẤM ĐIỂM GIỮ CHỖ, ÉP OTP &amp; BẢO VỆ DOANH THU</text>
+<text x="34" y="60" font-size="12.5" fill="#94A3B8">Luồng PR #130–#137 + 20261204: Rate Limit -&gt; AI Risk Score -&gt; Ép OTP theo rủi ro -&gt; Tạm dừng tự duyệt &amp; RevenueGuard HOLD</text>
+<text x="1361.0" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
+<rect x="1377.0" y="20" width="129.0" height="24" rx="12" fill="#F59E0B"/>
+<text x="1441.5" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Activity S2-03</text>
+<rect x="30" y="102" width="430" height="888" rx="8" fill="#FDF2F8" stroke="#CBD5E1" stroke-width="1.4"/>
+<rect x="30" y="102" width="430" height="34" rx="8" fill="#EC1C69"/>
+<text x="245.0" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">SWIMLANE 1: KHÁN GIẢ & FRONTEND</text>
+<rect x="460" y="102" width="540" height="888" rx="8" fill="#FDF4FF" stroke="#CBD5E1" stroke-width="1.4"/>
+<rect x="460" y="102" width="540" height="34" rx="8" fill="#86198F"/>
+<text x="730.0" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">SWIMLANE 2: ANTI-BOT TRIGGER & AI SCORING (PG)</text>
+<rect x="1000" y="102" width="510" height="888" rx="8" fill="#F0FDFA" stroke="#CBD5E1" stroke-width="1.4"/>
+<rect x="1000" y="102" width="510" height="34" rx="8" fill="#0F766E"/>
+<text x="1255.0" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">SWIMLANE 3: PRICING ENGINE & REVENUE GUARD</text>
+<circle cx="245" cy="164" r="11" fill="#1E293B"/>
+<rect x="65" y="196" width="360" height="56" rx="10" fill="#FFFFFF" stroke="#EC1C69" stroke-width="1.8" filter="url(#sh)"/>
+<text x="245.0" y="220.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">1. Chọn 1–20 ghế/đơn &amp; Gửi giữ chỗ</text>
+<text x="245.0" y="236.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Gọi tao_giu_cho_theo_suat()</text>
+<rect x="500" y="196" width="460" height="62" rx="10" fill="#FFFFFF" stroke="#86198F" stroke-width="1.8" filter="url(#sh)"/>
+<text x="730.0" y="215.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">2. trg_chong_bot_toc_do_giu_cho</text>
+<text x="730.0" y="231.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Kiểm tra số đơn/phút theo CAU_HINH_CHONG_BOT</text>
+<text x="730.0" y="247.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Vượt ngưỡng -&gt; RAISE 42501 (GIU_CHO_QUA_NHANH)</text>
+<polygon points="730,276 860,312 730,348 600,312" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
+<text x="730" y="309" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">Vượt tốc độ</text>
+<text x="730" y="323" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">giữ chỗ?</text>
+<rect x="65" y="290" width="360" height="52" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8" filter="url(#sh)"/>
+<text x="245.0" y="312.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991B1B">Hiển thị HoldRateLimitError</text>
+<text x="245.0" y="328.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#991B1B">Chặn tạo đơn giữ chỗ</text>
+<rect x="500" y="384" width="460" height="64" rx="10" fill="#FFFFFF" stroke="#86198F" stroke-width="1.8" filter="url(#sh)"/>
+<text x="730.0" y="404.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">3. Tạo GIU_CHO + trg_chong_bot_cham_diem</text>
+<text x="730.0" y="420.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">AI Logistic Scoring (MO_HINH_AI)</text>
+<text x="730.0" y="436.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Lưu DIEM_RUI_RO_GIU_CHO (DiemRuiRo, CoDauHieuBot)</text>
+<polygon points="730,458 875,496 730,534 585,496" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
+<text x="730" y="493" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">DiemRuiRo &gt;=</text>
+<text x="730" y="507" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">NguongOTP?</text>
+<rect x="65" y="474" width="360" height="60" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
+<text x="245.0" y="492.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400E">4. Thanh toán: CheckoutOtpDialog</text>
+<text x="245.0" y="508.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#92400E">Ép OTP tươi hoặc app.demo_otp_verified (@demo.vn)</text>
+<text x="245.0" y="524.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#92400E">Dù BTC tắt OTP chung vẫn phải xác minh</text>
+<rect x="500" y="576" width="460" height="54" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" filter="url(#sh)"/>
+<text x="730.0" y="599.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">5. trg_chong_bot_otp_theo_rui_ro</text>
+<text x="730.0" y="615.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#065F46">Xác thực OTP tươi / Demo -&gt; CONVERTED</text>
+<rect x="1035" y="384" width="440" height="64" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1255.0" y="404.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">6. Chu kỳ định giá (tinh-gia)</text>
+<text x="1255.0" y="420.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Gọi chi_so_doanh_thu(): tách cầu sạch &amp; bot</text>
+<text x="1255.0" y="436.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Chạy computePriceProposal() + RevenueGuard</text>
+<polygon points="1255,464 1405,502 1255,540 1105,502" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1255" y="499" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">Nghi Bot / Vượt</text>
+<text x="1255" y="513" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">biên doanh thu?</text>
+<rect x="1035" y="582" width="440" height="64" rx="10" fill="#FDF4FF" stroke="#A21CAF" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1255.0" y="602.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#701A75">7a. RevenueGuard HOLD &amp; Audit</text>
+<text x="1255.0" y="618.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#701A75">Không tăng giá theo cầu ảo</text>
+<text x="1255.0" y="634.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#701A75">ghi_nhat_ky_tu_giu_gia (TU_GIU_GIA_BOT_DOANH_THU)</text>
+<rect x="1035" y="692" width="440" height="64" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1255.0" y="712.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400E">7b. trg_chong_bot_tam_dung_tu_duyet</text>
+<text x="1255.0" y="728.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#92400E">Ép QUY_TAC_GIA.CheDoDuyet -&gt; THU_CONG</text>
+<text x="1255.0" y="744.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#92400E">Chờ BTC kiểm tra tại OrganizerAntiBot / Revenue</text>
+<rect x="500" y="796" width="460" height="58" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" filter="url(#sh)"/>
+<text x="730.0" y="821.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">8. Audit Log &amp; Studio BTC</text>
+<text x="730.0" y="837.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#065F46">OrganizerActivityLog (TU_GIU_GIA) + bao_cao_chong_bot()</text>
+<circle cx="730" cy="918" r="14" fill="none" stroke="#1E293B" stroke-width="2.4"/><circle cx="730" cy="918" r="8" fill="#1E293B"/>
+<polyline points="245,175 245,196" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="425,224 500,224" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="730,258 730,276" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="600,312 425,312" fill="none" stroke="#DC2626" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="730,348 730,384" fill="none" stroke="#86198F" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="730,448 730,458" fill="none" stroke="#86198F" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="585,496 425,496" fill="none" stroke="#D97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+<polyline points="245,534 245,603 500,603" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-teal)"/>
+<polyline points="730,534 730,576" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-teal)"/>
+<polyline points="960,416 1035,416" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+<polyline points="1255,448 1255,464" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+<polyline points="1255,540 1255,582" fill="none" stroke="#A21CAF" stroke-width="2" marker-end="url(#arr-dark)"/>
+<polyline points="1255,646 1255,692" fill="none" stroke="#D97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+<polyline points="1035,724 730,724 730,796" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-teal)"/>
+<polyline points="730,630 730,796" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-teal)"/>
+<polyline points="730,854 730,904" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+<text x="512" y="304" text-anchor="middle" font-size="10.8" font-weight="700" fill="#334155">Có (42501)</text>
+<text x="770" y="366" text-anchor="middle" font-size="10.8" font-weight="700" fill="#334155">Hợp lệ</text>
+<text x="505" y="488" text-anchor="middle" font-size="10.8" font-weight="700" fill="#334155">Có (Ép OTP)</text>
+<text x="778" y="558" text-anchor="middle" font-size="10.8" font-weight="700" fill="#334155">Thấp</text>
+<text x="1310" y="562" text-anchor="middle" font-size="10.8" font-weight="700" fill="#334155">Có</text>
+</svg>

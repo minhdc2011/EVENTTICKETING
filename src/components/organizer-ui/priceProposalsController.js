@@ -197,6 +197,23 @@ function khuLabel(khu) {
   return ten ?? ma ?? `Khu #${khu.khuVucId}`;
 }
 
+/** Tách thông tin Doanh thu dự kiến và Cảnh báo Module B từ dx.lyDo (nếu có). */
+export function parseRevenueGuardFromReason(lyDo) {
+  if (typeof lyDo !== 'string' || lyDo.trim() === '') return {doanhThuDuKien: null, canhBaoModuleB: []};
+  const dtMatch = lyDo.match(/Doanh thu dự kiến:\s*([^|]+?\s*→\s*[^|]+?\s*đ)/i);
+  const cbMatch = lyDo.match(/Cảnh báo:\s*([^|]+)/i);
+  const canhBaoModuleB = cbMatch
+    ? cbMatch[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  return {
+    doanhThuDuKien: dtMatch ? dtMatch[1].trim() : null,
+    canhBaoModuleB,
+  };
+}
+
 /** Chuẩn hóa một đề xuất (kèm thông tin khu) thành mục hiển thị. */
 export function normalizeProposal(khu, dx, now = Date.now()) {
   const giaHienTai = isFiniteNumber(dx.giaHienTai) ? dx.giaHienTai : null;
@@ -210,7 +227,11 @@ export function normalizeProposal(khu, dx, now = Date.now()) {
   const khung = buildKhung(khu);
   const giaDaThayDoi = giaHienHanh !== null && giaHienTai !== null && giaHienHanh !== giaHienTai;
   const daQuaHan = isProposalExpired(dx, now);
-  const canhBao = buildWarnings(dx);
+  const {doanhThuDuKien, canhBaoModuleB} = parseRevenueGuardFromReason(dx.lyDo);
+  const canhBao = [
+    ...buildWarnings(dx),
+    ...canhBaoModuleB.map((nhan, idx) => ({ma: `MODULE_B_${idx}`, nhan, muc: 'warn'})),
+  ];
 
   return {
     deXuatId: dx.deXuatId,
@@ -235,6 +256,7 @@ export function normalizeProposal(khu, dx, now = Date.now()) {
     conHieuLuc: dx.conHieuLuc === true,
     thoiGianDeXuat: dx.thoiGianDeXuat ?? null,
     lyDo: dx.lyDo ?? null,
+    doanhThuDuKien,
     loaiCanhBao: dx.loaiCanhBao ?? null,
     coCanhBaoVuotKhung: dx.coCanhBaoVuotKhung === true,
     canhBao,

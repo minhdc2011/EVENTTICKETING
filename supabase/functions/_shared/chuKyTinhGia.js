@@ -6,7 +6,7 @@
  * Module thuần: nhận `client` kiểu supabase-js (khóa service_role). Chạy được trong Deno (Edge Function) và Node (kiểm thử).
  */
 import {computePriceProposal, ruleFromQuyTacGia} from './pricingEngine.js';
-import {chayDinhGiaNgayLogic} from './pricingServiceCore.js';
+import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from './pricingServiceCore.js';
 import {layNguCanhDoanhThu} from './revenueGuard.js';
 
 const so = (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -54,7 +54,7 @@ export function dauVaoEngine(row) {
   };
 }
 
-export const lyDoMacDinh = (engine) => `Đề xuất tự động (r=${((engine.intermediate.fillRate ?? 0) * 100).toFixed(1)}%)`;
+export const lyDoMacDinh = (engine) => formatLyDoDeXuat(engine);
 
 const loiRpc = (what, error) => new Error(`${what}: ${error.code ?? ''} ${error.message}`);
 
@@ -187,6 +187,18 @@ export async function chayChoSuKien(client, suKienId, {bayGio = Date.now()} = {}
       tinh: (row) => apChuKy(computePriceProposal(dauVaoEngine(row)), row, moc, tham, bayGio),
       // Module B (Huyền): cầu đã lọc + RevenueGuard; lỗi/chưa có migration → như Sprint 2.
       nguCanhDoanhThu: (rows) => layNguCanhDoanhThu(client, rows),
+      ghiTuGiuGia: (row, engine, maChan, ctx) =>
+        client.rpc('ghi_nhat_ky_tu_giu_gia', {
+          p_khu_vuc_id: row.khu_vuc_id,
+          p_ma_chan: maChan,
+          p_gia_hien_hanh: row.gia_hien_hanh,
+          p_gia_thu: engine.proposedPrice ?? engine.intermediate.rawPrice ?? null,
+          p_tham_so: {
+            doanhThuTruoc: engine.doanhThu?.truoc ?? null,
+            doanhThuSau: engine.doanhThu?.sau ?? null,
+            coBatThuong: ctx?.co_bat_thuong === true,
+          },
+        }),
       luuDeXuat: async (row, engine, ngay) => {
         const {data, error} = await client.rpc('luu_de_xuat_gia', {
           p_khu_vuc_id: row.khu_vuc_id,

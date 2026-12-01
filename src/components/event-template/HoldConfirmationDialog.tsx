@@ -242,7 +242,7 @@ export function HoldConfirmationDialog({
         <p style={{margin: '12px 0 16px', fontSize: '12px', color: 'var(--seat-muted)', lineHeight: 1.5}}>
           {paid
             ? 'Thanh toán mô phỏng: hệ thống chưa kết nối cổng thanh toán nên chưa phát hành vé. Ghế của bạn đã được ghi nhận là đã bán.'
-            : 'Chỗ đang được giữ cho bạn. Bấm Xác nhận thanh toán để hoàn tất; sự kiện bật OTP sẽ gửi mã về email của tài khoản đang đăng nhập. Hết giờ mà chưa xác nhận thì chỗ được trả lại. Thanh toán là mô phỏng, chưa phát hành vé.'}
+            : 'Chỗ đang được giữ cho bạn. Bấm Xác nhận thanh toán để hoàn tất; nếu sự kiện bật OTP hoặc hệ thống yêu cầu xác minh, mã sẽ được gửi về email tài khoản đang đăng nhập. Hết giờ mà chưa xác nhận thì chỗ được trả lại. Thanh toán là mô phỏng, chưa phát hành vé.'}
         </p>
 
         {paid ? (
