@@ -301,6 +301,7 @@ test('chu kỳ: het_han → đọc quy tắc → số liệu → đọc quy tắ
     'rpc:lay_so_lieu_dinh_gia',
     'eq:KHU_VUC',
     'in:QUY_TAC_GIA',
+    'rpc:chi_so_doanh_thu', // Module B (RevenueGuard): đọc chỉ số cầu trước khi lưu
     'rpc:luu_de_xuat_gia',
   ]);
 
@@ -311,7 +312,7 @@ test('chu kỳ: het_han → đọc quy tắc → số liệu → đọc quy tắ
 
   const engine = computePriceProposal(dauVaoEngine(hang(1)));
   assert.equal(engine.proposedPrice, 120000);
-  const luu = client.calls[6].args;
+  const luu = client.calls[7].args;
   assert.equal(luu.p_khu_vuc_id, 1);
   assert.equal(luu.p_quy_tac_gia_id, 101);
   assert.equal(luu.p_quy_tac_ngay_cap_nhat, NGAY_QUY_TAC);
@@ -665,8 +666,8 @@ test('lịch: nhịp 5 phút, 11 nhịp đầu chỉ đọc số liệu, nhịp 
   assert.equal(tenRpc(client, 'het_han_de_xuat_gia').length, 2);
   assert.equal(kq.soChuKy, 2);
 
-  // Chu kỳ đầu: 6 lời gọi (không lưu đề xuất vì r = 0,5). Các nhịp 1..11 chỉ gọi lay_so_lieu_dinh_gia.
-  const sauChuKyDau = client.calls.slice(6);
+  // Chu kỳ đầu: 7 lời gọi (gồm chi_so_doanh_thu của Module B; không lưu đề xuất vì r = 0,5). Các nhịp 1..11 chỉ gọi lay_so_lieu_dinh_gia.
+  const sauChuKyDau = client.calls.slice(7);
   const truocChuKy2 = sauChuKyDau.findIndex((c) => c.k === 'rpc' && c.name === 'het_han_de_xuat_gia');
   assert.equal(truocChuKy2, 11);
   assert.ok(sauChuKyDau.slice(0, 11).every((c) => c.k === 'rpc' && c.name === 'lay_so_lieu_dinh_gia'));
