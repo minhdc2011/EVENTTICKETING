@@ -466,9 +466,10 @@ export async function reloadAfter(onReload, refreshMetrics) {
 }
 
 function formatApproved(result) {
-  const huong = result.giaMoi > result.giaCu ? 'tăng' : 'giảm';
+  const tang = result.giaMoi > result.giaCu;
+  const huong = tang ? 'tăng' : 'giảm';
   const tay = result.loaiBienDong === 'DIEU_CHINH_THU_CONG' ? ' (giá điều chỉnh)' : '';
-  return `Đã duyệt${tay}: giá ${huong} từ ${formatPriceVnd(result.giaCu)} lên ${formatPriceVnd(result.giaMoi)} (${formatSignedPercent(result.tyLeThayDoiPhanTram)}).`;
+  return `Đã duyệt${tay}: giá ${huong} từ ${formatPriceVnd(result.giaCu)} ${tang ? 'lên' : 'xuống'} ${formatPriceVnd(result.giaMoi)} (${formatSignedPercent(result.tyLeThayDoiPhanTram)}).`;
 }
 
 /**

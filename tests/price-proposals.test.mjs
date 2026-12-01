@@ -403,6 +403,7 @@ test('duyệt thành công trên mock: đổi giá, tải lại danh sách và s
   assert.equal(metrics, 1);
   assert.equal(out.reloaded, true);
   assert.match(out.message, /Đã duyệt/);
+  assert.match(out.message, out.result.giaMoi > out.result.giaCu ? /tăng từ .* lên / : /giảm từ .* xuống /);
   assert.equal(session.busy, false);
   // Sau khi duyệt, danh sách không còn PENDING
   const after = await loadPriceProposals(session, services, {activeOrg: ORG, event: EVENT, now: NOW});

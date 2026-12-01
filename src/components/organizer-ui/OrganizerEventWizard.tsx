@@ -13,6 +13,8 @@ import {
   type FullEventScheduleInput,
   type FullEventArtistInput,
   type PublishReadinessResult,
+  type SaveDraftResult,
+  type SavedEventIds,
 } from '../../services/organizerService';
 import {
   IconAlertTriangle,
@@ -63,6 +65,29 @@ function toTierCode(name: string): string {
   return slug ? slug.replace(/-/g, '_').toUpperCase().slice(0, 28) : '';
 }
 
+/**
+ * Gắn ID suất diễn/hạng vé máy chủ vừa tạo vào form (khớp theo slug suất và mã hạng vé).
+ * Thiếu bước này, lần lưu kế tiếp (vd. bấm Công bố ngay sau Lưu nháp) bị coi là tạo mới và vi phạm khóa trùng slug suất.
+ */
+export function gopIdSauKhiLuu(data: FullEventAggregateInput, ids?: SavedEventIds): FullEventAggregateInput {
+  if (!ids) return data;
+  return {
+    ...data,
+    shows: data.shows.map((show) => {
+      const saved = ids.shows.find((s) => s.slug === show.slug.trim().toLowerCase());
+      if (!saved) return show;
+      return {
+        ...show,
+        showId: show.showId ?? saved.showId,
+        ticketTiers: show.ticketTiers.map((tier) => {
+          const savedTier = saved.tiers.find((t) => t.code === String(tier.code ?? '').trim().toUpperCase());
+          return savedTier ? {...tier, tierId: tier.tierId ?? savedTier.tierId} : tier;
+        }),
+      };
+    }),
+  };
+}
+
 export {getDefaultDraftDates};
 
 export type OrganizerEventWizardProps = {
@@ -70,10 +95,10 @@ export type OrganizerEventWizardProps = {
   canEdit: boolean;
   onClose: () => void;
   onSaved: (
-    result: {eventId: number; slug: string; status: string; warning?: string},
+    result: SaveDraftResult,
     isPublished?: boolean,
   ) => Promise<void>;
-  saveDraftAction: (data: FullEventAggregateInput) => Promise<{eventId: number; slug: string; status: string; warning?: string}>;
+  saveDraftAction: (data: FullEventAggregateInput) => Promise<SaveDraftResult>;
   publishEventAction: (eventId: number) => Promise<void> | Promise<any>;
 };
 
@@ -400,11 +425,11 @@ export function OrganizerEventWizard({
     setFeedback(null);
     try {
       const result = await saveDraftAction(formData);
-      const nextData = {
+      const nextData = gopIdSauKhiLuu({
         ...formData,
         eventId: result.eventId,
         slug: result.slug,
-      };
+      }, result.ids);
       setFormData(nextData);
       setSavedSnapshot(JSON.stringify(nextData));
       setConfirmClose(false);

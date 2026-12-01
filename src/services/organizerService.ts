@@ -1,5 +1,6 @@
 import {runtimeConfig} from '../config/runtime';
 import {deduplicateSlug} from '../domain/publicRoute';
+import {toVietnamIso} from '../domain/localDateTime.js';
 import {embedTimelineInDescription, stripTimelineFromDescription} from '../domain/eventTimeline.js';
 import {
   ACCOUNT_PORTALS,
@@ -484,10 +485,10 @@ export async function createEventDraft(input: CreateDraftInput): Promise<void> {
     p_the_loai: input.category.toUpperCase(),
     p_ten_dia_diem: input.venueName.trim(),
     p_dia_chi: input.address.trim(),
-    p_bat_dau: new Date(input.startsAt).toISOString(),
-    p_ket_thuc: new Date(input.endsAt).toISOString(),
-    p_mo_ban: new Date(input.saleStartsAt).toISOString(),
-    p_dong_ban: new Date(input.saleEndsAt).toISOString(),
+    p_bat_dau: new Date(toVietnamIso(input.startsAt)).toISOString(),
+    p_ket_thuc: new Date(toVietnamIso(input.endsAt)).toISOString(),
+    p_mo_ban: new Date(toVietnamIso(input.saleStartsAt)).toISOString(),
+    p_dong_ban: new Date(toVietnamIso(input.saleEndsAt)).toISOString(),
     p_gia_ve: input.price,
     p_suc_chua: input.capacity,
   });
@@ -510,9 +511,40 @@ async function batOtpMacDinhChoSuKienMoi(eventId: unknown): Promise<void> {
   }
 }
 
+/** ID suất diễn và hạng vé máy chủ vừa tạo, để form gửi kèm ở lần lưu sau (cập nhật thay vì tạo trùng). */
+export type SavedEventIds = {
+  shows: {showId: number; slug: string; tiers: {tierId: number; code: string}[]}[];
+};
+
+export type SaveDraftResult = {eventId: number; slug: string; status: string; warning?: string; ids?: SavedEventIds};
+
+/** Đọc lại ID suất/hạng vé sau khi lưu. Lỗi đọc không làm hỏng việc lưu (bản nháp đã nằm trên máy chủ). */
+async function layIdSauKhiLuu(eventId: number): Promise<SavedEventIds | undefined> {
+  try {
+    const {requireSupabaseClient} = await import('./supabaseClient');
+    const {data, error} = await requireSupabaseClient()
+      .from('SUAT_DIEN')
+      .select('SuatDienID, Slug, KHU_VUC(KhuVucID, MaKhuVuc)')
+      .eq('SuKienID', eventId);
+    if (error || !Array.isArray(data)) return undefined;
+    return {
+      shows: data.map((s: any) => ({
+        showId: Number(s.SuatDienID),
+        slug: String(s.Slug),
+        tiers: (Array.isArray(s.KHU_VUC) ? s.KHU_VUC : []).map((t: any) => ({
+          tierId: Number(t.KhuVucID),
+          code: String(t.MaKhuVuc),
+        })),
+      })),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 export async function saveFullEventDraft(
   input: FullEventAggregateInput,
-): Promise<{eventId: number; slug: string; status: string; warning?: string}> {
+): Promise<SaveDraftResult> {
   validateFullEventAggregate(input, {isPublishing: false});
   const cleanSlug = deduplicateSlug(input.slug).trim().toLowerCase();
   const normalizedInput: FullEventAggregateInput = {...input, slug: cleanSlug};
@@ -610,6 +642,15 @@ export async function saveFullEventDraft(
   const payload = {
     ...normalizedInput,
     description: embedTimelineInDescription(normalizedInput.description, normalizedInput.schedule),
+    // Giờ nhập ở form là giờ Việt Nam; gắn +07:00 để máy chủ (phiên UTC) không hiểu nhầm là giờ UTC.
+    shows: (normalizedInput.shows || []).map((show) => ({
+      ...show,
+      startsAt: toVietnamIso(show.startsAt),
+      endsAt: toVietnamIso(show.endsAt),
+      doorsOpenAt: toVietnamIso(show.doorsOpenAt),
+      saleStartsAt: toVietnamIso(show.saleStartsAt),
+      saleEndsAt: toVietnamIso(show.saleEndsAt),
+    })),
   };
   const {data: rpcData, error} = await supabase.rpc('luu_su_kien_toan_dien', {
     p_payload: payload as unknown as Json,
@@ -621,6 +662,7 @@ export async function saveFullEventDraft(
     eventId: savedEventId,
     slug: String(data.slug),
     status: String(data.status || 'BAN_NHAP'),
+    ids: await layIdSauKhiLuu(savedEventId),
   };
 }
 

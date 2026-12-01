@@ -265,3 +265,12 @@ test('kePhachDeXuatGia: sai lệch do làm tròn theo bước giá không bị c
   assert.match(gioiHan, /tối đa 20% so với giá đang bán.*525\.000 đ/);
   assert.doesNotMatch(gioiHan, /cấu hình còn khác/);
 });
+
+test('kePhachDeXuatGia: đề xuất giảm nhưng số liệu hiện tại muốn tăng thì báo lệch, không giải thích bằng biên độ', () => {
+  // r=1, u cao, còn nhiều thời gian: hệ thống muốn giá cao hơn giá gốc (khoảng +5%), trong khi đề xuất cũ là -20%.
+  const giaiThich = giaiThichYeuTo({r: 0.7, u: 0.5, tRem: 700, giaGoc: 300_000, nguongThap: 0.3, nguongCao: 0.6});
+  assert.ok(giaiThich.giaTho > 300_000, 'giá hệ thống muốn phải cao hơn giá đang bán');
+  const dong = kePhachDeXuatGia({giaHienHanh: 300_000, giaDeXuat: 240_000, giaGoc: 300_000, bienDo: 0.2, giaSan: 150_000, giaTran: 450_000, giaiThich});
+  assert.deepEqual(dong.map((d) => d.ma), ['DANG_BAN', 'MUON', 'LECH_SO_LIEU', 'DE_XUAT']);
+  assert.match(dong[2].noiDung, /giảm giá.*cao hơn giá đang bán.*từ chối/);
+});
