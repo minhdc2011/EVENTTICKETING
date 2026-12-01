@@ -788,7 +788,7 @@ test('T1: sự kiện bật OTP vẫn cho xem và chọn vé; OTP chỉ được
 // T2 (AC2): giới hạn 4 vé, hủy và hết hạn giải phóng số đếm
 // ---------------------------------------------------------------------------
 
-test('T2: giữ 3 vé rồi xin thêm 2 bị VUOT_GIOI_HAN_VE (giới hạn 4, còn lại 1) và không lưu giữ chỗ vượt giới hạn', async () => {
+test('T2: giới hạn theo đơn: đơn 5 vé vượt giới hạn 4 (dangGiu=0, conLai=4) và không lưu giữ chỗ', async () => {
   const {svc} = await startDemoStory();
 
   const hold3 = await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(17), vipItem(18), vipItem(19)]});
@@ -796,61 +796,41 @@ test('T2: giữ 3 vé rồi xin thêm 2 bị VUOT_GIOI_HAN_VE (giới hạn 4, c
   assert.equal(hold3.items.length, 3);
 
   await assert.rejects(
-    () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20), vipItem(21)]}),
-    expectOverLimit({gioiHan: 4, dangGiu: 3, conLai: 1}),
+    () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20), vipItem(21), vipItem(22), vipItem(23), vipItem(24)]}),
+    expectOverLimit({gioiHan: 4, dangGiu: 0, conLai: 4}),
   );
 
-  // Yêu cầu 2 vé bị từ chối không chiếm hạn mức: vẫn còn đúng 1 vé.
-  const hold1 = await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20)]});
-  assert.equal(hold1.status, 'ACTIVE');
-
-  // Đã đủ 4 vé: nếu lần bị từ chối ở trên có lưu thì dangGiu sẽ lớn hơn 4.
-  await assert.rejects(
-    () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(21)]}),
-    expectOverLimit({gioiHan: 4, dangGiu: 4, conLai: 0}),
-  );
+  // Đơn bị từ chối không chiếm ghế: các ghế đó vẫn giữ được ở đơn hợp lệ. Đơn khác không cộng dồn với hold3.
+  const hold4 = await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20), vipItem(21), vipItem(22), vipItem(23)]});
+  assert.equal(hold4.status, 'ACTIVE');
+  assert.equal(hold4.items.length, 4);
 });
 
-test('T2: hủy giữ chỗ giải phóng số đếm vé', async () => {
+test('T2: hủy giữ chỗ giải phóng ghế để giữ lại', async () => {
   const {svc} = await startDemoStory();
 
   const holdA = await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(17), vipItem(18), vipItem(19)]});
-  await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20)]});
-  await assert.rejects(
-    () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(21)]}),
-    expectOverLimit({gioiHan: 4, dangGiu: 4, conLai: 0}),
-  );
-
   await svc.releaseSeatHold(holdA.holdId);
 
-  const holdC = await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(22), vipItem(23), vipItem(24)]});
-  assert.equal(holdC.status, 'ACTIVE', 'sau khi hủy 3 vé, người mua giữ lại được 3 vé');
-  await assert.rejects(
-    () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(25)]}),
-    expectOverLimit({gioiHan: 4, dangGiu: 4, conLai: 0}),
-  );
+  const holdB = await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(17), vipItem(18), vipItem(19), vipItem(20)]});
+  assert.equal(holdB.status, 'ACTIVE', 'sau khi hủy, giữ lại được các ghế đó trong một đơn 4 vé');
 });
 
-test('T2: giữ chỗ hết hạn (quá 300 giây) không còn tính vào giới hạn', async () => {
+test('T2: giữ chỗ hết hạn (quá 300 giây) giải phóng ghế; đơn mới vẫn bị giới hạn 4 vé mỗi đơn', async () => {
   const {svc} = await startDemoStory();
 
   await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(17), vipItem(18), vipItem(19)]});
-  await svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20)]});
-  await assert.rejects(
-    () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(21)]}),
-    expectOverLimit({gioiHan: 4, dangGiu: 4, conLai: 0}),
-  );
 
   const restoreNow = advanceDateNow(301_000);
   try {
     const fresh = await svc.createSeatHold({
       eventId: DEMO_SLUG,
-      items: [vipItem(22), vipItem(23), vipItem(24), vipItem(25)],
+      items: [vipItem(17), vipItem(18), vipItem(19), vipItem(20)],
     });
-    assert.equal(fresh.status, 'ACTIVE', 'giữ chỗ cũ đã hết hạn nên đủ 4 vé mới');
+    assert.equal(fresh.status, 'ACTIVE', 'giữ chỗ cũ đã hết hạn nên giữ lại được ghế');
     await assert.rejects(
-      () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(26)]}),
-      expectOverLimit({gioiHan: 4, dangGiu: 4, conLai: 0}),
+      () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(21), vipItem(22), vipItem(23), vipItem(24), vipItem(25)]}),
+      expectOverLimit({gioiHan: 4, dangGiu: 0, conLai: 4}),
     );
   } finally {
     restoreNow();
@@ -1046,10 +1026,10 @@ test('xuyên suốt: đăng nhập -> OTP -> mở cổng -> giữ 3 vé -> xin t
       assert.equal(hold3.items.length, 3);
       for (const item of hold3.items) assert.equal(item.DonGiaChot, VIP_SEED_PRICE);
 
-      // 5. Xin thêm 2 vé: bị từ chối (giới hạn 4, đang giữ 3, còn lại 1).
+      // 5. Đơn mới 5 vé: bị từ chối (giới hạn 4 vé mỗi đơn).
       await assert.rejects(
-        () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20), vipItem(21)]}),
-        expectOverLimit({gioiHan: 4, dangGiu: 3, conLai: 1}),
+        () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(20), vipItem(21), vipItem(22), vipItem(23), vipItem(24)]}),
+        expectOverLimit({gioiHan: 4, dangGiu: 0, conLai: 4}),
       );
 
       // 6. Subscriber giá: đúng sự kiện/suất + hai subscriber mồi (suất khác, sự kiện khác).
@@ -1147,10 +1127,10 @@ test('xuyên suốt: đăng nhập -> OTP -> mở cổng -> giữ 3 vé -> xin t
       assert.equal(hold1.status, 'ACTIVE');
       assert.equal(hold1.items[0].DonGiaChot, duyet.giaMoi);
 
-      // 11. Đã đủ 4 vé: lần xin 2 vé bị từ chối ở bước 5 không chiếm hạn mức (nếu có thì dangGiu > 4).
+      // 11. Đơn 5 vé vẫn bị từ chối: giới hạn tính theo đơn, không cộng dồn với hold3 và hold1.
       await assert.rejects(
-        () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(21)]}),
-        expectOverLimit({gioiHan: 4, dangGiu: 4, conLai: 0}),
+        () => svc.createSeatHold({eventId: DEMO_SLUG, items: [vipItem(21), vipItem(22), vipItem(23), vipItem(24), vipItem(25)]}),
+        expectOverLimit({gioiHan: 4, dangGiu: 0, conLai: 4}),
       );
       for (const item of hold3.items) assert.equal(item.DonGiaChot, VIP_SEED_PRICE);
     } finally {

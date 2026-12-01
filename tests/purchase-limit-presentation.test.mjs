@@ -32,15 +32,15 @@ test('counter shows x/configuredMax with default 4 and sanitizes input', () => {
   assert.equal(formatSelectionCounter(2, resolvePurchaseLimits({maxTicketsPerOrder: 2})), 'Đã chọn 2/2 vé');
 });
 
-test('configuredMax is separate from maxPerOrder = min(4, configuredMax)', () => {
-  for (const [configured, perOrder] of [[2, 2], [4, 4], [8, 4]]) {
+test('maxPerOrder bằng configuredMax (giới hạn theo đơn), chỉ bị chặn ở trần máy chủ 20', () => {
+  for (const [configured, perOrder] of [[2, 2], [4, 4], [8, 8], [20, 20], [25, 20]]) {
     const limits = resolvePurchaseLimits({maxTicketsPerOrder: configured});
     assert.equal(limits.configuredMax, configured);
     assert.equal(limits.maxPerOrder, perOrder);
     const text = formatLimitExplanation(limits);
-    if (configured > 4) {
+    if (configured > 20) {
       assert.match(text, new RegExp(`${configured} vé`));
-      assert.match(text, /mỗi lượt[^.]*tối đa 4 vé/);
+      assert.match(text, /mỗi lượt[^.]*tối đa 20 vé/);
       assert.equal(describePurchaseLimits(limits).differ, true);
     } else {
       assert.equal(text, null);
@@ -816,16 +816,15 @@ async function runWithConcertRuntime({config = {soVeToiDaMoiDon: 4, thoiGianGiuC
   }
 }
 
-test('Super Concert: counter tracks seated + standing against configuredMax while clamping per-order at min(4, configuredMax)', async () => {
+test('Super Concert: counter tracks seated + standing against configuredMax, per-order ceiling equals configuredMax', async () => {
   await runWithConcertRuntime({config: {soVeToiDaMoiDon: 6, thoiGianGiuChoPhut: 5}}, async ({dom, toasts}) => {
     const summaryCount = dom.doc.getElementById('summary-count');
     const limitNote = dom.doc.getElementById('concert-limit-note');
     const subcopy = dom.doc.getElementById('concert-seatmap-subcopy');
 
     assert.equal(summaryCount.textContent, 'Đã chọn 0/6 vé');
-    assert.equal(limitNote.classList.contains('hidden'), false);
-    assert.match(limitNote.textContent, /6 vé.*tối đa 4 vé/);
-    assert.match(subcopy.textContent, /giữ tối đa 4 vé/);
+    assert.equal(limitNote.classList.contains('hidden'), true, 'giới hạn theo đơn: không còn ghi chú hai giới hạn');
+    assert.match(subcopy.textContent, /giữ tối đa 6 vé/);
 
     // Select 1 seated ticket
     dom.click(dom.doc.querySelector('#oval-stadium-root .stadium-svg-zone[data-zone-code="VVIP_DIAMOND"]'));
@@ -846,21 +845,24 @@ test('Super Concert: counter tracks seated + standing against configuredMax whil
     dom.click(dom.doc.querySelector('[data-remove-ticket-id="GA1-STAND-01"]'));
     assert.equal(summaryCount.textContent, 'Đã chọn 2/6 vé');
 
-    // Select 2 more seated tickets to reach the per-selection ceiling of min(4, 6) = 4
+    // Chọn thêm 3 ghế (5/6) rồi 1 vé đứng để chạm trần theo đơn = 6 (không còn bị chặn ở 4)
     dom.click(dom.doc.querySelector('#oval-stadium-root .stadium-svg-zone[data-zone-code="VVIP_DIAMOND"]'));
     dom.advanceTime(400);
-    dom.click(dom.doc.querySelector('#stadium-seat-layer [data-seat-id="VVIP-A-02"]'));
-    dom.click(dom.doc.getElementById('map-seat-action')); // bấm chấm mở khung thông tin vé, bấm Thêm/Bỏ chọn mới thay đổi lựa chọn
-    dom.click(dom.doc.querySelector('#stadium-seat-layer [data-seat-id="VVIP-A-03"]'));
-    dom.click(dom.doc.getElementById('map-seat-action')); // bấm chấm mở khung thông tin vé, bấm Thêm/Bỏ chọn mới thay đổi lựa chọn
-    assert.equal(summaryCount.textContent, 'Đã chọn 4/6 vé');
+    for (const seat of ['VVIP-A-02', 'VVIP-A-03', 'VVIP-A-04']) {
+      dom.click(dom.doc.querySelector(`#stadium-seat-layer [data-seat-id="${seat}"]`));
+      dom.click(dom.doc.getElementById('map-seat-action')); // bấm chấm mở khung thông tin vé, bấm Thêm/Bỏ chọn mới thay đổi lựa chọn
+    }
+    assert.equal(summaryCount.textContent, 'Đã chọn 5/6 vé');
+    dom.click(dom.doc.querySelector('#oval-stadium-root .stadium-svg-zone[data-zone-code="GA_STAND_1"]'));
+    dom.advanceTime(400);
+    dom.click(dom.doc.getElementById('map-standing-plus'));
+    dom.click(dom.doc.getElementById('map-standing-action'));
+    assert.equal(summaryCount.textContent, 'Đã chọn 6/6 vé');
 
-    // 5th seat is blocked by min(4, 6) = 4 and explains both limits
-    dom.click(dom.doc.querySelector('#stadium-seat-layer [data-seat-id="VVIP-A-04"]'));
-    assert.equal(summaryCount.textContent, 'Đã chọn 4/6 vé');
-    // Khung thông tin vé giải thích cả hai giới hạn và khóa nút Thêm (thay cho thông báo nổi trước đây).
-    assert.equal(dom.doc.getElementById('map-seat-action').disabled, true);
-    assert.match(dom.doc.getElementById('map-selection-panel').textContent, /tối đa 4 vé.*6 vé/);
+    // Vé đứng thứ 7 không được thêm: giới hạn theo đơn của sự kiện là 6
+    dom.click(dom.doc.getElementById('map-standing-plus'));
+    dom.click(dom.doc.getElementById('map-standing-action'));
+    assert.equal(summaryCount.textContent, 'Đã chọn 6/6 vé');
 
     // Clear all resets counter
     dom.click(dom.doc.getElementById('btn-clear-all-seats'));
@@ -873,7 +875,7 @@ test('Super Concert: counter tracks seated + standing against configuredMax whil
     assert.equal(dom.doc.getElementById('concert-limit-note').classList.contains('hidden'), true);
   });
 
-  // When configuredMax = 2 (< 4), ceiling is min(4, 2) = 2 and note stays hidden
+  // When configuredMax = 2, ceiling is 2 and note stays hidden
   await runWithConcertRuntime({config: {soVeToiDaMoiDon: 2, thoiGianGiuChoPhut: 5}}, async ({dom}) => {
     assert.equal(dom.doc.getElementById('summary-count').textContent, 'Đã chọn 0/2 vé');
     assert.equal(dom.doc.getElementById('concert-limit-note').classList.contains('hidden'), true);

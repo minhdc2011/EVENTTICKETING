@@ -1,6 +1,6 @@
 import {taoLoiVuotGioiHan} from './purchaseLimitError.js';
 
-export const TRAN_VE_MOI_LUOT = 4;
+export const TRAN_VE_MOI_LUOT = 20;
 export const THOI_GIAN_GIU_MS = 300_000;
 export const GIOI_HAN_MAC_DINH = 4;
 
@@ -105,7 +105,7 @@ export function taoKhoGiuChoMoPhong(options = {}) {
         throw taoLoi22023('So luong ve khong hop le');
       }
       if (!Array.isArray(items) || items.length === 0 || soLuongMoi < 1 || soLuongMoi > TRAN_VE_MOI_LUOT) {
-        throw taoLoi22023('Moi luot chi duoc giu tu 1 den 4 ve');
+        throw taoLoi22023(`Moi luot chi duoc giu tu 1 den ${TRAN_VE_MOI_LUOT} ve`);
       }
 
       const gioiHanApDung =
@@ -115,13 +115,9 @@ export function taoKhoGiuChoMoPhong(options = {}) {
       const accountKey = normalizeId(taiKhoanId) ?? 'mock-user';
       const eventKey = normalizeId(suKienId) ?? normalizeId(eventId) ?? '';
 
-      const dangGiu = demVeDangGiu(holds, accountKey, eventKey, nowMs);
-      if (dangGiu + soLuongMoi > gioiHanApDung) {
-        throw taoLoiVuotGioiHan({
-          gioiHan: gioiHanApDung,
-          dangGiu,
-          conLai: Math.max(gioiHanApDung - dangGiu, 0),
-        });
+      // Giới hạn theo ĐƠN: chỉ so số vé của lượt giữ chỗ này với mức BTC cấu hình, không cộng dồn các lượt khác.
+      if (soLuongMoi > gioiHanApDung) {
+        throw taoLoiVuotGioiHan({gioiHan: gioiHanApDung, dangGiu: 0, conLai: gioiHanApDung});
       }
 
       // Xác thực/gán giá trước khi ghi để giữ chỗ lỗi không chiếm hạn mức.

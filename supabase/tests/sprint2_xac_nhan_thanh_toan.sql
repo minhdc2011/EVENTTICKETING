@@ -210,9 +210,9 @@ SELECT set_config('request.jwt.claim.role','authenticated',true),
 -- [13]
 SELECT throws_ok(
   $$ SELECT public.tao_giu_cho_theo_suat(998101, '44444444-0000-0000-0000-000000000002'::uuid,
-     '[{"ticketCode":"T4S-A-02","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-03","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-04","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-05","zoneCode":"T4_SEAT"}]'::jsonb) $$,
+     '[{"ticketCode":"T4S-A-02","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-03","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-04","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-05","zoneCode":"T4_SEAT"},{"ticketCode":"T4S-A-06","zoneCode":"T4_SEAT"}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Ve da xac nhan thanh toan van tinh vao han muc 4 ve (da mua 1, xin them 4)');
+  'Gioi han theo don: don 5 ve vuot han muc 4 ve (ve da mua o don truoc khong cong don)');
 
 RESET ROLE;
 

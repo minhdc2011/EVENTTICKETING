@@ -23,7 +23,7 @@ const zones = [
 
 test('purchase limits fall back to defaults when the event has no configuration', () => {
   const limits = resolvePurchaseLimits(null);
-  assert.equal(limits.maxPerOrder, SERVER_MAX_TICKETS_PER_ORDER);
+  assert.equal(limits.maxPerOrder, 4);
   assert.equal(limits.holdMinutes, DEFAULT_HOLD_MINUTES);
   assert.equal(limits.cappedByServer, false);
 });
@@ -35,9 +35,14 @@ test('purchase limits read the configured values but never exceed the server cap
     holdMinutes: 10,
     cappedByServer: false,
   });
-  const big = resolvePurchaseLimits({maxTicketsPerOrder: 20, holdMinutes: 5});
+  // Giới hạn theo đơn: BTC nâng lên 6 hoặc 20 thì người mua chọn được đúng bấy nhiêu vé mỗi đơn.
+  assert.equal(resolvePurchaseLimits({maxTicketsPerOrder: 6}).maxPerOrder, 6);
+  const top = resolvePurchaseLimits({maxTicketsPerOrder: 20, holdMinutes: 5});
+  assert.equal(top.maxPerOrder, 20);
+  assert.equal(top.cappedByServer, false);
+  const big = resolvePurchaseLimits({maxTicketsPerOrder: 25, holdMinutes: 5});
   assert.equal(big.maxPerOrder, SERVER_MAX_TICKETS_PER_ORDER);
-  assert.equal(big.configuredMax, 20);
+  assert.equal(big.configuredMax, 25);
   assert.equal(big.cappedByServer, true);
   assert.equal(resolvePurchaseLimits({maxTicketsPerOrder: 'x', holdMinutes: -3}).holdMinutes, DEFAULT_HOLD_MINUTES);
 });
