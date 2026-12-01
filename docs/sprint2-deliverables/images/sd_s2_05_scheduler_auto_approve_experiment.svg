@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2354" height="1257" viewBox="0 0 2354 1257" font-family="Arial, Liberation Sans, sans-serif">
+<defs>
+  <marker id="sd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#2A3342"/>
+  </marker>
+  <marker id="sd-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <marker id="sd-arrow-s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9 z" fill="#D97706"/>
+  </marker>
+  <marker id="sd-ret-s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#B45309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <filter id="pbox-shadow" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.18"/>
+  </filter>
+</defs>
+<rect x="0" y="0" width="2354" height="1257" fill="#F7F8FA"/>
+<rect x="0" y="0" width="2354" height="84.0" fill="#2A3342"/>
+<text x="36" y="38" font-size="20.5" font-weight="700" fill="#FFFFFF">SD-S2-05: Bộ lập lịch Máy chủ, Tự duyệt, Tín hiệu Khán giả &amp; Thử nghiệm</text>
+<text x="36" y="57" font-size="12" fill="#94A3B8">UC-T4-08, UC-T4-09, UC-T4-10, UC-T4-11 — pg_cron + trg_tinh_gia_sau_thanh_toan, tinh-gia, tu_duyet_he_thong &amp; Time-Lapse</text>
+<text x="2190.0" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
+<rect x="2206.0" y="20" width="112.0" height="24" rx="12" fill="#F59E0B"/>
+<text x="2262.0" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Sprint 2 NEW</text>
+<rect x="28.0" y="173.0" width="2298.9" height="146.0" rx="6" fill="#E2E8F0" fill-opacity="0.22" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5,3"/>
+<rect x="28.0" y="173.0" width="46.0" height="22" rx="4" fill="#334155"/>
+<text x="51.0" y="188.0" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">opt</text>
+<rect x="157.0" y="175.0" width="344.40000000000003" height="20" rx="4" fill="#334155"/>
+<text x="166.0" y="188.5" font-size="10.5" font-weight="600" fill="#F8FAFC">[UC-T4-08: BTC chọn chế độ duyệt &amp; ngưỡng tự duyệt]</text>
+<rect x="40.0" y="593.0" width="2274.9" height="245.0" rx="6" fill="#E2E8F0" fill-opacity="0.22" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5,3"/>
+<rect x="40.0" y="593.0" width="46.0" height="22" rx="4" fill="#334155"/>
+<text x="63.0" y="608.0" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">alt</text>
+<rect x="169.0" y="595.0" width="389.20000000000005" height="20" rx="4" fill="#334155"/>
+<text x="178.0" y="608.5" font-size="10.5" font-weight="600" fill="#F8FAFC">[CheDoDuyet hợp lệ tự duyệt (trong ngưỡng hoặc toàn phần)]</text>
+<line x1="40.0" y1="739.0" x2="2314.9" y2="739.0" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="5,3"/>
+<rect x="46.0" y="743.0" width="46.0" height="20" rx="4" fill="#475569"/>
+<text x="69.0" y="756.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">else</text>
+<rect x="169.0" y="743.0" width="261.20000000000005" height="20" rx="4" fill="#475569"/>
+<text x="178.0" y="756.5" font-size="10.5" font-weight="600" fill="#F8FAFC">[Chế độ THU_CONG hoặc vượt ngưỡng ±X%]</text>
+<rect x="28.0" y="357.0" width="2298.9" height="515.0" rx="6" fill="#E2E8F0" fill-opacity="0.22" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5,3"/>
+<rect x="28.0" y="357.0" width="46.0" height="22" rx="4" fill="#334155"/>
+<text x="51.0" y="372.0" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">loop</text>
+<rect x="157.0" y="359.0" width="427.6" height="20" rx="4" fill="#334155"/>
+<text x="166.0" y="372.5" font-size="10.5" font-weight="600" fill="#F8FAFC">[UC-T4-11: pg_cron (1p) &amp; trg_tinh_gia_sau_thanh_toan -&gt; pg_net]</text>
+<rect x="28.0" y="910.0" width="2298.9" height="275.0" rx="6" fill="#E2E8F0" fill-opacity="0.22" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5,3"/>
+<rect x="28.0" y="910.0" width="46.0" height="22" rx="4" fill="#334155"/>
+<text x="51.0" y="925.0" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">opt</text>
+<rect x="157.0" y="912.0" width="434.0" height="20" rx="4" fill="#334155"/>
+<text x="166.0" y="925.5" font-size="10.5" font-weight="600" fill="#F8FAFC">[UC-T4-10: Chế độ Thử nghiệm, Time-Lapse (client-only) &amp; Đặt lại]</text>
+<line x1="135.0" y1="114.0" x2="135.0" y2="1231.0" stroke="#EC1C69" stroke-width="2.6"/>
+<line x1="445.3" y1="114.0" x2="445.3" y2="1231.0" stroke="#EC1C69" stroke-width="2.6"/>
+<line x1="755.6" y1="114.0" x2="755.6" y2="1231.0" stroke="#5050CC" stroke-width="2.6"/>
+<line x1="1039.1" y1="114.0" x2="1039.1" y2="1231.0" stroke="#4B9CE2" stroke-width="2.6"/>
+<line x1="1612.8" y1="114.0" x2="1612.8" y2="1231.0" stroke="#2BB5B0" stroke-width="2.6"/>
+<line x1="2199.9" y1="114.0" x2="2199.9" y2="1231.0" stroke="#5050CC" stroke-width="2.6"/>
+<rect x="124.0" y="211.0" width="22" height="63.0" rx="3" fill="#EC1C69"/>
+<rect x="744.6" y="211.0" width="22" height="63.0" rx="3" fill="#5050CC"/>
+<rect x="1601.8" y="254.0" width="22" height="24.0" rx="3" fill="#2BB5B0"/>
+<rect x="434.3" y="395.0" width="22" height="63.0" rx="3" fill="#EC1C69"/>
+<rect x="1028.1" y="438.0" width="22" height="213.0" rx="3" fill="#4B9CE2"/>
+<rect x="1601.8" y="395.0" width="22" height="398.0" rx="3" fill="#2BB5B0"/>
+<rect x="2188.9" y="674.0" width="22" height="24.0" rx="3" fill="#5050CC"/>
+<rect x="744.6" y="773.0" width="22" height="367.0" rx="3" fill="#5050CC"/>
+<rect x="124.0" y="948.0" width="22" height="149.0" rx="3" fill="#EC1C69"/>
+<rect x="1601.8" y="948.0" width="22" height="192.0" rx="3" fill="#2BB5B0"/>
+<rect x="47.5" y="60.0" width="175" height="54.0" rx="10" fill="#EC1C69" filter="url(#pbox-shadow)"/>
+<text x="135.0" y="80.0" text-anchor="middle" font-size="10.5" fill="#F1F5F9" opacity="0.92">«Actor»</text>
+<text x="135.0" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Ban tổ chức</text>
+<rect x="357.8" y="60.0" width="175" height="54.0" rx="10" fill="#EC1C69" filter="url(#pbox-shadow)"/>
+<text x="445.3" y="80.0" text-anchor="middle" font-size="10.5" fill="#F1F5F9" opacity="0.92">«Actor»</text>
+<text x="445.3" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">pg_cron / Trigger</text>
+<rect x="645.6" y="60.0" width="220" height="54.0" rx="10" fill="#5050CC" filter="url(#pbox-shadow)"/>
+<text x="755.6" y="80.0" text-anchor="middle" font-size="10.5" fill="#F1F5F9" opacity="0.92">«Boundary»</text>
+<text x="755.6" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">:OrganizerPricing / TimeLapse</text>
+<rect x="951.5999999999999" y="60.0" width="175" height="54.0" rx="10" fill="#4B9CE2" filter="url(#pbox-shadow)"/>
+<text x="1039.1" y="80.0" text-anchor="middle" font-size="10.5" fill="#F1F5F9" opacity="0.92">«Control»</text>
+<text x="1039.1" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">:tinh-gia (EdgeFn)</text>
+<rect x="1525.3" y="60.0" width="175" height="54.0" rx="10" fill="#2BB5B0" filter="url(#pbox-shadow)"/>
+<text x="1612.8" y="80.0" text-anchor="middle" font-size="10.5" fill="#F1F5F9" opacity="0.92">«Entity»</text>
+<text x="1612.8" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">:PostgreSQL</text>
+<rect x="2107.4" y="60.0" width="185" height="54.0" rx="10" fill="#5050CC" filter="url(#pbox-shadow)"/>
+<text x="2199.9" y="80.0" text-anchor="middle" font-size="10.5" fill="#F1F5F9" opacity="0.92">«Boundary»</text>
+<text x="2199.9" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">:TicketTiersSection</text>
+<line x1="146.0" y1="219.0" x2="743.6" y2="219.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="222.1" y="206.0" width="445.40000000000003" height="26" rx="13" fill="#B45309"/>
+<text x="444.8" y="223.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Chọn THU_CONG / TU_DONG_TRONG_NGUONG (±X%) / TU_DONG_HOAN_TOAN</text>
+<line x1="766.6" y1="262.0" x2="1600.8" y2="262.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="954.3000000000001" y="249.0" width="458.8" height="26" rx="13" fill="#B45309"/>
+<text x="1183.7" y="266.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC dat_che_do_duyet_gia(khuVucId, cheDo, nguong) -&gt; QUY_TAC_GIA</text>
+<line x1="456.3" y1="403.0" x2="1600.8" y2="403.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="805.8499999999999" y="390.0" width="445.40000000000003" height="26" rx="13" fill="#B45309"/>
+<text x="1028.55" y="407.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">goi_ham_tinh_gia() đọc CAU_HINH_LICH_TINH_GIA -&gt; net.http_post</text>
+<line x1="456.3" y1="446.0" x2="1027.1" y2="446.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="512.3" y="433.0" width="458.8" height="26" rx="13" fill="#B45309"/>
+<text x="741.6999999999999" y="450.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">POST /functions/v1/tinh-gia (chuKyTinhGia.js + pricingEngine.js)</text>
+<line x1="1050.1" y1="489.0" x2="1600.8" y2="489.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="1079.2999999999997" y="476.0" width="492.3" height="26" rx="13" fill="#B45309"/>
+<text x="1325.4499999999998" y="493.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Đọc QUY_TAC_GIA &amp; lay_so_lieu_dinh_gia() -&gt; apChuKy (cooldown/warmup)</text>
+<line x1="1050.1" y1="532.0" x2="1600.8" y2="532.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="1132.8999999999999" y="519.0" width="385.1" height="26" rx="13" fill="#B45309"/>
+<text x="1325.4499999999998" y="536.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC luu_de_xuat_gia() -&gt; INSERT DE_XUAT_GIA (PENDING)</text>
+<line x1="1050.1" y1="639.0" x2="1600.8" y2="639.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="1072.6" y="626.0" width="505.7" height="26" rx="13" fill="#B45309"/>
+<text x="1325.4499999999998" y="643.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC tu_duyet_he_thong(service_role) -&gt; APPROVED + KHU_VUC + NHAT_KY_GIA</text>
+<line x1="1623.8" y1="682.0" x2="2187.9" y2="682.0" stroke="#B45309" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#sd-ret-s2)"/>
+<rect x="1646.3" y="669.0" width="519.1" height="26" rx="13" fill="#92400E"/>
+<text x="1905.85" y="686.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">UC-T4-09: Realtime + lay_bien_dong_gia_cong_khai -&gt; Badge &amp; buyTimingHint</text>
+<line x1="1601.8" y1="781.0" x2="767.6" y2="781.0" stroke="#B45309" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#sd-ret-s2)"/>
+<rect x="992.1500000000001" y="768.0" width="385.1" height="26" rx="13" fill="#92400E"/>
+<text x="1184.7" y="785.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Giữ PENDING chờ BTC duyệt tại OrganizerPriceProposals</text>
+<line x1="146.0" y1="956.0" x2="743.6" y2="956.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="168.5" y="943.0" width="552.6" height="26" rx="13" fill="#B45309"/>
+<text x="444.8" y="960.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Bật Thử nghiệm -&gt; bat_che_do_thu_nghiem() &amp; Polling lay_hoat_dong_su_kien (5s)</text>
+<line x1="766.6" y1="999.0" x2="1600.8" y2="999.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="994.5" y="986.0" width="378.40000000000003" height="26" rx="13" fill="#B45309"/>
+<text x="1183.7" y="1003.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">UPDATE CAU_HINH_SU_KIEN.TuyChonMoRong.moPhong = true</text>
+<line x1="146.0" y1="1042.0" x2="743.6" y2="1042.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="178.55" y="1029.0" width="532.5" height="26" rx="13" fill="#B45309"/>
+<text x="444.8" y="1046.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Chạy nhanh Time-Lapse trên OrganizerTimeLapse (Preview local, không ghi DB)</text>
+<line x1="146.0" y1="1085.0" x2="743.6" y2="1085.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="222.1" y="1072.0" width="445.40000000000003" height="26" rx="13" fill="#B45309"/>
+<text x="444.8" y="1089.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Bấm Đặt lại dữ liệu thử nghiệm -&gt; dat_lai_su_kien_thu_nghiem()</text>
+<line x1="766.6" y1="1128.0" x2="1600.8" y2="1128.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
+<rect x="934.2" y="1115.0" width="499.0" height="26" rx="13" fill="#B45309"/>
+<text x="1183.7" y="1132.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Reset GHE, GIU_CHO, KHU_VUC = GiaGoc &amp; INSERT NHAT_KY_GIA (&#x27;KHOI_TAO&#x27;)</text>
+</svg>

@@ -26,7 +26,7 @@
 | **UC-T3-01** | FR-T3-01 | 3 | `KHU_VUC`, `GHE` | `KhuVuc`, `Ghe` | `SeatMapView` | SD-05 |
 | **UC-T3-02** | FR-T3-01 | 3 | `GIU_CHO`, `CHI_TIET_GIU_CHO`, `GHE`, `KHU_VUC`, `SUAT_DIEN` | `GiuCho`, `ChiTietGiuCho`, `Ghe` • `BookingService` | `SeatHoldController`, `SeatLock`, `Seat` | SD-05, SD-06 |
 
-Các dòng Sprint 2 đã được đồng bộ theo **ERD 21 bảng `public` thật** (36 migrations, bổ sung `NHAT_KY_DINH_GIA`, `NHAT_KY_CAU_HINH_MUA_VE`, `MO_PHONG_GHE`, `CAU_HINH_DEMO`) và bộ 4 Sequence Diagrams (`SD-S2-01..04`) tại [`docs/sprint2-deliverables/`](../sprint2-deliverables/00_README.md).
+Các dòng Sprint 2 đã được đồng bộ theo **ERD 21 bảng `public` thật** (49 migrations, bổ sung `NHAT_KY_DINH_GIA`, `NHAT_KY_CAU_HINH_MUA_VE`, `MO_PHONG_GHE`, `CAU_HINH_DEMO` + bảng hạ tầng `CAU_HINH_LICH_TINH_GIA`) và bộ 5 Sequence Diagrams (`SD-S2-01..05`) + State Machine `DE_XUAT_GIA` tại [`docs/sprint2-deliverables/`](../sprint2-deliverables/00_README.md).
 
 Bảng `DIA_DIEM` chưa được UC nào ghi trực tiếp trong V1 (địa điểm của sự kiện do BTC tạo đang lưu bằng cột văn bản của `SU_KIEN`); bảng có trong CSDL để `SUAT_DIEN` tham chiếu.
 
