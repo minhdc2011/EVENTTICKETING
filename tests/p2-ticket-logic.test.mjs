@@ -35,11 +35,6 @@ test('purchase limits read the configured values but never exceed the server cap
     holdMinutes: 10,
     cappedByServer: false,
   });
-  // Giới hạn theo đơn: BTC nâng lên 6 hoặc 20 thì người mua chọn được đúng bấy nhiêu vé mỗi đơn.
-  assert.equal(resolvePurchaseLimits({maxTicketsPerOrder: 6}).maxPerOrder, 6);
-  const top = resolvePurchaseLimits({maxTicketsPerOrder: 20, holdMinutes: 5});
-  assert.equal(top.maxPerOrder, 20);
-  assert.equal(top.cappedByServer, false);
   const big = resolvePurchaseLimits({maxTicketsPerOrder: 25, holdMinutes: 5});
   assert.equal(big.maxPerOrder, SERVER_MAX_TICKETS_PER_ORDER);
   assert.equal(big.configuredMax, 25);

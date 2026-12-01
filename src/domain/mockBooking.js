@@ -115,9 +115,13 @@ export function taoKhoGiuChoMoPhong(options = {}) {
       const accountKey = normalizeId(taiKhoanId) ?? 'mock-user';
       const eventKey = normalizeId(suKienId) ?? normalizeId(eventId) ?? '';
 
-      // Giới hạn theo ĐƠN: chỉ so số vé của lượt giữ chỗ này với mức BTC cấu hình, không cộng dồn các lượt khác.
-      if (soLuongMoi > gioiHanApDung) {
-        throw taoLoiVuotGioiHan({gioiHan: gioiHanApDung, dangGiu: 0, conLai: gioiHanApDung});
+      const dangGiu = demVeDangGiu(holds, accountKey, eventKey, nowMs);
+      if (dangGiu + soLuongMoi > gioiHanApDung) {
+        throw taoLoiVuotGioiHan({
+          gioiHan: gioiHanApDung,
+          dangGiu,
+          conLai: Math.max(gioiHanApDung - dangGiu, 0),
+        });
       }
 
       // Xác thực/gán giá trước khi ghi để giữ chỗ lỗi không chiếm hạn mức.
