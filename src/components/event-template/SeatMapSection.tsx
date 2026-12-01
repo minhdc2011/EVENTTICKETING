@@ -28,7 +28,13 @@ import {loadEventPurchaseConfig} from '../../services/eventService';
 import {subscribeBuyerAuth} from '../../services/buyerAuthService';
 import {taoBoTheoDoiPhienGiuCho} from '../../domain/holdSessionGuard.js';
 import {resolvePurchaseLimits, DEFAULT_HOLD_MINUTES} from '../../domain/purchaseLimits.js';
-import {THONG_BAO_CAN_DANG_NHAP, chuanHoaLoiGiuCho, laLoiChuaDangNhap, laLoiVuotGioiHan} from '../../domain/purchaseLimitError.js';
+import {
+  THONG_BAO_CAN_DANG_NHAP,
+  chuanHoaLoiGiuCho,
+  laLoiChuaDangNhap,
+  laLoiGiuChoQuaNhanh,
+  laLoiVuotGioiHan,
+} from '../../domain/purchaseLimitError.js';
 import {
   createPurchaseLimitNotice,
   describePurchaseLimits,
@@ -686,6 +692,16 @@ export function SeatMapSection({event, selectedTier = null, priceChanges}: SeatM
         return;
       }
       const normalizedErr = chuanHoaLoiGiuCho(err);
+      if (laLoiGiuChoQuaNhanh(normalizedErr)) {
+        const msg =
+          normalizedErr instanceof Error && normalizedErr.message
+            ? normalizedErr.message
+            : 'Bạn thao tác giữ ghế quá nhanh. Vui lòng đợi ít phút rồi thử lại.';
+        setRealtimeBanner(msg);
+        setAnnouncement(msg);
+        dispatchToast({message: msg, type: 'warning'});
+        return;
+      }
       if (laLoiVuotGioiHan(normalizedErr)) {
         // Over-limit: show server-provided numbers in the dedicated region, keep the selection untouched.
         const notice = createPurchaseLimitNotice(normalizedErr, {nowMs: Date.now()});

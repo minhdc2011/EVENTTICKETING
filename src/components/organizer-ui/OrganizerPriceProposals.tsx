@@ -796,6 +796,13 @@ export function OrganizerPriceProposals({
                 </p>
               )}
 
+              {p.doanhThuDuKien && (
+                <p className="org-proposal-reason">
+                  <strong>Doanh thu dự kiến (RevenueGuard):</strong>{' '}
+                  <span className="org-proposal-num">{p.doanhThuDuKien}</span>
+                </p>
+              )}
+
               <ProposalExplain
                 r={p.r}
                 u={p.u}

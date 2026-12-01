@@ -48,6 +48,7 @@ import {
   chayDinhGiaNgayLogic,
   docDanhSachDeXuatThat,
   duyetDeXuatGiaThat,
+  formatLyDoDeXuat,
   ghepDanhSachDeXuat,
   nangCapTrangThaiV1,
   phanHoiKhongHopLe,
@@ -666,7 +667,7 @@ function dauVaoEngine(row: SoLieuDinhGiaRow): PricingInput {
 }
 
 function lyDoMacDinh(engine: PriceProposalResult): string {
-  return `Đề xuất tự động (r=${((engine.intermediate.fillRate ?? 0) * 100).toFixed(1)}%)`;
+  return formatLyDoDeXuat(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -722,6 +723,18 @@ async function chayDinhGiaNgayThat(
       soLieu: (id) => rpcSoLieu(client, id),
       tinh: (row) => computePriceProposal(dauVaoEngine(row)),
       nguCanhDoanhThu: (rows) => layNguCanhDoanhThu(client, rows),
+      ghiTuGiuGia: (row, engine, maChan, ctx) =>
+        client.rpc('ghi_nhat_ky_tu_giu_gia', {
+          p_khu_vuc_id: row.khu_vuc_id,
+          p_ma_chan: maChan,
+          p_gia_hien_hanh: row.gia_hien_hanh,
+          p_gia_thu: engine.proposedPrice ?? engine.intermediate.rawPrice ?? null,
+          p_tham_so: {
+            doanhThuTruoc: engine.doanhThu?.truoc ?? null,
+            doanhThuSau: engine.doanhThu?.sau ?? null,
+            coBatThuong: ctx?.co_bat_thuong === true,
+          },
+        }),
       luuDeXuat: (row, engine, ngay) => {
         if (row.quy_tac_gia_id === null || engine.proposedPrice === null || engine.intermediate.rawPrice === null) {
           throw new PricingServiceError('Thiếu dữ liệu để lưu đề xuất.', 'THAM_SO_KHONG_HOP_LE');

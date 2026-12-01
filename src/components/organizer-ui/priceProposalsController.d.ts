@@ -90,6 +90,7 @@ export interface PriceProposalView {
   conHieuLuc: boolean;
   thoiGianDeXuat: string | null;
   lyDo: string | null;
+  doanhThuDuKien: string | null;
   loaiCanhBao: string | null;
   coCanhBaoVuotKhung: boolean;
   canhBao: ProposalWarning[];

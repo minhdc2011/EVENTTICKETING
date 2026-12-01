@@ -1,18 +1,18 @@
-# 03 — Thiết kế Cơ sở Dữ liệu Sprint 2 (Đầy đủ 21 Bảng `public` thật)
+# 03 — Thiết kế Cơ sở Dữ liệu Sprint 2 (Đầy đủ 26 Bảng `public` thật)
 
-> **Đối chiếu trực tiếp 49 Supabase migrations** trên nhánh `main` (PR #110–#128, ngày 01/12/2026). Toàn bộ lược đồ gồm **21 bảng `public` thật**: 14 bảng Sprint 1/3 + 5 bảng Nghiệp vụ & Audit bất biến Sprint 2 + 2 bảng Kỹ thuật Demo/Mô phỏng (kèm bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`). **Đã loại bỏ hoàn toàn 2 bảng ảo `DON_HANG` và `VE`** từng xuất hiện nhầm trong bản nháp kế hoạch ban đầu.
+> **Đối chiếu trực tiếp 56 Supabase migrations** trên nhánh `main` (PR #110–#140 + Khớp nối `20261204`, ngày 01/12/2026). Toàn bộ lược đồ gồm **26 bảng `public` thật**: 14 bảng Sprint 1/3 + 5 bảng Dynamic Pricing & Audit bất biến + 2 bảng Kỹ thuật Demo/Mô phỏng + 5 bảng Anti-Bot AI & Quản trị Doanh thu (kèm bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`). **Đã loại bỏ hoàn toàn 2 bảng ảo `DON_HANG` và `VE`** từng xuất hiện nhầm trong bản nháp kế hoạch ban đầu.
 
 ---
 
-## 1. Sơ đồ ERD Toàn hệ thống (21 Bảng `public`)
+## 1. Sơ đồ ERD Toàn hệ thống (26 Bảng `public`)
 
-![ERD Toàn hệ thống 21 bảng public](./images/erd_full_21_tables.png)
+![ERD Toàn hệ thống 26 bảng public](./images/erd_full_21_tables.png)
 
 *(Vector: [erd_full_21_tables.svg](./images/erd_full_21_tables.svg))*
 
 ---
 
-## 2. Sơ đồ ERD Chi tiết Phân hệ Sprint 2 (12 Bảng liên quan trực tiếp)
+## 2. Sơ đồ ERD Chi tiết Phân hệ Sprint 2 (17 Bảng liên quan trực tiếp)
 
 ![ERD chi tiết phân hệ Sprint 2](./images/erd_sprint2_subsystem.png)
 
@@ -109,15 +109,16 @@ erDiagram
 
 ---
 
-## 3. Phân loại đầy đủ 21 Bảng `public` thật
+## 3. Phân loại đầy đủ 26 Bảng `public` thật
 
 | Nhóm | Số bảng | Danh sách bảng |
 |---|:---:|---|
 | **1. Nền tảng Sprint 1** | 12 | `TO_CHUC`, `HO_SO_NGUOI_DUNG`, `THANH_VIEN_TO_CHUC`, `DIA_DIEM`, `PHIEN_BAN_SO_DO`, `SU_KIEN` (+`DA_AN`), `CAU_HINH_SU_KIEN` (+`YeuCauXacMinhOTP`), `SUAT_DIEN`, `NGHE_SI`, `SU_KIEN_NGHE_SI`, `KHU_VUC` (+`GiaGoc`), `GHE` (+`NgayCapNhatTrangThai`) |
-| **2. Giữ chỗ & Vé Sprint 3/2** | 2 | `GIU_CHO` (+`NguoiDungID`, `DaGiaHan`, `MocOtpDaDung`), `CHI_TIET_GIU_CHO` (+`MaVe`, `DonGiaChot`) |
+| **2. Giữ chỗ & Vé Sprint 3/2** | 2 | `GIU_CHO` (+`NguoiDungID`, `DaGiaHan`, `MocOtpDaDung`), `CHI_TIET_GIU_CHO` (+`MaVe`, `DonGiaChot`, `1..20/đơn`) |
 | **3. Nghiệp vụ & Audit bất biến Sprint 2** | 5 | `QUY_TAC_GIA`, `DE_XUAT_GIA`, `NHAT_KY_GIA`, `NHAT_KY_DINH_GIA`, `NHAT_KY_CAU_HINH_MUA_VE` |
 | **4. Kỹ thuật Demo & Mô phỏng Sprint 2** | 2 | `MO_PHONG_GHE`, `CAU_HINH_DEMO` *(0 FK, bị RLS chặn đọc/ghi từ client, chỉ truy cập qua `SECURITY DEFINER` RPC)* |
-| **Tổng cộng** | **21** | **0 bảng ảo** (xác nhận không tồn tại bảng `DON_HANG` hay `VE`) |
+| **5. Anti-Bot AI & Quản trị Doanh thu (PR #130–#140)** | 5 | `MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`, `GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU` |
+| **Tổng cộng** | **26** | **0 bảng ảo** (xác nhận không tồn tại bảng `DON_HANG` hay `VE`) |
 
 ---
 
@@ -159,3 +160,16 @@ Không thêm bảng mới; 21 bảng `public` giữ nguyên.
 | `20261201110000_bo_khu_vip_platinum_2_va_doi_ten` | Xóa khu `VIP_PLATINUM_2` của SUPER CONCERT 2026 (khai báo 2000 chỗ nhưng không có ghế, không hiện trên sơ đồ); đổi tên `VIP Platinum 1` thành `VIP Platinum`. | `NHAT_KY_GIA` là nhật ký bất biến (trigger `chan_sua_xoa_nhat_ky_gia` và FK `RESTRICT`). Migration tắt trigger **một lần, trong đúng một giao dịch**, chỉ xóa nhật ký của khu đã kiểm tra chưa từng bán vé (không có `GHE`, không có `CHI_TIET_GIU_CHO`), rồi bật lại. Có thể chạy lại mà không đổi gì. pgTAP 5 ca. |
 | `20261201120000_an_su_kien_hanou` | Chuyển sự kiện Hanou sang `DA_AN`. | Không xóa dữ liệu. |
 | `20261201130000_chan_trong_so_ba_so_khong` | `luu_quy_tac_gia` từ chối ba trọng số cùng bằng 0 khi quy tắc đang bật (`QUY_TAC_GIA_KHONG_HOP_LE`, 22023). | Khi tắt quy tắc, (0, 0, 0) vẫn hợp lệ. |
+
+---
+
+## 7. Mở rộng PR #130–#140 & Khớp nối (`20261204090000`)
+
+Bổ sung **5 bảng mới** (`MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`, `GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU`) nâng tổng số bảng `public` từ 21 lên **26 bảng** và tổng migrations lên **56 migrations**:
+
+| Migration | Nội dung chính | Ghi chú khớp nối |
+|---|---|---|
+| `20261202090000`–`20261202093000` | Anti-Bot AI (`MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`), Module A (`GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU`), `chi_so_doanh_thu()` | 4 triggers trên `GIU_CHO` & `DE_XUAT_GIA`; chi tiết xem `04_SPRINT2_ANTIBOT_AI.md`. |
+| `20261203090000_gioi_han_ve_theo_don` (PR #137) | Đổi giới hạn vé sang kiểm tra theo từng đơn (`SoVeToiDaMoiDon` `1..20`, `chk_giucho_soluong BETWEEN 1 AND 20`), bỏ cộng dồn đa đơn. | Khớp `purchaseLimitError.js` & `SeatMapSection.tsx`. |
+| `20261203100000_huy_de_xuat_khi_doi_cau_hinh` (PR #138) | `NHAT_KY_DINH_GIA` thêm `'HET_HIEU_LUC_DO_DOI_CAU_HINH'`; trigger `trg_huy_de_xuat_khi_doi_cau_hinh` tự động chuyển đề xuất `PENDING` sang `EXPIRED` (`HUY_DO_DOI_CAU_HINH`) khi sửa `QUY_TAC_GIA`. | Đồng bộ `stm_s2_de_xuat_gia` và `act_s2_02_dynamic_pricing_guard`. |
+| `20261204090000_sprint2_khop_noi_chong_bot_doanh_thu` | Thêm `TU_GIU_GIA_BOT_DOANH_THU` vào `NHAT_KY_DINH_GIA`, RPC `ghi_nhat_ky_tu_giu_gia` (chống spam 15 phút), nhánh `TU_GIU_GIA` trong `lay_hoat_dong_su_kien`, và biến `app.demo_otp_verified` trong `xac_nhan_thanh_toan` / `trg_chong_bot_otp_theo_rui_ro` cho `@demo.vn`. | 8 pgTAP checks trong `supabase/tests/sprint2_khop_noi_chong_bot_doanh_thu.sql`. |

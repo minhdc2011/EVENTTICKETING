@@ -1,6 +1,6 @@
 # 01 — Danh mục Use Case & Ma trận Truy vết Sprint 2
 
-> **Mục tiêu:** Liên kết xuyên suốt từ Yêu cầu chức năng/phi chức năng (`FR`/`NFR`) → Use Case → 21 bảng ERD thật → Lớp thiết kế B-C-E → Sequence / Activity Diagram → Migration & Kiểm thử tự động.
+> **Mục tiêu:** Liên kết xuyên suốt từ Yêu cầu chức năng/phi chức năng (`FR`/`NFR`) → Use Case (18 UC) → 26 bảng ERD thật → Lớp thiết kế B-C-E → Sequence / Activity / DFD → Migration & Kiểm thử tự động.
 
 ---
 
@@ -17,7 +17,7 @@
 | Mã UC | Tên Use Case | Tác nhân | FR / NFR | Dữ liệu & Nghiệp vụ cốt lõi (khớp mã nguồn) |
 |---|---|---|---|---|
 | **UC-T2-01** | Giữ chỗ 5 phút & Xác minh OTP khi thanh toán | Khán giả | FR-T2-01, FR-T2-04, NFR-04 | `tao_giu_cho_theo_suat` (không check OTP); `xac_nhan_thanh_toan` kiểm tra `CAU_HINH_SU_KIEN.YeuCauXacMinhOTP`, trả `42501` để gia hạn 1 lần (`gia_han_giu_cho`, `DaGiaHan=TRUE`) và mở `CheckoutOtpDialog` (OTP tươi `moc_otp_moi_nhat() > GIU_CHO.NgayTao` ghi `MocOtpDaDung`, hoặc mã demo `CAU_HINH_DEMO` cho `@demo.vn`). Đăng xuất khi đang giữ chỗ tự động gọi `huy_giu_cho` qua `holdSessionGuard.js`. |
-| **UC-T2-02** | Kiểm soát hạn mức vé lũy kế (mặc định 4 vé) | Khán giả | FR-T2-02, NFR-02 | `pg_advisory_xact_lock` theo `(NguoiDungID, SuKienID)`; cộng dồn `ACTIVE` + `CONVERTED` so với `CAU_HINH_SU_KIEN.SoVeToiDaMoiDon` (1..20); chốt giá `CHI_TIET_GIU_CHO.DonGiaChot = KHU_VUC.GiaVeNiemYet`. |
+| **UC-T2-02** | Kiểm soát giới hạn vé mỗi đơn (1..20, mặc định 4 vé) | Khán giả | FR-T2-02, NFR-02 | `pg_advisory_xact_lock` theo `(NguoiDungID, SuKienID)`; kiểm tra số lượng từng đơn `<= CAU_HINH_SU_KIEN.SoVeToiDaMoiDon` (`1..20`, bỏ cộng dồn đa đơn theo PR #137); chốt giá `CHI_TIET_GIU_CHO.DonGiaChot = KHU_VUC.GiaVeNiemYet`. |
 | **UC-T2-03** | Xem Ví Vé của tôi (`/my-tickets`) | Khán giả | FR-T2-05 (mở rộng S2) | `MyTickets` → `TicketWalletService.loadMyTickets()` → RPC `ve_cua_toi()` đọc `GIU_CHO ('CONVERTED')` nối `CHI_TIET_GIU_CHO` (`MaVe`, `DonGiaChot`), `GHE`, `KHU_VUC`, `SUAT_DIEN`, `SU_KIEN`. |
 | **UC-T4-01** | Cấu hình Quy tắc giá động: ba ô chính là Giá gốc, giá thấp nhất chấp nhận bán (sàn), giá cao nhất (trần), kèm dòng tóm tắt khung; tốc độ đổi giá tối đa mỗi lần nhập theo % (có tùy chọn không giới hạn) và bước giá, ngưỡng, trọng số nằm ở mục nâng cao. Khung mặc định 70%–150% giá gốc, tốc độ 20% | Ban tổ chức | FR-T4-02 | `OrganizerPricingConfig` (+ `pricingPresets.js`: `tomTatKhungGia`, `bienDoSangPhanTram`) → `PricingService.savePriceRule()` → RPC `luu_quy_tac_gia()` (từ chối ba trọng số cùng bằng 0 khi đang bật, `20261201130000`) upsert `QUY_TAC_GIA` (1–1 `KHU_VUC`) & ghi bất biến `NHAT_KY_DINH_GIA`. |
 | **UC-T4-02** | Tính Đề xuất giá 5 bước | Ban tổ chức | FR-T4-04 | `lay_so_lieu_dinh_gia` đếm cả ghế ngồi (`GHE`) và vé khu đứng (`CHI_TIET_GIU_CHO` thuộc `GIU_CHO = 'CONVERTED'`) trả `r, u, u_exp, Trem`; `PricingEngine.computePriceProposal()` tính 5 bước; `luu_de_xuat_gia` tạo `DE_XUAT_GIA (PENDING)`. |
@@ -39,7 +39,7 @@
 
 ## 3. Ma trận Truy vết Kiến trúc 4 chiều Sprint 2
 
-| Mã UC | Bảng ERD thật (21 bảng) | Lớp B-C-E (`Boundary • Control • Entity`) | Sequence & Activity | Migration & Bằng chứng kiểm thử |
+| Mã UC | Bảng ERD thật (26 bảng) | Lớp B-C-E (`Boundary • Control • Entity`) | Sequence & Activity | Migration & Bằng chứng kiểm thử |
 |---|---|---|---|---|
 | **UC-T2-01** | `GIU_CHO`, `CAU_HINH_SU_KIEN`, `CAU_HINH_DEMO`, `GHE` | `HoldConfirmationDialog`, `CheckoutOtpDialog` • `BookingService`, `OtpService` • `GiuCho`, `CauHinhSuKien`, `CauHinhDemo` | **SD-S2-01**, **ACT-S2-01** | `20261115090000`, `20261124090000`, `20261124100000`, `20261124130000` • pgTAP + Node tests |
 | **UC-T2-02** | `GIU_CHO`, `CHI_TIET_GIU_CHO`, `CAU_HINH_SU_KIEN`, `KHU_VUC` | `OfficialSeatingMap` • `BookingService` • `GiuCho`, `ChiTietGiuCho`, `CauHinhSuKien` | **SD-S2-01**, **ACT-S2-01** | `20261115090000`, `20261124090000` • `pg_advisory_xact_lock` + `DonGiaChot` |
@@ -57,5 +57,5 @@
 | **UC-T4-11** | `GIU_CHO`, `QUY_TAC_GIA`, `DE_XUAT_GIA`, `KHU_VUC`, `NHAT_KY_GIA`, `CAU_HINH_LICH_TINH_GIA` (cấu hình hạ tầng, không thuộc ERD nghiệp vụ) | Edge Function `tinh-gia` • `chuKyTinhGia.js`, `pricingEngine.js` • `DeXuatGia`, `KhuVuc` | **SD-S2-05** | `20261130120000` • pgTAP `sprint2_lich_tinh_gia_va_hoat_dong.sql` (45 ca) • `tests/ham-tinh-gia.test.mjs` (13 ca, gồm so khớp bản sao engine) |
 | **UC-BTC-06** | `CAU_HINH_SU_KIEN`, `NHAT_KY_CAU_HINH_MUA_VE` | `OrganizerPurchaseConfig` • `PurchaseConfigService` • `CauHinhSuKien`, `NhatKyCauHinhMuaVe` | **SD-S2-04** | `20261115100000_sprint2_purchase_config.sql` • `trg_kiem_soat_cau_hinh_mua_ve` |
 | **UC-BTC-07** | `SU_KIEN`, `GIU_CHO` | `OrganizerPortalView` • `OrganizerService` • `SuKien` | **SD-S2-04** | RPC `xoa_su_kien` (`TrangThaiCongBo = 'DA_AN'`) |
-| **UC-T2-04** | `GIU_CHO`, `DIEM_RUI_RO_GIU_CHO`, `MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DE_XUAT_GIA` | `SeatMapSection` • `BookingService` (không đổi) • `DiemRuiRoGiuCho`, `MoHinhAI` | **SD-S2-06**, ACT-S2-03 | `20261202091000_huyen_chong_bot_giu_cho.sql`; `huyen_chong_bot.sql` |
-| **UC-BTC-08** | `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO` | RPC `luu_cau_hinh_chong_bot`, `bao_cao_chong_bot` • `CauHinhChongBot` | **SD-S2-06** | như trên |
+| **UC-T2-04** | `GIU_CHO`, `DIEM_RUI_RO_GIU_CHO`, `MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DE_XUAT_GIA`, `NHAT_KY_DINH_GIA` | `SeatMapSection`, `HoldConfirmationDialog` • `BookingService`, `ChamDiemAIService`, `RevenueGuard` • `DiemRuiRoGiuCho`, `MoHinhAI` | **SD-S2-06**, **ACT-S2-03**, **DFD-AB** | `20261202091000`, `20261204090000` (`TU_GIU_GIA_BOT_DOANH_THU`, `app.demo_otp_verified`) • `tests/khop-noi-chong-bot-flow.test.mjs` |
+| **UC-BTC-08** | `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`, `GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU` | `OrganizerAntiBot`, `OrganizerRevenue` • `AntiBotService`, `DoanhThuService` • `CauHinhChongBot`, `GiaThamChieu`, `KeHoachDoanhThu` | **SD-S2-06**, **DFD-AB** | `20261202091000..20261202093000` • `tests/khop-noi-revenue-guard.test.mjs`, `tests/revenue-guard.test.mjs` |
