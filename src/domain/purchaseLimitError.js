@@ -49,13 +49,6 @@ export function taoLoiVuotGioiHan(chiTiet, cause) {
   if (!hopLe) {
     return new PurchaseLimitError(THONG_BAO_DU_PHONG, {cause});
   }
-  if (hopLe.dangGiu === 0) {
-    return new PurchaseLimitError(`Mỗi đơn chỉ được tối đa ${hopLe.gioiHan} vé. Vui lòng giảm số lượng vé trong đơn.`, {
-      ...hopLe,
-      chiTietHopLe: true,
-      cause,
-    });
-  }
   return new PurchaseLimitError(
     `Bạn đã vượt giới hạn vé: tối đa ${hopLe.gioiHan} vé, đang giữ ${hopLe.dangGiu} vé, còn lại ${hopLe.conLai} vé.`,
     {...hopLe, chiTietHopLe: true, cause},

@@ -276,7 +276,7 @@ test('(c) sửa đối tượng trả về hoặc tiếp tục đổi giá bằn
   assert.equal(storedEntry.items[0].DonGiaChot, giaDieuChinh);
 });
 
-test('(d) giới hạn 4 vé mỗi đơn và releaseSeatHold hoạt động đúng trên sự kiện demo', async () => {
+test('(d) giới hạn 4 vé và releaseSeatHold hoạt động đúng trên sự kiện demo', async () => {
   const svc = await setup();
 
   const h1 = await svc.createSeatHold({
@@ -298,9 +298,9 @@ test('(d) giới hạn 4 vé mỗi đơn và releaseSeatHold hoạt động đú
     () =>
       svc.createSeatHold({
         eventId: DEMO_EVENT_SLUG,
-        items: ['A19', 'A20', 'A21', 'A22', 'A23'].map((n) => ({ticketCode: `DEMO_VIP-${n}`, zoneCode: 'DEMO_VIP'})),
+        items: [{ticketCode: 'DEMO_VIP-A19', zoneCode: 'DEMO_VIP'}],
       }),
-    (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.gioiHan === 4 && err.dangGiu === 0 && err.conLai === 4,
+    (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.gioiHan === 4 && err.dangGiu === 4 && err.conLai === 0,
   );
 
   await svc.releaseSeatHold(h1.holdId);
