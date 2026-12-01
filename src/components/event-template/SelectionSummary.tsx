@@ -249,6 +249,8 @@ export function SelectionSummary({
           <p className="et-hold-note" id="hold-note">
             {hasActiveHold
               ? 'Đang giữ chỗ cho bạn. Nhấn để xem thời gian còn lại, xác nhận thanh toán hoặc hủy giữ.'
+              : selectedSeats.length === 0 && standingLines.length > 0
+              ? `Bạn chọn số lượng vé đứng theo từng khu. Khi bấm Giữ chỗ, hệ thống yêu cầu đăng nhập rồi giữ vé ${holdLabel} cho bạn; sau đó bấm Xác nhận thanh toán (sự kiện bật OTP sẽ gửi mã về email). Vé đứng không có số ghế cố định.`
               : `Bạn xem và chọn ghế tự do. Khi bấm Giữ chỗ, hệ thống yêu cầu đăng nhập rồi giữ ghế ${holdLabel} cho bạn; sau đó bấm Xác nhận thanh toán (sự kiện bật OTP sẽ gửi mã về email). Trước khi giữ chỗ, người khác vẫn có thể chọn ghế bạn đang xem.`}
           </p>
 

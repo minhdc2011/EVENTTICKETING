@@ -20,6 +20,7 @@ import {
   type TrangThaiOtp,
 } from '../../services/otpService';
 import {laTaiKhoanDemo} from '../../domain/loginRequired.js';
+import {maskEmail} from './maskEmail';
 import './OtpVerificationPanel.css';
 
 export type OtpVerificationPanelProps = {
@@ -289,7 +290,7 @@ export function OtpVerificationPanel({
         </p>
       ) : null}
       <p className="et-otp-text">
-        Mã sẽ được gửi tới email của tài khoản đang đăng nhập: <strong>{session.email}</strong>.
+        Mã sẽ được gửi tới email của tài khoản đang đăng nhập: <strong>{maskEmail(session.email)}</strong>.
       </p>
 
       <form className="et-otp-form" onSubmit={xacMinh} noValidate>

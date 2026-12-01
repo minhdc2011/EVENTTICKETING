@@ -661,7 +661,7 @@ function OrganizerDashboard({session}: {session: OrganizerSession}) {
           {state === 'error' && (
             <OrganizerEmptyState
               type="error"
-              message="Không thể tải workspace. Kiểm tra kết nối cơ sở dữ liệu và quyền RLS."
+              message="Không thể tải workspace. Kiểm tra kết nối và quyền truy cập của tài khoản."
               onRetry={refresh}
             />
           )}

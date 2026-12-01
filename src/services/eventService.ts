@@ -348,7 +348,7 @@ export async function loadPublicEvents(): Promise<PublicEventSummary[]> {
         slug: deduplicateSlug(String(e.slug)),
         name: String(e.name),
         slogan: e.slogan ? String(e.slogan) : undefined,
-        description: e.description ? String(e.description) : undefined,
+        description: e.description ? stripTimelineFromDescription(String(e.description)) || undefined : undefined,
         venueName: String(e.venueName || 'Địa điểm tổ chức'),
         startsAt: String(e.startsAt),
         publicationStatus: 'CONG_KHAI' as const,
@@ -399,7 +399,7 @@ export async function loadPublicEvents(): Promise<PublicEventSummary[]> {
     if (legacyError) throw legacyError;
     return (legacyRows ?? []).map((row: Record<string, any>) => applyCuratedEventMedia({
       id: Number(row.SuKienID), slug: legacySlug(row), name: String(row.TenSuKien),
-      slogan: row.Slogan ?? undefined, description: row.MoTaChiTiet ?? undefined,
+      slogan: row.Slogan ?? undefined, description: stripTimelineFromDescription(row.MoTaChiTiet ? String(row.MoTaChiTiet) : '') || undefined,
       venueName: String(row.TenSanVanDong), startsAt: String(row.ThoiGianBatDau),
       publicationStatus: 'CONG_KHAI' as const, category: 'KHAC', showCount: 1,
       artists: [],
@@ -436,7 +436,7 @@ export async function loadPublicEvents(): Promise<PublicEventSummary[]> {
       slug: deduplicateSlug(String(row.Slug)),
       name: String(row.TenSuKien),
       slogan: row.Slogan ?? undefined,
-      description: row.MoTaChiTiet ?? undefined,
+      description: stripTimelineFromDescription(row.MoTaChiTiet ? String(row.MoTaChiTiet) : '') || undefined,
       venueName: String(row.TenSanVanDong),
       startsAt: String(row.ThoiGianBatDau),
       category: String(row.TheLoai || 'KHAC'),

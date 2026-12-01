@@ -281,7 +281,7 @@ export function OrganizerAuthView({
           </button>
 
           <div className="org-auth-footer-note">
-            Quyền xem và cập nhật sự kiện được phân tách an toàn theo từng tổ chức bằng Postgres Row Level Security.
+            Quyền xem và cập nhật sự kiện được phân tách an toàn theo từng tổ chức.
           </div>
         </form>
         {mode === 'login' && (

@@ -176,7 +176,7 @@ export function EventCatalog() {
             </div>
             <div>
               <strong>Phân quyền & Phiên làm việc</strong>
-              <span>Phân tách vai trò an toàn giữa người mua và Ban tổ chức qua RLS</span>
+              <span>Tách riêng quyền của người mua và Ban tổ chức để dữ liệu luôn an toàn</span>
             </div>
           </div>
         </div>
