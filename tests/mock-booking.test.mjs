@@ -34,11 +34,10 @@ function taoBoDemId() {
 }
 
 test('hằng số mockBooking đúng spec', () => {
-  assert.equal(TRAN_VE_MOI_LUOT, 4);
+  assert.equal(TRAN_VE_MOI_LUOT, 20);
   assert.equal(THOI_GIAN_GIU_MS, 300_000);
   assert.equal(GIOI_HAN_MAC_DINH, 4);
 });
-
 test('tinhSoLuongYeuCau xử lý vé ngồi, vé đứng và dữ liệu không hợp lệ', () => {
   assert.equal(tinhSoLuongYeuCau([ghe('A1')]), 1);
   assert.equal(tinhSoLuongYeuCau([ghe('A1'), ghe('A2')]), 2);
@@ -51,127 +50,61 @@ test('tinhSoLuongYeuCau xử lý vé ngồi, vé đứng và dữ liệu không 
   assert.ok(Number.isNaN(tinhSoLuongYeuCau([{ticketCode: 'GA', zoneCode: 'GA', quantity: '2'}])));
 });
 
-test('giữ 2 + 2 rồi lần thứ 3 giữ 1 vé ném PurchaseLimitError 422 với dangGiu=4, conLai=0', () => {
+test('giới hạn theo đơn: hai đơn 2 + 2 liên tiếp đều qua, đơn 5 vé vượt giới hạn 4 (dangGiu=0, conLai=4)', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  const h1 = kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 10,
-    eventId: 'EV_1',
-    items: [ghe('A1'), ghe('A2')],
-    gioiHan: 4,
-  });
+  const h1 = kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [ghe('A1'), ghe('A2')], gioiHan: 4});
   assert.equal(h1.holdId, 'mock-1');
   assert.equal(h1.status, 'ACTIVE');
   assert.equal(h1.eventId, 'EV_1');
   assert.equal(h1.expiresAt, new Date(clock.now() + THOI_GIAN_GIU_MS).toISOString());
 
-  kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 10,
-    eventId: 'EV_1',
-    items: [ghe('A3'), ghe('A4')],
-    gioiHan: 4,
-  });
-  assert.equal(kho.dangGiu('user-1', 1), 4);
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [ghe('A3'), ghe('A4')], gioiHan: 4});
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [ghe('A5')], gioiHan: 4});
+  assert.equal(kho.dangGiu('user-1', 1), 5, 'các đơn không cộng dồn vào hạn mức');
 
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-1',
-        suKienId: 1,
-        suatDienId: 10,
-        eventId: 'EV_1',
-        items: [ghe('A5')],
-        gioiHan: 4,
-      }),
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(5)], gioiHan: 4}),
     (err) => {
       assert.ok(err instanceof PurchaseLimitError);
       assert.equal(err.status, 422);
       assert.equal(err.ma, 'VUOT_GIOI_HAN_VE');
       assert.equal(err.gioiHan, 4);
-      assert.equal(err.dangGiu, 4);
-      assert.equal(err.conLai, 0);
+      assert.equal(err.dangGiu, 0);
+      assert.equal(err.conLai, 4);
       assert.equal(err.chiTietHopLe, true);
+      assert.match(err.message, /Mỗi đơn chỉ được tối đa 4 vé/);
       return true;
     },
   );
 });
-
-test('vé đứng quantity 3 rồi + 2 vượt giới hạn 4 (conLai=1)', () => {
+test('vé đứng: đơn 3 vé rồi đơn 2 vé đều qua; đơn 5 vé vượt giới hạn 4', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 10,
-    eventId: 'EV_1',
-    items: [veDung(3)],
-    gioiHan: 4,
-  });
-  assert.equal(kho.dangGiu('user-1', 1), 3);
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(3)], gioiHan: 4});
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(2)], gioiHan: 4});
+  assert.equal(kho.dangGiu('user-1', 1), 5);
 
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-1',
-        suKienId: 1,
-        suatDienId: 10,
-        eventId: 'EV_1',
-        items: [veDung(2)],
-        gioiHan: 4,
-      }),
-    (err) => {
-      assert.ok(err instanceof PurchaseLimitError);
-      assert.equal(err.status, 422);
-      assert.equal(err.gioiHan, 4);
-      assert.equal(err.dangGiu, 3);
-      assert.equal(err.conLai, 1);
-      return true;
-    },
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(5)], gioiHan: 4}),
+    (err) => err instanceof PurchaseLimitError && err.gioiHan === 4 && err.dangGiu === 0 && err.conLai === 4,
   );
 });
-
-test('hai suất diễn cùng sự kiện cộng dồn theo tài khoản + sự kiện', () => {
+test('hai suất diễn cùng sự kiện: mỗi đơn xét riêng với giới hạn của sự kiện', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 101,
-    eventId: 'EV_1',
-    items: [ghe('A1'), ghe('A2')],
-    gioiHan: 4,
-  });
-  kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 102,
-    eventId: 'EV_1',
-    items: [ghe('B1'), ghe('B2')],
-    gioiHan: 4,
-  });
-  assert.equal(kho.dangGiu('user-1', 1), 4);
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 101, eventId: 'EV_1', items: [ghe('A1'), ghe('A2')], gioiHan: 4});
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 102, eventId: 'EV_1', items: [ghe('B1'), ghe('B2'), ghe('B3')], gioiHan: 4});
+  assert.equal(kho.dangGiu('user-1', 1), 5);
 
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-1',
-        suKienId: 1,
-        suatDienId: 102,
-        eventId: 'EV_1',
-        items: [ghe('B3')],
-        gioiHan: 4,
-      }),
-    (err) => err instanceof PurchaseLimitError && err.dangGiu === 4 && err.conLai === 0,
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 102, eventId: 'EV_1', items: [veDung(5)], gioiHan: 4}),
+    (err) => err instanceof PurchaseLimitError && err.dangGiu === 0 && err.conLai === 4,
   );
 });
-
 test('tài khoản khác hoặc sự kiện khác không ảnh hưởng nhau', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
@@ -212,133 +145,50 @@ test('tài khoản khác hoặc sự kiện khác không ảnh hưởng nhau', (
   assert.equal(kho.dangGiu('user-a', 2), 2);
 });
 
-test('gioiHan 2 và gioiHan 6 (vẫn giữ trần 4 vé mỗi lượt, tổng tối đa 6)', () => {
+test('gioiHan 2 và gioiHan 6: mỗi đơn tối đa đúng bằng giới hạn sự kiện (không còn trần 4 cố định)', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  // gioiHan = 2
-  kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 2,
-    suatDienId: 20,
-    eventId: 'EV_2',
-    items: [ghe('A1'), ghe('A2')],
-    gioiHan: 2,
-  });
+  // gioiHan = 2: đơn 2 vé qua, đơn 3 vé vượt
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 2, suatDienId: 20, eventId: 'EV_2', items: [ghe('A1'), ghe('A2')], gioiHan: 2});
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-1',
-        suKienId: 2,
-        suatDienId: 20,
-        eventId: 'EV_2',
-        items: [ghe('A3')],
-        gioiHan: 2,
-      }),
-    (err) => err instanceof PurchaseLimitError && err.gioiHan === 2 && err.dangGiu === 2 && err.conLai === 0,
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 2, suatDienId: 20, eventId: 'EV_2', items: [veDung(3)], gioiHan: 2}),
+    (err) => err instanceof PurchaseLimitError && err.gioiHan === 2 && err.dangGiu === 0 && err.conLai === 2,
   );
 
-  // gioiHan = 6: mỗi lượt tối đa 4, giữ được 4 + 2 = 6, lượt tiếp theo 1 vé vượt
+  // gioiHan = 6: một đơn 6 vé qua, đơn 7 vé vượt
+  const sau = kho.giuCho({taiKhoanId: 'user-2', suKienId: 6, suatDienId: 60, eventId: 'EV_6', items: [veDung(6)], gioiHan: 6});
+  assert.equal(sau.status, 'ACTIVE');
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-2',
-        suKienId: 6,
-        suatDienId: 60,
-        eventId: 'EV_6',
-        items: [veDung(5)],
-        gioiHan: 6,
-      }),
-    (err) => {
-      assert.equal(err.code, '22023');
-      assert.equal(err.message, 'Moi luot chi duoc giu tu 1 den 4 ve');
-      assert.equal(err instanceof PurchaseLimitError, false);
-      return true;
-    },
-  );
-
-  kho.giuCho({
-    taiKhoanId: 'user-2',
-    suKienId: 6,
-    suatDienId: 60,
-    eventId: 'EV_6',
-    items: [veDung(4)],
-    gioiHan: 6,
-  });
-  kho.giuCho({
-    taiKhoanId: 'user-2',
-    suKienId: 6,
-    suatDienId: 60,
-    eventId: 'EV_6',
-    items: [veDung(2)],
-    gioiHan: 6,
-  });
-  assert.equal(kho.dangGiu('user-2', 6), 6);
-
-  assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-2',
-        suKienId: 6,
-        suatDienId: 60,
-        eventId: 'EV_6',
-        items: [ghe('C1')],
-        gioiHan: 6,
-      }),
-    (err) => err instanceof PurchaseLimitError && err.gioiHan === 6 && err.dangGiu === 6 && err.conLai === 0,
+    () => kho.giuCho({taiKhoanId: 'user-2', suKienId: 6, suatDienId: 60, eventId: 'EV_6', items: [veDung(7)], gioiHan: 6}),
+    (err) => err instanceof PurchaseLimitError && err.gioiHan === 6 && err.dangGiu === 0 && err.conLai === 6,
   );
 });
-
 test('đổi gioiHan sau khi giữ không sửa hold cũ, lần giữ mới dùng giới hạn mới', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  const hold1 = kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 10,
-    eventId: 'EV_1',
-    items: [veDung(3)],
-    gioiHan: 4,
-  });
+  const hold1 = kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(3)], gioiHan: 4});
   const truocKhiDoi = kho.layDanhSach()[0];
   assert.equal(truocKhiDoi.gioiHan, 4);
   assert.equal(truocKhiDoi.status, 'ACTIVE');
 
-  // Hạ giới hạn xuống 2: hold cũ giữ 3 vé vẫn còn nguyên, lần giữ mới 1 vé báo gioiHan=2, dangGiu=3, conLai=0
+  // Hạ giới hạn xuống 2: hold cũ (3 vé) giữ nguyên; đơn mới 3 vé vượt giới hạn mới, đơn 2 vé qua
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-1',
-        suKienId: 1,
-        suatDienId: 10,
-        eventId: 'EV_1',
-        items: [ghe('A4')],
-        gioiHan: 2,
-      }),
-    (err) => err instanceof PurchaseLimitError && err.gioiHan === 2 && err.dangGiu === 3 && err.conLai === 0,
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(3)], gioiHan: 2}),
+    (err) => err instanceof PurchaseLimitError && err.gioiHan === 2 && err.dangGiu === 0 && err.conLai === 2,
   );
-
   const sauKhiDoi = kho.layDanhSach()[0];
   assert.equal(sauKhiDoi, truocKhiDoi);
   assert.equal(sauKhiDoi.holdId, hold1.holdId);
   assert.equal(sauKhiDoi.gioiHan, 4);
   assert.equal(sauKhiDoi.soLuong, 3);
-  assert.equal(kho.dangGiu('user-1', 1), 3);
 
-  // Tăng giới hạn lên 6: hold cũ vẫn 3, lần giữ mới 3 vé thành công
-  const hold2 = kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 10,
-    eventId: 'EV_1',
-    items: [veDung(3)],
-    gioiHan: 6,
-  });
+  // Tăng giới hạn lên 6: đơn mới 6 vé qua
+  const hold2 = kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(6)], gioiHan: 6});
   assert.equal(hold2.status, 'ACTIVE');
-  assert.equal(kho.dangGiu('user-1', 1), 6);
+  assert.equal(kho.dangGiu('user-1', 1), 9);
 });
-
 test('huy() giải phóng số đếm và id lạ bỏ qua không ném', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
@@ -411,54 +261,38 @@ test('tiến đồng hồ đến đúng mốc expiresAt và qua expiresAt thì k
   assert.equal(kho.dangGiu('user-1', 1), 2);
 });
 
-test('mỗi lượt 5 vé hoặc 0 vé ném lỗi 22023 nhưng không phải PurchaseLimitError', () => {
+test('đơn 5 vé vượt giới hạn 4 ném PurchaseLimitError; đơn 0 vé hoặc trống ném 22023', () => {
   const clock = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  for (const items of [[veDung(5)], [ghe('A1'), ghe('A2'), ghe('A3'), ghe('A4'), ghe('A5')], []]) {
+  for (const items of [[veDung(5)], [ghe('A1'), ghe('A2'), ghe('A3'), ghe('A4'), ghe('A5')]]) {
     assert.throws(
-      () =>
-        kho.giuCho({
-          taiKhoanId: 'user-1',
-          suKienId: 1,
-          suatDienId: 10,
-          eventId: 'EV_1',
-          items,
-          gioiHan: 4,
-        }),
-      (err) => {
-        assert.equal(err.code, '22023');
-        assert.equal(err.message, 'Moi luot chi duoc giu tu 1 den 4 ve');
-        assert.equal(err instanceof PurchaseLimitError, false);
-        return true;
-      },
+      () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items, gioiHan: 4}),
+      (err) => err instanceof PurchaseLimitError && err.gioiHan === 4 && err.dangGiu === 0,
     );
   }
+  assert.throws(
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [], gioiHan: 4}),
+    (err) => {
+      assert.equal(err.code, '22023');
+      assert.equal(err.message, 'Moi luot chi duoc giu tu 1 den 20 ve');
+      assert.equal(err instanceof PurchaseLimitError, false);
+      return true;
+    },
+  );
+  assert.throws(
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(21)], gioiHan: 30}),
+    (err) => err.code === '22023' && err.message === 'Moi luot chi duoc giu tu 1 den 20 ve',
+  );
 });
-
 test('gioiHan không hợp lệ fallback về 4 và demVeDangGiu thuần hoạt động độc lập', () => {
   const clock = taoDongHo(1000);
   const kho = taoKhoGiuChoMoPhong({now: clock.now, taoId: taoBoDemId()});
 
-  kho.giuCho({
-    taiKhoanId: 'user-1',
-    suKienId: 1,
-    suatDienId: 10,
-    eventId: 'EV_1',
-    items: [veDung(4)],
-    gioiHan: Number.NaN,
-  });
+  kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(4)], gioiHan: Number.NaN});
   assert.throws(
-    () =>
-      kho.giuCho({
-        taiKhoanId: 'user-1',
-        suKienId: 1,
-        suatDienId: 10,
-        eventId: 'EV_1',
-        items: [ghe('A1')],
-        gioiHan: 0,
-      }),
-    (err) => err instanceof PurchaseLimitError && err.gioiHan === 4 && err.dangGiu === 4 && err.conLai === 0,
+    () => kho.giuCho({taiKhoanId: 'user-1', suKienId: 1, suatDienId: 10, eventId: 'EV_1', items: [veDung(5)], gioiHan: 0}),
+    (err) => err instanceof PurchaseLimitError && err.gioiHan === 4 && err.dangGiu === 0 && err.conLai === 4,
   );
 
   const sampleHolds = [
@@ -469,7 +303,6 @@ test('gioiHan không hợp lệ fallback về 4 và demVeDangGiu thuần hoạt 
   ];
   assert.equal(demVeDangGiu(sampleHolds, 'u1', 1, 1000), 3);
 });
-
 // ---------------------------------------------------------------------------
 // Luồng giữ chỗ trước, OTP xác nhận thanh toán sau: gia hạn một lần và xác nhận thanh toán
 // ---------------------------------------------------------------------------
@@ -521,7 +354,7 @@ test('không gia hạn hoặc xác nhận được giữ chỗ đã hết hạn,
   assert.throws(() => kho.giaHan('khong-co'), (err) => err.ma === 'GIU_CHO_HET_HAN');
 });
 
-test('xacNhan lặp lại thành công (idempotent) và vé đã xác nhận vẫn tính vào giới hạn sau khi hết hạn gốc', () => {
+test('xacNhan lặp lại thành công (idempotent); vé đã xác nhận không tự hết hạn và không chặn đơn mới (giới hạn theo đơn)', () => {
   const dongHo = taoDongHo();
   const kho = taoKhoGiuChoMoPhong({now: dongHo.now, taoId: taoBoDemId()});
   const hold = kho.giuCho({taiKhoanId: 'u1', suKienId: 1, suatDienId: 10, eventId: 'sk-1', items: [ghe('A-01'), ghe('A-02'), ghe('A-03')], gioiHan: 4});
@@ -529,8 +362,6 @@ test('xacNhan lặp lại thành công (idempotent) và vé đã xác nhận v�
   assert.equal(kho.xacNhan(hold.holdId).daXacNhanTruoc, true);
   dongHo.advance(THOI_GIAN_GIU_MS * 3);
   assert.equal(kho.dangGiu('u1', 1), 3, 'vé đã mua không tự hết hạn');
-  assert.throws(
-    () => kho.giuCho({taiKhoanId: 'u1', suKienId: 1, suatDienId: 10, eventId: 'sk-1', items: [ghe('B-01'), ghe('B-02')], gioiHan: 4}),
-    (err) => err instanceof PurchaseLimitError,
-  );
+  const donMoi = kho.giuCho({taiKhoanId: 'u1', suKienId: 1, suatDienId: 10, eventId: 'sk-1', items: [ghe('B-01'), ghe('B-02')], gioiHan: 4});
+  assert.equal(donMoi.status, 'ACTIVE');
 });

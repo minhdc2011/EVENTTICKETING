@@ -1,6 +1,6 @@
 import type {HoldItem, HoldRecord} from '../types/ticketing';
 
-export const TRAN_VE_MOI_LUOT: 4;
+export const TRAN_VE_MOI_LUOT: 20;
 export const THOI_GIAN_GIU_MS: 300_000;
 export const GIOI_HAN_MAC_DINH: 4;
 
