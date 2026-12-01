@@ -149,9 +149,20 @@ export function thuRevenueGuard(ctx, giaMoi) {
   };
 }
 
+/** Thể loại sự kiện: đúng mã CHECK của SU_KIEN.TheLoai (kNN cộng 1,0 vào khoảng cách nếu khác thể loại). */
+export const THE_LOAI_SU_KIEN = [
+  { ma: 'AM_NHAC', nhan: 'Âm nhạc / concert' },
+  { ma: 'SAN_KHAU', nhan: 'Sân khấu' },
+  { ma: 'THE_THAO', nhan: 'Thể thao' },
+  { ma: 'HOI_THAO', nhan: 'Hội thảo' },
+  { ma: 'WORKSHOP', nhan: 'Workshop' },
+  { ma: 'THAM_QUAN', nhan: 'Tham quan' },
+  { ma: 'KHAC', nhan: 'Khác' },
+];
+
 export const TRUONG_THAM_CHIEU = [
   { key: 'tenSuKien', nhan: 'Tên sự kiện', kieu: 'chu' },
-  { key: 'theLoai', nhan: 'Thể loại', kieu: 'chu', goiY: 'CONCERT, FESTIVAL…' },
+  { key: 'theLoai', nhan: 'Thể loại', kieu: 'chon' },
   { key: 'thanhPho', nhan: 'Thành phố', kieu: 'chu' },
   { key: 'ngayDienRa', nhan: 'Ngày diễn ra', kieu: 'ngay' },
   { key: 'sucChua', nhan: 'Sức chứa', kieu: 'so', min: 1, max: 1e6, nguyen: true },
@@ -175,6 +186,9 @@ export function kiemTraThamChieu(form) {
       payload[t.key] = n;
     } else if (t.kieu === 'url') {
       if (!/^https?:\/\/\S+$/.test(raw)) { loi[t.key] = 'Link phải bắt đầu bằng http:// hoặc https://'; continue; }
+      payload[t.key] = raw;
+    } else if (t.kieu === 'chon') {
+      if (!THE_LOAI_SU_KIEN.some((x) => x.ma === raw)) { loi[t.key] = 'Chọn thể loại.'; continue; }
       payload[t.key] = raw;
     } else if (t.kieu === 'ngay') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) { loi[t.key] = 'Chọn ngày.'; continue; }

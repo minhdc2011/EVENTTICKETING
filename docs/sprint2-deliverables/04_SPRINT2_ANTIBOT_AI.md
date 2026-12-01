@@ -209,9 +209,15 @@ Sau đó BTC bật cho từng sự kiện: `select luu_cau_hinh_chong_bot(<SuKie
 | Hòa vốn và kịch bản (A) | % vé cần bán để hòa vốn / đạt mục tiêu, ε, 3 kịch bản lợi nhuận; bảng từng khu: giá hòa vốn (tô đỏ nếu giá hiện tại thấp hơn), P25/P50/P75 thị trường + độ tin cậy, gợi ý sàn–trần; "Xem nguồn" mở các sự kiện tham chiếu có link; form thêm tham chiếu | `tinh_kich_ban_doanh_thu`, `lay_goi_y_khung_gia`, `tinh_gia_tham_chieu`, `them_gia_tham_chieu` |
 | RevenueGuard (B) | Bảng số liệu vòng định giá đang dùng: đang giữ / bán 6 giờ **thô → sạch** (đã bỏ lượt bị AI gắn cờ), còn trống, doanh thu đã chốt, ε, cầu bất thường ("giữ giá"); ô "Thử một mức giá" cho biết RevenueGuard cho phép hay chặn và doanh thu trước/sau | `chi_so_doanh_thu` (+ `revenueGuard.js` chạy ở trình duyệt, chỉ để xem) |
 
+### Dữ liệu giá tham chiếu dùng chung
+
+Migration `20261204100000_huyen_du_lieu_gia_tham_chieu.sql` nạp 55 hạng vé (giá gốc, không phải giá phe vé) của 7 concert tại Hà Nội và TP.HCM, mỗi dòng có link nguồn: BLACKPINK Born Pink (2023), G-DRAGON Übermensch (2025), BIGBANG XX:COSMOS, Tinh Hà "Say Hi" Đêm 3, Mỹ Tâm See The Light Day 2, Hà Anh Tuấn Circus of Friends, Tùng Dương Bay Về Phía Mặt Trời (2026). `ToChucID = NULL` nên mọi BTC đều dùng được; BTC vẫn thêm tham chiếu riêng ở tab Doanh thu. Test: `supabase/tests/huyen_du_lieu_gia_tham_chieu.sql`.
+
+Kết quả kNN với dữ liệu này (CSDL local): khu VVIP 4,5 triệu của SUPER CONCERT 2026 (Mỹ Đình, 40.000 chỗ) → P25/P50/P75 = 5 / 10 / 10,5 triệu, tin cậy **Cao**; khu khán đài 800.000 đ → 1 / 1,3 / 1,5 triệu, tin cậy Cao. Sự kiện DEMO 70 chỗ chỉ đạt tin cậy Trung bình vì không có sự kiện tương tự quy mô nhỏ.
+
 ### Kịch bản demo Module A/B (khoảng 3 phút, nối tiếp demo chống bot)
 
-1. Tab **Doanh thu** → nhập chi phí cố định (ví dụ 8.000.000.000) → **Lưu và tính**: hiện % vé cần bán để hòa vốn, 3 kịch bản, khu nào đang bán dưới giá hòa vốn.
-2. Bấm **Xem nguồn** ở một khu: giá thị trường tính từ các sự kiện tương tự, mỗi dòng có link nguồn.
-3. Sau khi chạy bot (chế độ ≠ Tắt), bấm **Tải lại** ở RevenueGuard: cột "đang giữ" thô cao nhưng sạch thấp; khu bị bot dồn hiện "bất thường: giữ giá" → giá không bị bot đẩy lên.
+1. **Module A, dùng sự kiện lớn** (SUPER CONCERT 2026 hoặc sự kiện có sức chứa hàng chục nghìn ở Hà Nội): tab **Doanh thu** → nhập chi phí cố định (ví dụ 8.000.000.000) → **Lưu và tính**: % vé cần bán để hòa vốn, 3 kịch bản, khu nào đang bán dưới giá hòa vốn, giá thị trường P25/P50/P75 tin cậy Cao.
+2. Bấm **Xem nguồn** ở khu VVIP: các concert tương tự (Tinh Hà Say Hi, Tùng Dương, BIGBANG…), mỗi dòng có link bài báo.
+3. **Module B, dùng sự kiện DEMO đã chạy bot** (chế độ ≠ Tắt): bấm **Tải lại** ở RevenueGuard: cột "đang giữ" thô cao nhưng sạch thấp; khu bị bot dồn hiện "bất thường: giữ giá" → giá không bị bot đẩy lên.
 4. Ô **Thử một mức giá**: chọn khu gần hết chỗ, nhập giá thấp hơn hiện tại → "CHẶN: giảm giá không bù doanh thu"; nhập giá cao hơn ở khu bất thường → "Hệ thống tự GIỮ GIÁ".

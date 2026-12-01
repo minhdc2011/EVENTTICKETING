@@ -41,7 +41,7 @@ test('thử RevenueGuard: gần hết chỗ thì chặn giảm giá; cầu bất
 
 test('form tham chiếu: bắt buộc đủ trường, link http(s), giá có dấu chấm ngăn nghìn', async () => {
   const { kiemTraThamChieu } = await import('../src/domain/doanhThuView.js');
-  const day = { tenSuKien: 'X', theLoai: 'CONCERT', thanhPho: 'Hà Nội', ngayDienRa: '2025-11-08', sucChua: '40000',
+  const day = { tenSuKien: 'X', theLoai: 'AM_NHAC', thanhPho: 'Hà Nội', ngayDienRa: '2025-11-08', sucChua: '40000',
     hangNgheSi: '5', tenHangVe: 'VIP', viTriHangVe: '1', giaVe: '8.000.000', nguonURL: 'https://vnexpress.net/a' };
   const ok = kiemTraThamChieu(day);
   assert.equal(ok.ok, true);
@@ -59,4 +59,11 @@ test('đọc số gõ tay: dấu chấm ngăn nghìn và dấu thập phân', as
   assert.equal(docSoNhap('2,5'), 2.5);
   assert.equal(docSoNhap(' '), null);
   assert.equal(kiemTraKeHoach({ chiPhiCoDinh: '1', phiNenTangPhanTram: '2.5' }).payload.phiNenTangPhanTram, 2.5);
+});
+
+test('form tham chiếu: thể loại phải là mã của SU_KIEN.TheLoai', async () => {
+  const { kiemTraThamChieu, THE_LOAI_SU_KIEN } = await import('../src/domain/doanhThuView.js');
+  assert.deepEqual(THE_LOAI_SU_KIEN.map((x) => x.ma), ['AM_NHAC', 'SAN_KHAU', 'THE_THAO', 'HOI_THAO', 'WORKSHOP', 'THAM_QUAN', 'KHAC']);
+  assert.equal(kiemTraThamChieu({ theLoai: 'CONCERT' }).loi.theLoai, 'Chọn thể loại.');
+  assert.equal(kiemTraThamChieu({ theLoai: 'AM_NHAC' }).loi.theLoai, undefined);
 });

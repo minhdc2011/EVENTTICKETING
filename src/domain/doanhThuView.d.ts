@@ -30,10 +30,11 @@ export function thuRevenueGuard(ctx: Partial<NguCanhDoanhThu> | null | undefined
   | {hopLe: false; loi: string}
   | {hopLe: true; choPhep: boolean; ketLuan: string; truoc: number | null; sau: number | null; canhBao: string[]};
 export type TruongThamChieu = 'tenSuKien' | 'theLoai' | 'thanhPho' | 'ngayDienRa' | 'sucChua' | 'hangNgheSi' | 'tenHangVe' | 'viTriHangVe' | 'giaVe' | 'nguonURL';
-export const TRUONG_THAM_CHIEU: ReadonlyArray<{key: TruongThamChieu; nhan: string; kieu: 'chu' | 'so' | 'url' | 'ngay'; goiY?: string; min?: number; max?: number; nguyen?: boolean}>;
+export const TRUONG_THAM_CHIEU: ReadonlyArray<{key: TruongThamChieu; nhan: string; kieu: 'chu' | 'so' | 'url' | 'ngay' | 'chon'; goiY?: string; min?: number; max?: number; nguyen?: boolean}>;
 export function kiemTraThamChieu(form: Partial<Record<TruongThamChieu, string>>): {
   ok: boolean;
   loi: Partial<Record<TruongThamChieu, string>>;
   payload: Record<string, string | number>;
 };
 export function docSoNhap(v: unknown): number | null;
+export const THE_LOAI_SU_KIEN: ReadonlyArray<{ma: string; nhan: string}>;
