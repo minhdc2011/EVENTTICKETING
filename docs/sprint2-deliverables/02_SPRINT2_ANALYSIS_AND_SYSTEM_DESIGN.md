@@ -17,7 +17,8 @@ flowchart LR
   HT([Hệ thống])
   subgraph S2K["Cụm Khán giả — Giữ chỗ, OTP thanh toán, Ví vé & Chỉ báo giá"]
     T201([UC-T2-01 Giữ chỗ & Xác minh OTP thanh toán])
-    T202([UC-T2-02 Kiểm soát hạn mức 4 vé lũy kế])
+    T202([UC-T2-02 Kiểm soát giới hạn vé mỗi đơn 1..20])
+    T204([UC-T2-04 Chấm điểm Bot, ép OTP & tạm dừng])
     EXT([Gia hạn giữ chỗ +5p 1 lần / Mã Demo])
     T203([UC-T2-03 Xem Ví Vé của tôi])
     T404([UC-T4-04 Xem giá Realtime & % Biến động])
@@ -127,15 +128,27 @@ flowchart TD
 
 ---
 
+### 2.3 ACT-S2-03 & DFD Mức 1: Anti-Bot AI, Module A (Thị trường) & Module B (RevenueGuard)
+
+![ACT-S2-03: Anti-Bot AI Chấm điểm, Ép OTP & RevenueGuard](./images/act_s2_03_antibot_hold_checkout.png)
+
+*(Vector: [act_s2_03_antibot_hold_checkout.svg](./images/act_s2_03_antibot_hold_checkout.svg))*
+
+![DFD Mức 1: Anti-Bot AI, Module A & Module B](./images/dfd_s2_level1_antibot_extension.png)
+
+*(Vector: [dfd_s2_level1_antibot_extension.svg](./images/dfd_s2_level1_antibot_extension.svg))*
+
+---
+
 ## 3. Sơ đồ Lớp Kiến trúc B-C-E (Class Diagrams)
 
-### 3.1 Sơ đồ Lớp B-C-E Trọng tâm Sprint 2 (29 lớp)
+### 3.1 Sơ đồ Lớp B-C-E Trọng tâm Sprint 2 (40 lớp)
 
 ![Sơ đồ Lớp B-C-E trọng tâm Sprint 2](./images/cd_sprint2_bce_focus.png)
 
 *(Vector: [cd_sprint2_bce_focus.svg](./images/cd_sprint2_bce_focus.svg))*
 
-### 3.2 Sơ đồ Lớp B-C-E Toàn hệ thống Sprint 1 + Sprint 2 (44 lớp — 21 bảng Entity thật + 1 Infra)
+### 3.2 Sơ đồ Lớp B-C-E Toàn hệ thống Sprint 1 + Sprint 2 (55 lớp — 26 bảng Entity thật + 1 Infra)
 
 ![Sơ đồ Lớp B-C-E toàn hệ thống](./images/class_diagram_bce_overview.png)
 
@@ -143,9 +156,9 @@ flowchart TD
 
 ---
 
-## 4. Sequence Diagrams Sprint 2 (5 sơ đồ chuẩn `:ObjectName` & B-C-E)
+## 4. Sequence Diagrams Sprint 2 (6 sơ đồ chuẩn `:ObjectName` & B-C-E)
 
-### 4.1 SD-S2-01: Giữ chỗ, Hạn mức 4 vé, Gia hạn & OTP Xác nhận thanh toán
+### 4.1 SD-S2-01: Giữ chỗ (1..20 vé/đơn), Anti-Bot Rate Limit & OTP Xác nhận thanh toán
 
 ![SD-S2-01: Giữ chỗ & OTP thanh toán](./images/sd_s2_01_hold_otp_checkout.png)
 
@@ -355,6 +368,14 @@ sequenceDiagram
 
 ---
 
+### 4.6 SD-S2-06: Anti-Bot AI Chấm điểm Rủi ro, Ép OTP & RevenueGuard HOLD (`UC-T2-04`, `UC-BTC-08`)
+
+![SD-S2-06: Anti-Bot AI & RevenueGuard](./images/sd_s2_06_antibot_scoring_otp_hold.png)
+
+*(Vector: [sd_s2_06_antibot_scoring_otp_hold.svg](./images/sd_s2_06_antibot_scoring_otp_hold.svg))*
+
+---
+
 ## 5. Sơ đồ Trạng thái (State Machine Diagram) — Vòng đời `DE_XUAT_GIA`
 
 ![STM-S2: Vòng đời DE_XUAT_GIA](./images/stm_s2_de_xuat_gia.png)
@@ -366,7 +387,7 @@ stateDiagram-v2
   [*] --> PENDING: luu_de_xuat_gia() [PriceGuard hợp lệ]
   PENDING --> APPROVED: BTC duyệt hoặc hệ thống tự duyệt (tu_duyet_he_thong)
   PENDING --> REJECTED: BTC từ chối (tu_choi_de_xuat_gia)
-  PENDING --> EXPIRED: Quá hạn 120p / Đổi khung giá / Đặt lại thử nghiệm
+  PENDING --> EXPIRED: Quá hạn 120p / Đổi khung giá / Đổi cấu hình (HUY_DO_DOI_CAU_HINH) / Đặt lại thử nghiệm
   APPROVED --> [*]
   REJECTED --> [*]
   EXPIRED --> [*]

@@ -22,7 +22,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createClient as createSupabaseClient} from '@supabase/supabase-js';
 import {computePriceProposal, fillRate, ruleFromQuyTacGia} from '../src/domain/pricingEngine.js';
-import {chayDinhGiaNgayLogic} from '../src/domain/pricingServiceCore.js';
+import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from '../src/domain/pricingServiceCore.js';
 import {layNguCanhDoanhThu} from '../src/domain/revenueGuard.js';
 
 export const CHU_KY_MS = 3600000;
@@ -307,7 +307,7 @@ function thuHepHang(raw) {
 }
 
 function lyDoMacDinh(engine) {
-  return `Đề xuất tự động (r=${((engine.intermediate.fillRate ?? 0) * 100).toFixed(1)}%)`;
+  return formatLyDoDeXuat(engine);
 }
 
 /**
@@ -357,6 +357,20 @@ export function taoIo(client) {
     nguCanhDoanhThu(rows) {
       return layNguCanhDoanhThu(client, rows, (suat, e) =>
         console.warn(`[RevenueGuard] bỏ qua suất ${suat}: ${e?.message ?? e}`));
+    },
+
+    ghiTuGiuGia(row, engine, maChan, ctx) {
+      return client.rpc('ghi_nhat_ky_tu_giu_gia', {
+        p_khu_vuc_id: row.khu_vuc_id,
+        p_ma_chan: maChan,
+        p_gia_hien_hanh: row.gia_hien_hanh,
+        p_gia_thu: engine.proposedPrice ?? engine.intermediate.rawPrice ?? null,
+        p_tham_so: {
+          doanhThuTruoc: engine.doanhThu?.truoc ?? null,
+          doanhThuSau: engine.doanhThu?.sau ?? null,
+          coBatThuong: ctx?.co_bat_thuong === true,
+        },
+      });
     },
 
     async luuDeXuat(row, engine, ngayCapNhat) {

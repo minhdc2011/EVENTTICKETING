@@ -42,6 +42,25 @@ const defaultApprovalServices: ApprovalModeServices = {
 
 type CheDoKhu = 'TAT' | 'THU_CONG' | 'TU_DONG';
 
+const khoaNguongNho = (khuVucId: number) => `eventticketing.nguongTuDuyet.${khuVucId}`;
+
+function docNguongNho(khuVucId: number): string | null {
+  try {
+    const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(khoaNguongNho(khuVucId));
+    return v !== null && /^\d+([.,]\d+)?$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function ghiNguongNho(khuVucId: number, v: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(khoaNguongNho(khuVucId), v);
+  } catch {
+    // trình duyệt chặn lưu trữ: bỏ qua, quay về mặc định
+  }
+}
+
 const moneyFormatter = new Intl.NumberFormat('vi-VN');
 
 type OrganizerPricingConfigProps = {
@@ -121,7 +140,14 @@ export function OrganizerPricingConfig({
     if (row && row.co_quy_tac === true && row.kich_hoat === false) setCheDo('TAT');
     else if (may?.cheDo === 'TU_DONG') setCheDo('TU_DONG');
     else setCheDo('THU_CONG');
-    setNguong(may?.nguongPhanTram !== null && may?.nguongPhanTram !== undefined ? String(may.nguongPhanTram) : '5');
+    // Chế độ thủ công không lưu ngưỡng ở CSDL (ràng buộc NguongTuDuyetPhanTram rỗng), nên nhớ ngưỡng tự duyệt gần nhất của khu
+    // ở trình duyệt để bật lại tự duyệt không bị về mặc định 5%.
+    if (may?.nguongPhanTram !== null && may?.nguongPhanTram !== undefined) {
+      setNguong(String(may.nguongPhanTram));
+      if (selection.khuVucId !== null) ghiNguongNho(selection.khuVucId, String(may.nguongPhanTram));
+    } else {
+      setNguong((selection.khuVucId !== null ? docNguongNho(selection.khuVucId) : null) ?? '5');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection.khuVucId, cheDoMay, rows, chuaLuu]);
 

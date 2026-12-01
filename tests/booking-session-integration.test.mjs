@@ -130,20 +130,18 @@ test('hai người mua có số vé đang giữ độc lập trong cùng sự ki
   const b = await hold(svc, 4);
   assert.equal(b.status, 'ACTIVE');
   await svc.signInBuyer('a@example.com', 'secret1');
-  // Giới hạn theo đơn: đơn 5 vé vượt 4 (không tính vé đã giữ ở đơn trước), đơn 4 vé vẫn qua.
-  await assert.rejects(() => hold(svc, 5), (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.dangGiu === 0 && err.gioiHan === 4 && err.conLai === 4);
-  assert.equal((await hold(svc, 4)).status, 'ACTIVE');
+  await assert.rejects(() => hold(svc, 2), (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.dangGiu === 3 && err.gioiHan === 4);
+  assert.equal((await hold(svc, 1)).status, 'ACTIVE');
 });
 
-test('cùng người mua: nhiều suất của cùng sự kiện không cộng dồn, mỗi đơn xét riêng', async () => {
+test('cùng người mua được cộng dồn qua các suất của cùng sự kiện', async () => {
   const svc = await setup();
   await svc.signUpBuyer('a@example.com', 'secret1');
   setContext(EVENT_A, 1);
   await hold(svc, 2);
   setContext(EVENT_A, 2);
   await hold(svc, 2);
-  assert.equal((await hold(svc, 4)).status, 'ACTIVE');
-  await assert.rejects(() => hold(svc, 5), (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.dangGiu === 0 && err.conLai === 4);
+  await assert.rejects(() => hold(svc, 1), (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.dangGiu === 4 && err.conLai === 0);
 });
 
 test('khác sự kiện không cộng chéo', async () => {
@@ -168,16 +166,16 @@ test('đăng xuất hoặc xóa phiên thì không tạo giữ chỗ dưới dan
   await assert.rejects(() => hold(svc, 1), /đăng nhập/);
 });
 
-test('đổi tài khoản: mỗi đơn xét theo giới hạn sự kiện, không phụ thuộc đơn của tài khoản khác', async () => {
+test('đổi tài khoản: giữ chỗ tính cho tài khoản mới, không tính cho tài khoản cũ', async () => {
   const svc = await setup();
   await svc.signUpBuyer('a@example.com', 'secret1');
   await hold(svc, 2);
   await svc.signUpBuyer('b@example.com', 'secret1');
   await hold(svc, 4);
-  await assert.rejects(() => hold(svc, 5), (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.dangGiu === 0);
+  await assert.rejects(() => hold(svc, 1), (err) => err.dangGiu === 4);
   await svc.signInBuyer('a@example.com', 'secret1');
-  assert.equal((await hold(svc, 4)).status, 'ACTIVE');
-  await assert.rejects(() => hold(svc, 5), (err) => err.ma === 'VUOT_GIOI_HAN_VE' && err.dangGiu === 0);
+  await hold(svc, 2);
+  await assert.rejects(() => hold(svc, 1), (err) => err.dangGiu === 4);
 });
 
 test('phiên BTC không thay thế được phiên người mua', async () => {
@@ -189,8 +187,7 @@ test('phiên BTC không thay thế được phiên người mua', async () => {
   await hold(svc, 2);
   store.set(ORGANIZER_KEY, 'organizer@example.com');
   await hold(svc, 2);
-  // Vẫn dưới danh tính người mua: đơn vượt giới hạn bị từ chối bằng lỗi giới hạn, không phải lỗi đăng nhập.
-  await assert.rejects(() => hold(svc, 5), (err) => err.ma === 'VUOT_GIOI_HAN_VE');
+  await assert.rejects(() => hold(svc, 1), (err) => err.dangGiu === 4);
   store.set(ORGANIZER_KEY, 'other-organizer@example.com');
-  await assert.rejects(() => hold(svc, 5), (err) => err.ma === 'VUOT_GIOI_HAN_VE');
+  await assert.rejects(() => hold(svc, 1), (err) => err.dangGiu === 4);
 });

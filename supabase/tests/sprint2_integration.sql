@@ -251,11 +251,11 @@ SELECT throws_ok(
   $$ SELECT public.tao_giu_cho_theo_suat(
        996101,
        '66666666-0000-0000-0000-000000000003'::uuid,
-       '[{"ticketCode":"T3-INT-H1-OVER","zoneCode":"T3_INT_STAND","quantity":5}]'::jsonb
+       '[{"ticketCode":"T3-INT-H1-OVER","zoneCode":"T3_INT_STAND","quantity":2}]'::jsonb
      ) $$,
   '22023',
   'VUOT_GIOI_HAN_VE',
-  'Gioi han theo don: don 5 ve vuot gioi han 4 throws 22023 VUOT_GIOI_HAN_VE'
+  'Buyer 1 requesting 2 more after holding 3 throws 22023 VUOT_GIOI_HAN_VE'
 );
 
 DO $$
@@ -267,7 +267,7 @@ BEGIN
   PERFORM public.tao_giu_cho_theo_suat(
     996101,
     '66666666-0000-0000-0000-000000000004'::uuid,
-    '[{"ticketCode":"T3-INT-H1-DETAIL","zoneCode":"T3_INT_STAND","quantity":5}]'::jsonb
+    '[{"ticketCode":"T3-INT-H1-DETAIL","zoneCode":"T3_INT_STAND","quantity":2}]'::jsonb
   );
 EXCEPTION WHEN OTHERS THEN
   GET STACKED DIAGNOSTICS
@@ -290,8 +290,8 @@ SELECT is(
      (detail_json->>'conLai')::int
    )
    FROM t3_int_err WHERE step = 'limit_over'),
-  ROW('22023'::text, 'VUOT_GIOI_HAN_VE'::text, 4, 0, 4),
-  'VUOT_GIOI_HAN_VE DETAIL (theo don) reports gioiHan=4, dangGiu=0, conLai=4'
+  ROW('22023'::text, 'VUOT_GIOI_HAN_VE'::text, 4, 3, 1),
+  'VUOT_GIOI_HAN_VE DETAIL reports gioiHan=4, dangGiu=3, conLai=1'
 );
 
 -- [11]

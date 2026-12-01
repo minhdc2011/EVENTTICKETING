@@ -64,6 +64,31 @@ export function dinhDangHoatDong(item) {
       const tt = NHAN_TRANG_THAI_DE_XUAT[String(item.trangThai)] ?? String(item.trangThai ?? '');
       return {...base, nhom: 'DE_XUAT', huong: b > a ? 'TANG' : 'GIAM', text: `Hệ thống đề xuất giá ${ten(item)}: ${vnd.format(a)} → ${vnd.format(b)} đ (${tt}).`};
     }
+    case 'TU_GIU_GIA': {
+      const ma = String(item.maChan ?? '');
+      const lyDoMacDinh =
+        ma === 'TAM_GIU_GIA_CAU_BAT_THUONG'
+          ? 'phát hiện cầu bất thường (AI Anti-Bot), tạm không tăng giá'
+          : ma === 'GIAM_GIA_KHONG_BU_DOANH_THU'
+            ? 'RevenueGuard chặn giảm giá vì không bù được doanh thu dự kiến'
+            : typeof item.lyDo === 'string' && item.lyDo.trim() !== ''
+              ? item.lyDo.trim()
+              : 'tự giữ giá theo quy tắc bảo vệ doanh thu';
+      const giaCu = so(item.giaCu);
+      const giaMoi = so(item.giaMoi);
+      const mucGia =
+        giaCu !== null && giaMoi !== null
+          ? ` (giữ ${vnd.format(giaCu)} đ thay vì ${vnd.format(giaMoi)} đ)`
+          : giaCu !== null
+            ? ` (giữ ${vnd.format(giaCu)} đ)`
+            : '';
+      return {
+        ...base,
+        nhom: 'GIA',
+        huong: null,
+        text: `Hệ thống tự giữ giá ${ten(item)}${mucGia}: ${lyDoMacDinh}.`,
+      };
+    }
     default:
       return null;
   }

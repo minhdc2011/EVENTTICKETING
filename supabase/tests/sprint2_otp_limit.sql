@@ -510,7 +510,7 @@ SELECT throws_ok(
 RESET ROLE;
 
 -- ============================================================================
--- Section 3: Limit 4 per order (not cumulative) across shows, isolation, expired & released (24..34)
+-- Section 3: Limit 4 cumulative across shows, isolation, expired & released (24..34)
 -- ============================================================================
 
 -- buyer_1 already holds 1 ticket on event 997101 (show 997101).
@@ -567,15 +567,15 @@ SELECT set_config('request.jwt.claim.role', 'authenticated', true),
        );
 -- [26]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho_theo_suat(997102, '11111111-0000-0000-0000-000000000011'::uuid, '[{"ticketCode":"T3ST-S2-05","zoneCode":"T3_STAND_S2","quantity":5}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho_theo_suat(997102, '11111111-0000-0000-0000-000000000011'::uuid, '[{"ticketCode":"T3S2-A-02","zoneCode":"T3_SEAT_S2"}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Gioi han theo don: don 5 ve tren show 997102 raises 22023 VUOT_GIOI_HAN_VE (khong cong don cac don truoc)'
+  '5th ticket across multiple calls/shows on show 997102 raises 22023 VUOT_GIOI_HAN_VE'
 );
 -- [27]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho_theo_suat(997101, '11111111-0000-0000-0000-000000000012'::uuid, '[{"ticketCode":"T3ST-S1-06","zoneCode":"T3_STAND_S1","quantity":5}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho_theo_suat(997101, '11111111-0000-0000-0000-000000000012'::uuid, '[{"ticketCode":"T3S1-A-02","zoneCode":"T3_SEAT_S1"}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Gioi han theo don: don 5 ve tren show 997101 also raises 22023 VUOT_GIOI_HAN_VE'
+  '5th ticket on show 997101 also raises 22023 VUOT_GIOI_HAN_VE'
 );
 RESET ROLE;
 
@@ -617,9 +617,9 @@ SELECT is(
 );
 -- [30]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho_theo_suat(997102, '11111111-0000-0000-0000-000000000014'::uuid, '[{"ticketCode":"T3ST-S2-07","zoneCode":"T3_STAND_S2","quantity":5}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho_theo_suat(997102, '11111111-0000-0000-0000-000000000014'::uuid, '[{"ticketCode":"T3S2-A-03","zoneCode":"T3_SEAT_S2"}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'buyer_2 don 5 ve tren show 997102 raises 22023 VUOT_GIOI_HAN_VE'
+  'buyer_2 5th ticket on show 997102 raises 22023 VUOT_GIOI_HAN_VE'
 );
 
 -- No cross-event counting: buyer_2 (4/4 on 997101) can hold on event 997102
@@ -749,9 +749,9 @@ SELECT is(
 );
 -- [36]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho_theo_suat(997301, '11111111-0000-0000-0000-000000000020'::uuid, '[{"ticketCode":"T3LOW-02","zoneCode":"T3_LOW_STAND","quantity":3}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho_theo_suat(997301, '11111111-0000-0000-0000-000000000020'::uuid, '[{"ticketCode":"T3LOW-02","zoneCode":"T3_LOW_STAND","quantity":1}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Limit < 4 (2): don 3 ve (don thu hai cua cung tai khoan) raises 22023 VUOT_GIOI_HAN_VE'
+  'Limit < 4 (2): 3rd ticket in second call raises 22023 VUOT_GIOI_HAN_VE'
 );
 
 SELECT set_config('request.jwt.claim.sub', '88888888-8888-4888-8888-000000000012', true),
@@ -763,14 +763,14 @@ SELECT throws_ok(
   'Limit < 4 (2): 3 tickets in single call raises 22023 VUOT_GIOI_HAN_VE'
 );
 
--- Event 997104: SoVeToiDaMoiDon = 6 (khong con tran 4 co dinh moi luot)
+-- Event 997104: SoVeToiDaMoiDon = 6 (cong don theo tai khoan va su kien, tran 20)
 SELECT set_config('request.jwt.claim.sub', '88888888-8888-4888-8888-000000000011', true),
        set_config('request.jwt.claims', '{"role":"authenticated","sub":"88888888-8888-4888-8888-000000000011"}', true);
 -- [38]
 SELECT throws_ok(
   $$ SELECT public.tao_giu_cho_theo_suat(997401, '11111111-0000-0000-0000-000000000022'::uuid, '[{"ticketCode":"T3HIGH-01","zoneCode":"T3_HIGH_STAND","quantity":7}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Limit > 4 (6): don 7 ve vuot gioi han 6'
+  'Limit > 4 (6): single call of 7 tickets exceeds the configured limit of 6'
 );
 
 INSERT INTO t3_otp_res SELECT 'b1_ev4_c1', public.tao_giu_cho_theo_suat(
@@ -793,13 +793,13 @@ SELECT is(
 SELECT is(
   (SELECT res->>'status' FROM t3_otp_res WHERE step = 'b1_ev4_c2'),
   'ACTIVE',
-  'Limit > 4 (6): second call of 2 tickets succeeds (khong cong don)'
+  'Limit > 4 (6): second call of 2 tickets succeeds (cumulative 6)'
 );
 -- [41]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho_theo_suat(997401, '11111111-0000-0000-0000-000000000025'::uuid, '[{"ticketCode":"T3HIGH-04","zoneCode":"T3_HIGH_STAND","quantity":8}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho_theo_suat(997401, '11111111-0000-0000-0000-000000000025'::uuid, '[{"ticketCode":"T3HIGH-04","zoneCode":"T3_HIGH_STAND","quantity":1}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Limit > 4 (6): don 8 ve raises 22023 VUOT_GIOI_HAN_VE'
+  'Limit > 4 (6): 7th ticket raises 22023 VUOT_GIOI_HAN_VE'
 );
 RESET ROLE;
 
@@ -828,9 +828,9 @@ SELECT is(
 );
 -- [44]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho_theo_suat(997501, '11111111-0000-0000-0000-000000000027'::uuid, '[{"ticketCode":"T3DEF-02","zoneCode":"T3_DEF_STAND","quantity":5}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho_theo_suat(997501, '11111111-0000-0000-0000-000000000027'::uuid, '[{"ticketCode":"T3DEF-02","zoneCode":"T3_DEF_STAND","quantity":1}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Missing config enforces default limit=4 per order (don 5 ve)'
+  'Missing config enforces default limit=4 on 5th ticket'
 );
 RESET ROLE;
 
@@ -971,9 +971,9 @@ SELECT set_config('request.jwt.claim.sub', '88888888-8888-4888-8888-000000000012
        );
 -- [53]
 SELECT throws_ok(
-  $$ SELECT public.tao_giu_cho(997101, '11111111-0000-0000-0000-000000000032'::uuid, '[{"ticketCode":"T3ST-S1-07","zoneCode":"T3_STAND_S1","quantity":5}]'::jsonb) $$,
+  $$ SELECT public.tao_giu_cho(997101, '11111111-0000-0000-0000-000000000032'::uuid, '[{"ticketCode":"T3S1-A-05","zoneCode":"T3_SEAT_S1"}]'::jsonb) $$,
   '22023', 'VUOT_GIOI_HAN_VE',
-  'Adapter tao_giu_cho does not bypass per-order limit (22023)'
+  'Adapter tao_giu_cho does not bypass per-account/event limit (22023)'
 );
 
 -- buyer_4 khong co OTP: giu cho qua adapter da thanh cong nhung xac nhan thanh toan bi tu choi

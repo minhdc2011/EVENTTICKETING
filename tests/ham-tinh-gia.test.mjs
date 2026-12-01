@@ -188,7 +188,7 @@ test('docThamSo đọc cấu hình, bỏ giá trị rác; docMocDoiGia tách đ�
     },
   });
   const tham = await docThamSo(mk({CAU_HINH_LICH_TINH_GIA: [{Khoa: 'GIAN_CACH_DOI_GIA_PHUT', GiaTri: '10'}, {Khoa: 'KHOI_DONG_GIAM_PHUT', GiaTri: 'rác'}]}));
-  assert.deepEqual(tham, {GIAN_CACH_DOI_GIA_PHUT: 10, KHOI_DONG_GIAM_PHUT: 5});
+  assert.deepEqual(tham, {GIAN_CACH_DOI_GIA_PHUT: 10, KHOI_DONG_GIAM_PHUT: 5, TU_CHOI_NGHI_PHUT: 15});
   const m = await docMocDoiGia(mk({NHAT_KY_GIA: [
     {KhuVucID: 1, LoaiBienDong: 'DUYET_DE_XUAT_AI', ThoiGianApDung: '2026-11-30T05:10:00Z'},
     {KhuVucID: 1, LoaiBienDong: 'KHOI_TAO', ThoiGianApDung: '2026-11-30T05:20:00Z'},
@@ -198,4 +198,42 @@ test('docThamSo đọc cấu hình, bỏ giá trị rác; docMocDoiGia tách đ�
   assert.equal(m.get(1).batKyGanNhat, Date.parse('2026-11-30T05:20:00Z'));
   assert.equal(m.get(2).thatGanNhat, null);
   assert.equal((await docMocDoiGia(mk({}), [])).size, 0);
+});
+
+test('sau khi BTC từ chối một đề xuất phải nghỉ TU_CHOI_NGHI_PHUT mới đề xuất lại (từ chối không đổi giá)', async () => {
+  const t = {GIAN_CACH_DOI_GIA_PHUT: 3, KHOI_DONG_GIAM_PHUT: 5, TU_CHOI_NGHI_PHUT: 15};
+  const mocTuChoi = (phutTruoc) => new Map([[1, {thatGanNhat: null, batKyGanNhat: null, tuChoiGanNhat: BAY_GIO - phutTruoc * PHUT}]]);
+  const vuaTuChoi = apChuKy(engineTang, dong(), mocTuChoi(4), t, BAY_GIO);
+  assert.equal(vuaTuChoi.shouldPropose, false, '4 phút sau từ chối chưa được đề xuất lại (trước đây hiện lại sau ~3 phút)');
+  assert.ok(vuaTuChoi.skipReasons.includes('DANG_NGHI_SAU_KHI_TU_CHOI'));
+  assert.equal(apChuKy(engineTang, dong(), mocTuChoi(16), t, BAY_GIO).shouldPropose, true, 'đủ 15 phút thì đề xuất lại');
+  // khu khác không bị ảnh hưởng, và không có từ chối thì giữ nguyên hành vi cũ
+  assert.equal(apChuKy(engineTang, dong({khu_vuc_id: 2}), mocTuChoi(1), t, BAY_GIO).shouldPropose, true);
+  assert.equal(THAM_SO_MAC_DINH.TU_CHOI_NGHI_PHUT, 15);
+});
+
+test('docMocDoiGia ghi nhận lần từ chối gần nhất theo khu; bỏ qua trạng thái khác và lỗi đọc', async () => {
+  const mk = (bang, loiDeXuat = false) => ({
+    from: (ten) => {
+      const b = {
+        select: () => b,
+        in: () => b,
+        then: (res) => Promise.resolve(ten === 'DE_XUAT_GIA' && loiDeXuat ? {data: null, error: {message: 'x'}} : {data: bang[ten] ?? [], error: null}).then(res),
+      };
+      return b;
+    },
+  });
+  const bang = {
+    NHAT_KY_GIA: [],
+    DE_XUAT_GIA: [
+      {KhuVucID: 1, TrangThaiDuyet: 'REJECTED', ThoiGianDuyet: '2026-11-30T05:10:00Z'},
+      {KhuVucID: 1, TrangThaiDuyet: 'REJECTED', ThoiGianDuyet: '2026-11-30T05:25:00Z'},
+      {KhuVucID: 1, TrangThaiDuyet: 'APPROVED', ThoiGianDuyet: '2026-11-30T05:40:00Z'},
+      {KhuVucID: 2, TrangThaiDuyet: 'REJECTED', ThoiGianDuyet: null},
+    ],
+  };
+  const m = await docMocDoiGia(mk(bang), [1, 2]);
+  assert.equal(m.get(1).tuChoiGanNhat, Date.parse('2026-11-30T05:25:00Z'));
+  assert.equal(m.has(2), false);
+  assert.equal((await docMocDoiGia(mk(bang, true), [1])).size, 0, 'lỗi đọc thì không có quãng nghỉ, không ném');
 });

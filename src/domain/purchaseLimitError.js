@@ -1,4 +1,5 @@
 export const MA_VUOT_GIOI_HAN = 'VUOT_GIOI_HAN_VE';
+export const MA_GIU_CHO_QUA_NHANH = 'GIU_CHO_QUA_NHANH';
 export const PG_CODE = '22023';
 export const HTTP_STATUS = 422;
 
@@ -48,20 +49,38 @@ export function taoLoiVuotGioiHan(chiTiet, cause) {
   if (!hopLe) {
     return new PurchaseLimitError(THONG_BAO_DU_PHONG, {cause});
   }
-  if (hopLe.dangGiu === 0) {
-    return new PurchaseLimitError(`Mỗi đơn chỉ được tối đa ${hopLe.gioiHan} vé. Vui lòng giảm số lượng vé trong đơn.`, {
-      ...hopLe,
-      chiTietHopLe: true,
-      cause,
-    });
-  }
   return new PurchaseLimitError(
     `Bạn đã vượt giới hạn vé: tối đa ${hopLe.gioiHan} vé, đang giữ ${hopLe.dangGiu} vé, còn lại ${hopLe.conLai} vé.`,
     {...hopLe, chiTietHopLe: true, cause},
   );
 }
 
+export class HoldRateLimitError extends Error {
+  constructor(message = 'Bạn thao tác giữ ghế quá nhanh. Vui lòng đợi ít phút rồi thử lại.', {cause} = {}) {
+    super(message);
+    this.name = 'HoldRateLimitError';
+    this.ma = MA_GIU_CHO_QUA_NHANH;
+    this.status = 429;
+    if (cause !== undefined) this.cause = cause;
+  }
+}
+
+export function laLoiGiuChoQuaNhanh(err) {
+  if (!err || typeof err !== 'object') return false;
+  if (err.ma === MA_GIU_CHO_QUA_NHANH) return true;
+  const message = typeof err.message === 'string' ? err.message.trim() : '';
+  return String(err.code ?? '') === 'P0001' && message.includes(MA_GIU_CHO_QUA_NHANH);
+}
+
 export function chuanHoaLoiGiuCho(err) {
+  if (laLoiGiuChoQuaNhanh(err)) {
+    if (err instanceof HoldRateLimitError) return err;
+    const detail = typeof err?.details === 'string' && err.details.trim() !== '' ? err.details.trim() : null;
+    const msg = detail
+      ? `Bạn đã đạt giới hạn tần suất giữ ghế (${detail}). Vui lòng đợi ít phút rồi thử lại.`
+      : undefined;
+    return new HoldRateLimitError(msg, {cause: err});
+  }
   if (!laLoiVuotGioiHan(err)) return err;
   if (err instanceof PurchaseLimitError) return err;
   return taoLoiVuotGioiHan(docChiTietGioiHan(err.details), err);

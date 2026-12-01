@@ -14,7 +14,7 @@ Kiểm thử: `supabase/tests/huyen_chong_bot.sql` (22), `huyen_module_a.sql` (1
 | Luồng Sprint 2 | Hành vi bot | Hậu quả |
 |---|---|---|
 | UC-T2-01 Giữ chỗ 5 phút | Giữ ghế hàng loạt rồi bỏ, lặp lại (*denial of inventory*); vào ngay giây đầu mở bán | Fan thấy "hết ghế" giả; ghế bị khóa liên tục |
-| UC-T2-02 Hạn mức 4 vé | Nhiều tài khoản cho một người | Lách hạn mức |
+| UC-T2-02 Giới hạn vé/đơn (1..20) | Nhiều tài khoản cho một người | Lách giới hạn đơn |
 | UC-T4-02 / T4-11 Engine giá | Lượt giữ của bot đẩy tỉ lệ lấp đầy và tốc độ bán lên | Engine đề xuất **tăng giá sai**, fan trả đắt hơn |
 | UC-T4-08 Tự duyệt | Đề xuất tăng giá do bot được hệ thống tự áp | Giá tăng sai mà không ai nhìn |
 
@@ -81,8 +81,8 @@ Quan hệ với UC cũ: UC-T2-04 **«extend»** UC-T2-01 (điểm mở rộng: t
 flowchart TD
   A([Khán giả chọn ghế]) --> B[RPC tao_giu_cho_theo_suat]
   B --> C{Chế độ = BAO_VE và<br/>≥ N lượt giữ / 10 phút?}
-  C -- có --> C1[Từ chối GIU_CHO_QUA_NHANH<br/>client: 'Không thể giữ ghế lúc này']
-  C -- không --> D[Tạo GIU_CHO + CHI_TIET_GIU_CHO<br/>hạn mức 4 vé như Sprint 2]
+  C -- có --> C1[Từ chối GIU_CHO_QUA_NHANH<br/>client: HoldRateLimitError]
+  C -- không --> D[Tạo GIU_CHO + CHI_TIET_GIU_CHO<br/>giới hạn 1..20 vé mỗi đơn]
   D --> E{Chế độ ≠ TAT?}
   E -- có --> F[Cuối giao dịch: chấm điểm CAU_GIA<br/>lưu DIEM_RUI_RO_GIU_CHO]
   E -- không --> G

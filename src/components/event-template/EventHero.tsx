@@ -176,7 +176,7 @@ export function EventHero({
               <div className="et-poster-info">
                 <span className="et-poster-title">{event.name}</span>
                 <span className="et-poster-date">
-                  Khởi chiếu: {formatDateShort(event.selectedShow.startsAt)}
+                  Ngày diễn: {formatDateShort(event.selectedShow.startsAt)}
                 </span>
               </div>
             </div>

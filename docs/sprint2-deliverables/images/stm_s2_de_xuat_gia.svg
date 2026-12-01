@@ -25,7 +25,7 @@
 <rect x="0" y="0" width="1480" height="760" fill="#F8FAFC"/>
 <rect x="0" y="0" width="1480" height="82" fill="#2A3342"/>
 <text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">SƠ ĐỒ TRẠNG THÁI (STATE MACHINE) — VÒNG ĐỜI ĐỀ XUẤT GIÁ (DE_XUAT_GIA)</text>
-<text x="34" y="60" font-size="12.5" fill="#94A3B8">Trạng thái TrangThaiDuyet trong PostgreSQL (20261112090000, 20261129100000, 20261130100000, 20261130120000)</text>
+<text x="34" y="60" font-size="12.5" fill="#94A3B8">Trạng thái TrangThaiDuyet trong PostgreSQL (20261112..20261130 + PR #130 Bot Guard + PR #138 Huy khi đổi cấu hình)</text>
 <text x="1286.0" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
 <rect x="1302.0" y="20" width="144.0" height="24" rx="12" fill="#F59E0B"/>
 <text x="1374.0" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">State Machine S2</text>
@@ -58,8 +58,8 @@
 <path d="M 996 505 H 1324 Q 1340 505 1340 521 V 547 H 980 V 521 Q 980 505 996 505 Z" fill="#475569"/>
 <text x="1160.0" y="532" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">EXPIRED (Hết hiệu lực)</text>
 <text x="996" y="573" font-size="11.5" fill="#334155">entry / GhiChuDuyet = HET_HAN_TTL_120_PHUT</text>
-<text x="996" y="595" font-size="11.5" fill="#334155">       hoặc CAU_HINH_THU_HEP_KHUNG</text>
-<text x="996" y="617" font-size="11.5" fill="#334155">       hoặc DAT_LAI_THU_NGHIEM</text>
+<text x="996" y="595" font-size="11.5" fill="#334155">       | CAU_HINH_THU_HEP_KHUNG | DAT_LAI_THU_NGHIEM</text>
+<text x="996" y="617" font-size="11.5" fill="#334155">       | HUY_DO_DOI_CAU_HINH (PR #138)</text>
 <polyline points="610,330 690,330 690,205 980,205" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-teal)"/>
 <rect x="645" y="148" width="320" height="48" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
 <text x="805" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">BTC duyệt hoặc hệ thống tự duyệt (tu_duyet_he_thong)</text>

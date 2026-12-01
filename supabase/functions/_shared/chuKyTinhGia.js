@@ -6,7 +6,7 @@
  * Module thuần: nhận `client` kiểu supabase-js (khóa service_role). Chạy được trong Deno (Edge Function) và Node (kiểm thử).
  */
 import {computePriceProposal, ruleFromQuyTacGia} from './pricingEngine.js';
-import {chayDinhGiaNgayLogic} from './pricingServiceCore.js';
+import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from './pricingServiceCore.js';
 import {layNguCanhDoanhThu} from './revenueGuard.js';
 
 const so = (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -54,7 +54,7 @@ export function dauVaoEngine(row) {
   };
 }
 
-export const lyDoMacDinh = (engine) => `Đề xuất tự động (r=${((engine.intermediate.fillRate ?? 0) * 100).toFixed(1)}%)`;
+export const lyDoMacDinh = (engine) => formatLyDoDeXuat(engine);
 
 const loiRpc = (what, error) => new Error(`${what}: ${error.code ?? ''} ${error.message}`);
 
@@ -63,8 +63,10 @@ const loiRpc = (what, error) => new Error(`${what}: ${error.code ?? ''} ${error.
  *  - GIAN_CACH_DOI_GIA_PHUT: sau một lần đổi giá thật của khu, nghỉ ngần này phút mới đề xuất tiếp (chu kỳ định giá).
  *  - KHOI_DONG_GIAM_PHUT: không đề xuất GIẢM giá khi chưa đủ ngần này phút kể từ lúc mở bán, lần đổi hoặc đặt lại gần nhất
  *    (khu vừa mở bán chưa có vé nào bán không có nghĩa là ế).
+ *  - TU_CHOI_NGHI_PHUT: sau khi BTC TỪ CHỐI một đề xuất của khu, nghỉ ngần này phút mới đề xuất lại (từ chối không đổi giá
+ *    nên không tính vào GIAN_CACH_DOI_GIA_PHUT; thiếu quãng nghỉ này thì đề xuất y hệt hiện lại sau vài phút).
  */
-export const THAM_SO_MAC_DINH = Object.freeze({GIAN_CACH_DOI_GIA_PHUT: 3, KHOI_DONG_GIAM_PHUT: 5});
+export const THAM_SO_MAC_DINH = Object.freeze({GIAN_CACH_DOI_GIA_PHUT: 3, KHOI_DONG_GIAM_PHUT: 5, TU_CHOI_NGHI_PHUT: 15});
 
 export async function docThamSo(client) {
   const kq = {...THAM_SO_MAC_DINH};
@@ -82,7 +84,10 @@ export async function docThamSo(client) {
   return kq;
 }
 
-/** Với mỗi khu: thời điểm đổi giá thật gần nhất (không tính KHOI_TAO) và thời điểm có bất kỳ dòng nhật ký giá nào gần nhất. */
+/**
+ * Với mỗi khu: thời điểm đổi giá thật gần nhất (không tính KHOI_TAO), thời điểm có bất kỳ dòng nhật ký giá nào gần nhất
+ * và thời điểm BTC từ chối đề xuất gần nhất (tuChoiGanNhat).
+ */
 export async function docMocDoiGia(client, khuIds) {
   const moc = new Map();
   if (khuIds.length === 0) return moc;
@@ -91,10 +96,26 @@ export async function docMocDoiGia(client, khuIds) {
   for (const r of data ?? []) {
     const t = Date.parse(r.ThoiGianApDung);
     if (!Number.isFinite(t)) continue;
-    const m = moc.get(r.KhuVucID) ?? {thatGanNhat: null, batKyGanNhat: null};
+    const m = moc.get(r.KhuVucID) ?? {thatGanNhat: null, batKyGanNhat: null, tuChoiGanNhat: null};
     if (m.batKyGanNhat === null || t > m.batKyGanNhat) m.batKyGanNhat = t;
     if (r.LoaiBienDong !== 'KHOI_TAO' && (m.thatGanNhat === null || t > m.thatGanNhat)) m.thatGanNhat = t;
     moc.set(r.KhuVucID, m);
+  }
+  // Quãng nghỉ sau từ chối chỉ là tiện ích: lỗi đọc thì bỏ qua (không có quãng nghỉ), không làm hỏng chu kỳ giá.
+  try {
+    const tc = await client.from('DE_XUAT_GIA').select('KhuVucID,TrangThaiDuyet,ThoiGianDuyet').in('KhuVucID', khuIds).in('TrangThaiDuyet', ['REJECTED']);
+    if (!tc.error) {
+      for (const r of tc.data ?? []) {
+        if (r.TrangThaiDuyet !== 'REJECTED') continue;
+        const t = Date.parse(r.ThoiGianDuyet);
+        if (!Number.isFinite(t)) continue;
+        const m = moc.get(r.KhuVucID) ?? {thatGanNhat: null, batKyGanNhat: null, tuChoiGanNhat: null};
+        if (m.tuChoiGanNhat === null || t > m.tuChoiGanNhat) m.tuChoiGanNhat = t;
+        moc.set(r.KhuVucID, m);
+      }
+    }
+  } catch {
+    // dùng không có quãng nghỉ
   }
   return moc;
 }
@@ -102,9 +123,12 @@ export async function docMocDoiGia(client, khuIds) {
 /** Áp hai tham số trên lên kết quả engine: trả bản không đề xuất (kèm lý do) nếu chưa đến lúc. */
 export function apChuKy(engine, row, moc, tham, bayGio) {
   if (!engine.shouldPropose) return engine;
-  const m = moc.get(row.khu_vuc_id) ?? {thatGanNhat: null, batKyGanNhat: null};
+  const m = moc.get(row.khu_vuc_id) ?? {thatGanNhat: null, batKyGanNhat: null, tuChoiGanNhat: null};
   if (m.thatGanNhat !== null && bayGio - m.thatGanNhat < tham.GIAN_CACH_DOI_GIA_PHUT * 60000) {
     return {...engine, shouldPropose: false, skipReasons: [...engine.skipReasons, 'DANG_NGHI_GIUA_HAI_LAN_DOI']};
+  }
+  if (m.tuChoiGanNhat !== null && bayGio - m.tuChoiGanNhat < (tham.TU_CHOI_NGHI_PHUT ?? 15) * 60000) {
+    return {...engine, shouldPropose: false, skipReasons: [...engine.skipReasons, 'DANG_NGHI_SAU_KHI_TU_CHOI']};
   }
   const giam = typeof engine.proposedPrice === 'number' && engine.proposedPrice < row.gia_hien_hanh;
   if (giam) {
@@ -163,6 +187,18 @@ export async function chayChoSuKien(client, suKienId, {bayGio = Date.now()} = {}
       tinh: (row) => apChuKy(computePriceProposal(dauVaoEngine(row)), row, moc, tham, bayGio),
       // Module B (Huyền): cầu đã lọc + RevenueGuard; lỗi/chưa có migration → như Sprint 2.
       nguCanhDoanhThu: (rows) => layNguCanhDoanhThu(client, rows),
+      ghiTuGiuGia: (row, engine, maChan, ctx) =>
+        client.rpc('ghi_nhat_ky_tu_giu_gia', {
+          p_khu_vuc_id: row.khu_vuc_id,
+          p_ma_chan: maChan,
+          p_gia_hien_hanh: row.gia_hien_hanh,
+          p_gia_thu: engine.proposedPrice ?? engine.intermediate.rawPrice ?? null,
+          p_tham_so: {
+            doanhThuTruoc: engine.doanhThu?.truoc ?? null,
+            doanhThuSau: engine.doanhThu?.sau ?? null,
+            coBatThuong: ctx?.co_bat_thuong === true,
+          },
+        }),
       luuDeXuat: async (row, engine, ngay) => {
         const {data, error} = await client.rpc('luu_de_xuat_gia', {
           p_khu_vuc_id: row.khu_vuc_id,

@@ -1157,6 +1157,17 @@ export type Database = {
           gia_hien_hanh: number; gia_hoa_von: number | null; gia_tham_chieu_p75: number | null
         }[]
       }
+      ghi_nhat_ky_tu_giu_gia: {
+        Args: {
+          p_khu_vuc_id: number
+          p_ma_chan: string
+          p_gia_hien_hanh?: number | null
+          p_gia_thu?: number | null
+          p_tham_so?: Json
+          p_ly_do?: string | null
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
