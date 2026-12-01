@@ -1,0 +1,478 @@
+% Thiết kế schema & RPC: Vé QR động + chuyển nhượng (idea 5), Module A, Module B
+% Biên dịch bằng XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{texgyretermes}[
+  Extension = .otf,
+  UprightFont = *-regular,
+  BoldFont = *-bold,
+  ItalicFont = *-italic,
+  BoldItalicFont = *-bolditalic]
+\setsansfont{DejaVu Sans}
+\setmonofont{Liberation Mono}[Scale=0.85]
+\setmathfont{latinmodern-math.otf}
+
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[obeyspaces,spaces]{url}
+\usepackage{needspace}
+\usepackage{fancyvrb}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{mine}{HTML}{1F6FD1}
+\definecolor{mate}{HTML}{5F6368}
+\definecolor{edge}{HTML}{9AA0A6}
+\definecolor{note}{HTML}{F3F6FA}
+\definecolor{warn}{HTML}{B3261E}
+\definecolor{okc}{HTML}{137333}
+\hypersetup{colorlinks=true,linkcolor=mine,urlcolor=mine}
+
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.3}
+
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}EventTicketing -- Thiết kế schema \& RPC (Huyền)}
+\fancyfoot[R]{\small\color{gray}Trang \thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\.\do\(}
+\makeatother
+
+\newcommand{\notebox}[1]{\colorbox{note}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+{\LARGE\bfseries Thiết kế schema \& RPC: Vé QR động,\\[2pt] chuyển nhượng $\le$ giá gốc, Module A và Module B\par}
+\vspace{4pt}
+{\color{gray}Nguyễn Khánh Huyền \quad·\quad 01/12/2026 \quad·\quad Gửi nhóm EventTicketing (COSH301)\par}
+\vspace{6pt}
+
+\notebox{
+\textbf{Tóm tắt.} Tài liệu này thiết kế ba phần mình nhận làm, kèm migration chạy được trên \code{main} hiện tại:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+  \item \textbf{Idea 5 -- Vé QR động + chuyển nhượng/bán lại chính thức $\le$ giá gốc} (chống phe vé ở \emph{đầu ra}).
+  \item \textbf{Module A -- Giá tham chiếu thị trường (A1) + Revenue Planner (A2)}, chạy trước khi mở bán.
+  \item \textbf{Module B -- Lọc cầu giả (B1) + RevenueGuard (B2)}, chạy mỗi chu kỳ định giá.
+\end{itemize}
+AI xuất hiện ở 5 chỗ (Mục 2): hai mô hình logistic regression giải thích được, một kNN, một dự báo lấp đầy, một ước lượng $\varepsilon$ có shrinkage. Nguyên tắc chung: \textbf{AI không bao giờ tự chặn khách}; nó chỉ yêu cầu xác minh thêm, hạ trọng số tín hiệu, hoặc cảnh báo BTC.
+
+\textbf{Đã kiểm:} 4 migration replay sạch trên 49 migration hiện có; 3 bộ pgTAP mới \textbf{58/58}; 13/13 unit test JS; 26 bộ pgTAP cũ cho kết quả \textbf{y hệt} trước và sau (788 assertion).}
+
+% =====================================================
+\section{Toàn cảnh: các phần nối vào hệ thống thế nào}
+
+\begin{center}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={rounded corners=3pt, align=center, text width=2.0cm,
+              minimum height=1.55cm, inner sep=3pt, line width=0.7pt,
+              execute at begin node=\hyphenpenalty10000\relax},
+  mine/.style={box, draw=mine, line width=1.3pt, fill=mine!10},
+  mate/.style={box, draw=mate, fill=gray!8},
+  have/.style={box, draw=edge, dashed},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=edge, line width=0.75pt},
+  lbl/.style={font=\scriptsize, text=gray, align=center, inner sep=1pt}]
+
+  \node[anchor=west, font=\small\bfseries] at (-1.2, 1.3) {Trước mở bán (Module A)};
+  \node[anchor=west, font=\small\bfseries] at (-1.2,-1.55) {Trong lúc bán (Module B)};
+  \node[anchor=west, font=\small\bfseries] at (-1.2,-4.4) {Sau khi mua (Idea 5)};
+
+  \node[mine] (A1) at (0,0)     {\textbf{A1. Giá tham chiếu}\\[1pt]kNN sự kiện tương tự};
+  \node[mine] (A2) at (3.6,0)   {\textbf{A2. Revenue Planner}\\[1pt]hòa vốn, 3 kịch bản};
+  \node[mate] (T1) at (7.2,0)   {\textbf{Form quy tắc giá}\\[1pt]\code{QUY_TAC_GIA}};
+
+  \node[have] (S)  at (0,-2.85)     {\textbf{Giữ chỗ \& bán}\\[1pt]Sprint 2};
+  \node[mine] (B1) at (3.6,-2.85)   {\textbf{B1. Lọc cầu giả}\\[1pt]AI chấm từng lượt giữ};
+  \node[mate] (T2) at (7.2,-2.85)   {\textbf{Engine}\\[1pt]bước 1--5};
+  \node[mine] (B2) at (10.8,-2.85)  {\textbf{B2. Revenue\-Guard}\\[1pt]bước 6};
+  \node[mate] (T3) at (14.4,-2.85)  {\textbf{Đề xuất}\\[1pt]BTC duyệt};
+
+  \node[have] (P)  at (0,-5.7)     {\textbf{Thanh toán}\\[1pt]\code{CONVERTED}};
+  \node[mine] (V)  at (3.6,-5.7)   {\textbf{Phát hành vé}\\[1pt]\code{VE_DIEN_TU}};
+  \node[mine] (Q)  at (7.2,-5.7)   {\textbf{QR động}\\[1pt]đổi mỗi 30 giây};
+  \node[mine] (C)  at (10.8,-5.7)  {\textbf{Chuyển nhượng / bán lại}\\[1pt]$\le$ giá gốc};
+  \node[mine] (G)  at (14.4,-5.7)  {\textbf{Quét cổng}\\[1pt]đổi vòng / vào cổng};
+
+  \draw[arr] (A1) -- node[lbl, above=2pt] {P25\\P75} (A2);
+  \draw[arr] (A2) -- node[lbl, above=2pt] {(1)\\sàn/trần} (T1);
+  \draw[arr] (S)  -- (B1);
+  \draw[arr] (B1) -- node[lbl, above=2pt] {(2)\\cầu sạch} (T2);
+  \draw[arr] (T2) -- node[lbl, above=2pt] {đề\\xuất} (B2);
+  \draw[arr] (B2) -- node[lbl, above=2pt] {(3)\\cảnh báo} (T3);
+  \draw[arr] (T1) -- (T2);
+  \draw[arr] (P) -- node[lbl, above=2pt] {trigger} (V);
+  \draw[arr] (V) -- (Q);
+  \draw[arr] (Q) -- node[lbl, above=2pt] {khóa\\QR} (C);
+  \draw[arr] (C) -- node[lbl, above=2pt] {xoay\\khóa} (G);
+  \draw[arr] (A2.north) -- ++(0,0.4) -| node[lbl, pos=0.3, above=1pt] {chi phí, giá hòa vốn, P75} (B2.north);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Điểm nối duy nhất với code cũ} là một trigger \code{AFTER UPDATE} mới trên \code{GIU_CHO}: khi giữ chỗ chuyển sang \code{CONVERTED} thì phát hành vé điện tử. Mình không sửa bảng, hàm hay trigger nào đã có. Ba hàm (1)(2)(3) là hợp đồng với phần Dynamic Pricing của teammate (Mục 6).
+
+% =====================================================
+\section{AI nằm ở đâu, và khi AI sai thì sao}
+
+{\small
+\begin{tabularx}{\linewidth}{L{2.6cm} L{3.4cm} Y L{3.6cm}}
+\toprule
+\textbf{Chỗ dùng} & \textbf{Kỹ thuật} & \textbf{AI quyết định gì} & \textbf{Khi AI sai} \\
+\midrule
+Rủi ro chuyển nhượng (idea 5) & Logistic regression, 6 đặc trưng, trả 3 lý do đóng góp lớn nhất & Lượt chuyển vượt ngưỡng phải xác minh OTP mới được gửi & Fan bị hỏi OTP thêm một lần (không mất vé). Phe vé lọt: vẫn bị chặn bởi trần giá gốc + số lần chuyển \\
+Lọc cầu giả (B1) & Logistic regression trên từng lượt giữ chỗ & Hạ trọng số lượt giữ đáng ngờ khi tính tín hiệu cầu cho engine & Không ảnh hưởng người mua; chỉ làm engine tăng giá chậm hơn hoặc nhanh hơn một nhịp \\
+Giá tham chiếu (A1) & kNN có trọng số, phân vị P25/P50/P75 & Gợi ý sàn/trần & BTC vẫn sửa được; luôn hiện nguồn và độ tin cậy \\
+Dự báo lấp đầy (A2) & kNN + điều chỉnh theo $\varepsilon$ & Kịch bản doanh thu, giá hòa vốn & 3 kịch bản thay vì 1 con số \\
+Độ co giãn $\varepsilon$ (B) & Bayesian shrinkage về tiên nghiệm & Mức bán thêm khi đổi giá & Ít dữ liệu thì bám tiên nghiệm $-1{,}2$ \\
+Bất thường ở cổng & Luật trên log quét (không phải ML) & Báo BTC vé nghi ảnh chụp / bán trùng & Chỉ báo cáo, không chặn \\
+\bottomrule
+\end{tabularx}
+}
+
+\textbf{Số liệu mô hình (trung thực).} Hai mô hình logistic được huấn luyện bằng \code{ml/train_models.py} trên \textbf{dữ liệu tổng hợp} (synthetic). Mình cố ý trộn “ca khó”: 25--35\% phe vé trông giống fan (dùng tài khoản người thân, ít vé), 5--6\% fan trông giống bot (fan cuồng, fan club mua hộ). Ngưỡng được chọn để \textbf{tối đa 2\% người dùng thật} bị hỏi thêm:
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+Mô hình & AUC & FPR tại ngưỡng & Recall tại ngưỡng & Precision \\
+\midrule
+\code{RUI_RO_CHUYEN_NHUONG} (ngưỡng 0,579) & 0,81 & 2,0\% & 28\% & 61\% \\
+\code{CAU_GIA} (ngưỡng 0,733) & 0,85 & 2,0\% & 24\% & 68\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Đọc đúng con số:} với FPR 2\%, AI chỉ bắt được khoảng 1/4 ca xấu. Vì vậy AI \emph{không} phải hàng rào chính. Hàng rào chính là \textbf{kinh tế}: vé không bán được quá giá gốc trên kênh chính thức, và QR cũ chết ngay khi đổi chủ, nên mua vé để lướt sóng không còn lãi. AI chỉ làm tăng chi phí cho phần lách ngoài nền tảng. Khi có log thật, chạy lại script với CSV thật (\code{--csv}); trọng số được lưu theo phiên bản trong bảng \code{MO_HINH_AI}, đổi bằng một lệnh \code{UPDATE KichHoat}.
+
+% =====================================================
+\section{Idea 5: Vé QR động + chuyển nhượng/bán lại \texorpdfstring{$\le$}{<=} giá gốc}
+
+\subsection{Vì sao chọn thiết kế này (từ nghiên cứu thị trường VN)}
+\begin{itemize}[leftmargin=*]
+  \item Lừa đảo phổ biến nhất ở VN là \textbf{một mã QR tĩnh bán cho nhiều người}, và mã bị lộ hoặc bị chụp lén ngoài cổng $\Rightarrow$ cần QR \textbf{đổi theo thời gian} và \textbf{chết khi đổi chủ}.
+  \item Hiện việc “pass” vé phải email support để đổi email nhận vé, chỉ một lần $\Rightarrow$ cần \textbf{chuyển nhượng tự phục vụ}, có giới hạn số lần.
+  \item Một số BTC đã yêu cầu chuyển nhượng chỉ qua tính năng chính thức “Tặng vé”/“Resale” $\Rightarrow$ thị trường đã quen \textbf{kênh bán lại chính thức}. Mình thêm \textbf{trần = giá gốc}.
+  \item Chốt chặn thật ở VN là \textbf{đổi vòng tay} và \textbf{đối chiếu CCCD} $\Rightarrow$ hỗ trợ hai hành động quét (\code{DOI_VONG}, \code{VAO_CONG}) và ba mức định danh. \textbf{Không lưu số CCCD.}
+\end{itemize}
+
+\subsection{Schema (6 bảng mới)}
+{\small
+\begin{tabularx}{\linewidth}{L{3.6cm} Y}
+\toprule
+\textbf{Bảng} & \textbf{Cột chính và ràng buộc} \\
+\midrule
+\code{CAU_HINH_VE_DONG} & Theo sự kiện, không có dòng thì dùng mặc định: \code{SoGioMoQrTruocSuat} (48), \code{SoGioKhoaChuyenTruocSuat} (2), \code{SoLanChuyenToiDa} (2), \code{ChoPhepBanLai}, \code{PhiBanLaiPhanTram} (5, tối đa 15), \code{ThoiGianGhepPhut} (10), \code{SoLanDoiThietBiToiDa} (3), \code{YeuCauDinhDanh} $\in$ \{\code{KHONG}, \code{KHI_DOI_VONG}, \code{TAI_CONG}\}. Công tắc tổng vẫn là \code{CAU_HINH_SU_KIEN.ChoPhepChuyenNhuong} có sẵn. \\
+\code{VE_DIEN_TU} & \textbf{1 dòng = 1 người vào cổng} (khu đứng \code{SoLuong}=3 $\to$ 3 vé). \code{ChiTietGiuChoID}+\code{ThuTu} duy nhất; \code{NguoiMuaGocID}, \code{ChuSoHuuID}; \code{GiaGoc} (giá đã chốt lúc mua, là trần bán lại); \code{TrangThai}; \code{KhoaBiMat} (32 byte ngẫu nhiên), \code{PhienBanKhoa}; \code{ThietBiHash} (SHA-256 của device ID, không lưu ID gốc); \code{SoLanChuyen}, \code{SoLanDoiThietBi}. \\
+\code{CHUYEN_NHUONG_VE} & \code{NguoiGuiID} $\ne$ \code{NguoiNhanID}; \code{TrangThai} $\in$ \{\code{CHO_XAC_MINH}, \code{CHO_NHAN}, \code{HOAN_TAT}, \code{DA_HUY}, \code{HET_HAN}\}; \code{DiemRuiRo}, \code{KetQuaAI} (điểm, phiên bản mô hình, lý do); \code{HetHanLuc}. Mỗi vé tối đa 1 lượt đang mở (partial unique index). \\
+\code{TIN_BAN_LAI} & \code{GiaBan}, \code{GiaGocVe}, \code{PhiNenTang}, \code{TienNguoiBanNhan}; \textbf{\code{CHECK (GiaBan <= GiaGocVe)}} ở tầng DB; \code{TrangThai} $\in$ \{\code{DANG_MO}, \code{DA_GHEP}, \code{DA_BAN}, \code{DA_HUY}\}; \code{NguoiMuaID}, \code{HangChoID}, \code{HetHanGhep}. \\
+\code{HANG_CHO_BAN_LAI} & Hàng chờ FIFO theo khu: \code{DANG_CHO} $\to$ \code{DA_GHEP} $\to$ \code{DA_MUA} / \code{BO_LO} / \code{DA_ROI}. \\
+\code{LUOT_QUET_VE} & Mọi lần quét, kể cả mã sai: \code{HanhDong}, \code{KetQua} (9 mã), \code{DiemQuet}, \code{CuaSoToken}. Là dữ liệu cho phát hiện bất thường ở cổng. \\
+\bottomrule
+\end{tabularx}
+}
+
+Cả 6 bảng bật RLS và \code{REVOKE ALL} với \code{anon}, \code{authenticated}: client \textbf{không đọc trực tiếp} được (nhất là \code{KhoaBiMat}), mọi thao tác đi qua RPC \code{SECURITY DEFINER}.
+
+\subsection{Vòng đời một vé}
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize,
+  st/.style={draw=mine, rounded corners=3pt, fill=mine!8, minimum height=0.75cm, inner sep=4pt, align=center},
+  arr/.style={-{Stealth[length=2mm]}, draw=edge, line width=0.7pt},
+  lbl/.style={font=\scriptsize, text=gray, align=center, inner sep=1pt}]
+  \node[st] (H) at (0,0) {\code{CON_HIEU_LUC}};
+  \node[st] (C) at (-5.2,0) {\code{DANG_CHUYEN}};
+  \node[st] (B) at (5.2,0) {\code{DANG_BAN_LAI}};
+  \node[st] (D) at (0,-1.7) {\code{DA_DOI_VONG}};
+  \node[st] (V) at (0,-3.4) {\code{DA_VAO_CONG}};
+  \draw[arr] ([yshift=3pt]H.west) -- node[lbl, above] {\code{tao_chuyen_nhuong}} ([yshift=3pt]C.east);
+  \draw[arr] ([yshift=-3pt]C.east) -- node[lbl, below] {hủy / hết hạn} ([yshift=-3pt]H.west);
+  \draw[arr] ([yshift=3pt]H.east) -- node[lbl, above] {\code{dang_ban_lai}} ([yshift=3pt]B.west);
+  \draw[arr] ([yshift=-3pt]B.west) -- node[lbl, below] {hủy tin} ([yshift=-3pt]H.east);
+  \node[lbl, below=4pt of C] {người nhận chấp nhận:\\đổi chủ, xoay khóa $\to$ \code{CON_HIEU_LUC}};
+  \node[lbl, below=4pt of B] {có người mua:\\đổi chủ, xoay khóa $\to$ \code{CON_HIEU_LUC}};
+  \draw[arr] (H) -- node[lbl, right] {quét \code{DOI_VONG}} (D);
+  \draw[arr] (D) -- node[lbl, right] {quét \code{VAO_CONG}} (V);
+  \draw[arr] ([xshift=0.2cm]H.south west) -- ++(0,-0.35) -| (-1.6,-3.4) -- (V.west);
+  \node[lbl, anchor=east] at (-1.75,-2.55) {quét \code{VAO_CONG}\\(sự kiện không dùng vòng tay)};
+\end{tikzpicture}
+\end{center}
+Khi vé ở \code{DANG_CHUYEN}/\code{DANG_BAN_LAI}: không lấy được khóa QR và quét trả \code{VE_DANG_KHOA}. Người bán không thể vừa rao vừa dùng vé.
+
+\subsection{Mã QR động: định dạng và kiểm tra}
+\begin{Verbatim}[fontsize=\footnotesize, frame=single, framesep=6pt, rulecolor=\color{edge}]
+ET1.<VeID>.<PhienBanKhoa>.<CuaSo>.<MAC>
+  CuaSo = floor(epoch_giay / 30)
+  MAC   = 20 ký tự hex đầu của HMAC-SHA256(KhoaBiMat, "VeID.PhienBan.CuaSo")
+\end{Verbatim}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Chạy offline:} app lấy khóa một lần qua \code{lay_khoa_qr} rồi tự sinh mã mỗi 30 giây bằng Web Crypto (\code{src/domain/qrDong.js}). Ở sân vận động mạng nghẽn vẫn hiện được QR. Unit test chứng minh chữ ký JS \textbf{khớp từng ký tự} với hàm SQL \code{_chu_ky_qr}.
+  \item \textbf{Ảnh chụp hết hạn sau $\le$ 60 giây:} cổng chấp nhận lệch $\pm$1 cửa sổ (bù đồng hồ máy lệch). Mã cũ hơn trả \code{HET_HAN}.
+  \item \textbf{Gắn 1 thiết bị:} lần đầu lấy khóa sẽ lưu hash của device ID; máy thứ hai bị từ chối (\code{VE_DA_GAN_THIET_BI_KHAC}). Đổi máy qua \code{doi_thiet_bi_qr}: xoay khóa nên máy cũ hết dùng được, tối đa 3 lần.
+  \item \textbf{QR chỉ mở trước giờ diễn N giờ} (mặc định 48h, giống “delayed delivery”): trước đó không có gì để chụp và rao bán.
+  \item \textbf{Đổi chủ $\Rightarrow$ xoay khóa:} \code{PhienBanKhoa}+1 và khóa mới. QR của chủ cũ trả \code{PHIEN_BAN_CU}, và báo cáo BTC liệt kê các vé này là “nghi bán trùng”.
+\end{itemize}
+
+\textbf{Kết quả quét} (\code{quet_ve} không ném lỗi với mã sai, luôn ghi log): \code{HOP_LE}, \code{SAI_DINH_DANG}, \code{SAI_CHU_KY}, \code{HET_HAN}, \code{PHIEN_BAN_CU}, \code{DA_SU_DUNG}, \code{VE_DANG_KHOA}, \code{SAI_SU_KIEN}, \code{VE_DA_HUY}. Khi \code{YeuCauDinhDanh} khớp hành động, kết quả trả \code{kiemTraDinhDanh = true} kèm \textbf{họ tên} chủ vé để nhân viên đối chiếu bằng mắt với CCCD. Hệ thống không lưu số CCCD, giúp giảm phạm vi dữ liệu cá nhân nhạy cảm theo Luật BVDLCN.
+
+\subsection{Chuyển nhượng có AI chấm rủi ro}
+Luồng:
+\begin{enumerate}[leftmargin=*,itemsep=0pt]
+  \item Chủ vé gọi \code{tao_chuyen_nhuong(ve, email)}; AI chấm điểm.
+  \item Nếu vượt ngưỡng: trạng thái \code{CHO_XAC_MINH}; người gửi phải gọi \code{xac_minh_chuyen_nhuong} với OTP trong 24h.
+  \item Trạng thái \code{CHO_NHAN}; người nhận gọi \code{nhan_chuyen_nhuong}.
+\end{enumerate}
+
+Luật cứng (không phụ thuộc AI): người nhận phải có tài khoản; không chuyển cho chính mình; tối đa \code{SoLanChuyenToiDa} lần/vé; khóa trước giờ diễn \code{SoGioKhoaChuyenTruocSuat}; \textbf{hạn mức vé/tài khoản áp cho cả người nhận}, nên không thể gom vé qua chuyển nhượng.
+
+{\small
+\begin{tabularx}{\linewidth}{L{3.7cm} Y c}
+\toprule
+\textbf{Đặc trưng} & \textbf{Ý nghĩa} & \textbf{Hệ số} \\
+\midrule
+\code{so_ve_so_huu_suat} & Số vé người gửi đang giữ ở suất này & $+0{,}32$ \\
+\code{ty_le_da_chuyen} & Lượt chuyển 90 ngày / vé đã mua 90 ngày & $+0{,}48$ \\
+\code{log_gio_tu_khi_mua} & Mua xong chuyển ngay là dấu hiệu lướt sóng & $-0{,}26$ \\
+\code{so_nguoi_nhan_30d} & Số người nhận khác nhau trong 30 ngày & $+0{,}27$ \\
+\code{nguoi_nhan_tk_moi} & Tài khoản người nhận tạo < 7 ngày & $+0{,}05$ \\
+\code{log_tuoi_tk_gui_ngay} & Tài khoản người gửi càng lâu năm càng ít rủi ro & $-0{,}11$ \\
+\bottomrule
+\end{tabularx}
+}
+{\small Hệ số tính trên đặc trưng đã chuẩn hóa (z-score), nên so sánh được độ lớn với nhau.}
+
+Người gửi bị hỏi OTP chỉ thấy lý do bằng chữ, không thấy điểm số, để tránh dò ngưỡng. BTC thấy số lượt bị gắn cờ trong \code{bao_cao_ve_dong}.
+
+\subsection{Bán lại \texorpdfstring{$\le$}{<=} giá gốc với hàng chờ công bằng}
+\begin{itemize}[leftmargin=*]
+  \item \code{dang_ban_lai(ve, gia)}: \code{gia} $\le$ \code{GiaGoc} (kiểm ở RPC \emph{và} \code{CHECK} ở bảng). Phí nền tảng \textbf{trừ vào người bán}: người mua trả đúng giá niêm yết của tin, không bao giờ quá giá gốc.
+  \item Người muốn mua vào \code{vao_hang_cho_ban_lai(khu)}. Khi có tin, hệ thống \textbf{ghép ngay người đầu hàng} (FIFO, bỏ qua người đã chạm hạn mức) và giữ tin cho họ \code{ThoiGianGhepPhut}. Người khác gọi mua tin này sẽ nhận \code{TIN_DANG_GIU_CHO_NGUOI_KHAC}, nên \textbf{bot không “bắn tỉa” được vé bán lại}.
+  \item Quá hạn ghép: người đó bị \code{BO_LO}, tin mở lại và ghép người kế tiếp. Người bán hủy tin: người đang được ghép quay lại hàng với thứ tự cũ vì họ không có lỗi.
+  \item \code{mua_ve_ban_lai}: đổi chủ, xoay khóa. Thanh toán dùng cùng cơ chế demo như luồng mua chính; cổng thanh toán và chi trả cho người bán nằm ngoài phạm vi sprint này.
+\end{itemize}
+
+\needspace{8\baselineskip}
+\subsection{Danh sách RPC (idea 5)}
+{\small
+\begin{longtable}{L{4.3cm} L{2.0cm} p{9.2cm}}
+\toprule
+\textbf{RPC} & \textbf{Ai gọi} & \textbf{Việc làm / lỗi nghiệp vụ} \\
+\midrule
+\endhead
+\code{luu_cau_hinh_ve_dong(sk, jsonb)} & BTC biên tập & Upsert cấu hình; trường thiếu giữ giá trị cũ. \\
+\code{quet_ve(sk, ma, hanh_dong, diem)} & Thành viên BTC & Kiểm mã, chuyển trạng thái, ghi log. \code{KHONG_CO_QUYEN}. \\
+\code{bao_cao_ve_dong(sk)} & Thành viên BTC & Vé theo trạng thái, chuyển nhượng bị AI gắn cờ, bán lại, kết quả quét, \code{veNghiAnhChup} ($\ge$2 lần mã hết hạn), \code{veNghiBanTrung} (có mã phiên bản cũ). \\
+\code{ve_dien_tu_cua_toi()} & Người mua & Vé đang sở hữu kèm \code{qrMoLuc}, \code{khoaChuyenLuc}, số lần chuyển còn lại. \\
+\code{lay_khoa_qr(ve, thiet_bi)} & Chủ vé & \code{QR_CHUA_MO}, \code{VE_DA_GAN_THIET_BI_KHAC}, \code{VE_DANG_KHOA}. \\
+\code{doi_thiet_bi_qr(ve, thiet_bi)} & Chủ vé & Xoay khóa, gắn máy mới. \code{HET_LUOT_DOI_THIET_BI}. \\
+\code{tao_chuyen_nhuong(ve, email)} & Chủ vé & AI chấm điểm. \code{HET_LUOT_CHUYEN_NHUONG}, \code{DA_QUA_HAN_CHUYEN_NHUONG}, \code{NGUOI_NHAN_CHUA_CO_TAI_KHOAN}. \\
+\code{xac_minh_chuyen_nhuong(id)} & Người gửi & Cần OTP $\le$ 24h (\code{da_xac_minh_otp()} của Sprint 2). \\
+\code{nhan_chuyen_nhuong(id)} & Người nhận & Đổi chủ + xoay khóa. \code{VUOT_HAN_MUC_VE}; quá hạn trả \code{HET_HAN}. \\
+\code{huy_chuyen_nhuong(id)} & Gửi hoặc nhận & Trả vé về \code{CON_HIEU_LUC}. \\
+\code{dang_ban_lai(ve, gia)} & Chủ vé & \code{GIA_BAN_VUOT_GIA_GOC}, \code{SU_KIEN_KHONG_CHO_BAN_LAI}. \\
+\code{huy_ban_lai(tin)} & Người bán & Người đang được ghép quay lại hàng chờ. \\
+\code{vao_hang_cho_ban_lai(khu)} / \code{roi_hang_cho_ban_lai(khu)} & Người mua & Trả vị trí trong hàng và tin được ghép (nếu có). \\
+\code{mua_ve_ban_lai(tin)} & Người được ghép (hoặc ai cũng được khi hàng trống) & \code{TIN_DANG_GIU_CHO_NGUOI_KHAC}, \code{UU_TIEN_HANG_CHO}, \code{VUOT_HAN_MUC_VE}. \\
+\code{bao_tri_ve_dong()} & \code{service_role} (cron) & Hết hạn chuyển nhượng quá hạn, ghép lại bán lại. \\
+\bottomrule
+\end{longtable}
+}
+
+% =====================================================
+\section{Module A: Giá tham chiếu (A1) + Revenue Planner (A2)}
+
+\subsection{Schema}
+{\small
+\begin{tabularx}{\linewidth}{L{3.6cm} Y}
+\toprule
+\code{GIA_THAM_CHIEU} & Dữ liệu thị trường \textbf{nhập tay có nguồn} (\code{NguonURL} bắt buộc, không scrape): thể loại, thành phố, sức chứa, \code{HangNgheSi} (1--5), \code{TenHangVe}, \code{ViTriHangVe} (0 = rẻ nhất, 1 = đắt nhất), \code{GiaVe}, \code{TyLeLapDay} (nếu biết), \code{NgayDienRa}. \code{ToChucID} NULL là dữ liệu chung do ADMIN nhập; có giá trị là dữ liệu riêng của BTC đó. \\
+\code{KE_HOACH_DOANH_THU} & Một dòng mỗi suất: \code{ChiPhiCoDinh} ($F$), \code{ChiPhiBienDoiMoiVe} ($c$), \code{PhiNenTangPhanTram} ($f$), \code{LoiNhuanMucTieu} ($L$), \code{HangNgheSi}, \code{DoCoGianMacDinh} ($\varepsilon_0$, mặc định $-1{,}2$, trong $[-5; -0{,}1]$). \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection{A1 -- kNN tìm sự kiện tương tự}
+Với mỗi khu vực, vị trí hạng vé được suy ra từ thứ tự giá trong suất (khu đắt nhất = 1, rẻ nhất = 0). Khoảng cách tới một dòng tham chiếu:
+\begin{align*}
+d = {}& 1{,}0\,[\text{khác thể loại}] + 0{,}6\,\frac{|\ln(SC/SC')|}{\ln 10} + 0{,}8\,\frac{|H-H'|}{4}\\
+& + 1{,}2\,|v-v'| + 0{,}3\,[\text{khác thành phố}] + 0{,}2\min(\text{số năm},3)
+\end{align*}
+Lấy $k$ dòng gần nhất (mặc định 7), trọng số $w = 1/(d+0{,}1)$, rồi tính \textbf{phân vị có trọng số} P25/P50/P75. Độ tin cậy là \code{CAO} khi có $\ge$5 mẫu và khoảng cách trung bình < 0,8; \code{TRUNG_BINH} khi có $\ge$3 mẫu; còn lại là \code{THAP} (khi đó không dùng để gợi ý sàn/trần). Kết quả luôn kèm danh sách láng giềng và nguồn, để BTC biết “vì sao ra con số này”.
+
+\subsection{A2 -- Dự báo lấp đầy, hòa vốn, gợi ý khung giá}
+\[
+s_z = \operatorname{clip}\!\Big(\bar s_{\text{ref}} \cdot \big(p_z / P50_z\big)^{\varepsilon},\ 0{,}05,\ 1\Big)
+\qquad
+s^{*} = \frac{F}{\sum_z N_z\,\big(p_z(1-f) - c\big)}
+\qquad
+p^{\text{HV}}_z = \frac{c + F_z / (N_z s_z)}{1-f}
+\]
+$\bar s_{\text{ref}}$ là tỉ lệ lấp đầy trung bình có trọng số của các láng giềng (mặc định 0,75). $F_z$ là phần chi phí cố định phân bổ theo doanh thu niêm yết của khu. \code{tinh_kich_ban_doanh_thu} trả 3 kịch bản (×0,7 / ×1 / ×1,15), $s^{*}$, tỉ lệ đạt mục tiêu lợi nhuận, và cảnh báo \code{KHONG_THE_HOA_VON_KE_CA_BAN_HET} khi $s^{*} > 1$.
+
+\textbf{Gợi ý sàn/trần} (hợp đồng (1)): sàn = $\max(p^{\text{HV}}, 0{,}85\cdot P25)$, trần = $1{,}2\cdot P75$ (không có dữ liệu thị trường thì $1{,}5\cdot$ giá). Cả hai được làm tròn 1.000đ và \textbf{ép thỏa ràng buộc của \code{QUY_TAC_GIA}} ($0 <$ sàn $\le$ giá gốc $\le$ trần). Test gọi thẳng \code{luu_quy_tac_gia} của teammate bằng gợi ý và không vi phạm ràng buộc nào.
+
+\textbf{Ví dụ từ test} (sân 20.000 chỗ, $F$ = 8 tỷ, $c$ = 50k, $f$ = 5\%, mục tiêu lãi 2 tỷ):
+\begin{center}\small
+\begin{tabular}{lrrrrrl}
+\toprule
+Khu & Giá & P50 & Lấp đầy dự báo & Giá hòa vốn & Sàn / trần gợi ý & Nguồn \\
+\midrule
+VIP (1.000) & 3,0tr & 2,5tr & 72\% & 2,11tr & 2,113tr / 3,84tr & \code{HOA_VON} \\
+CAT1 (4.000) & 1,5tr & 1,6tr & 96\% & 0,83tr & 1,36tr / 3,0tr & \code{THI_TRUONG} \\
+GA (10.000) & 0,8tr & 0,7tr & 71\% & 0,61tr & 0,608tr / 1,92tr & \code{HOA_VON} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Hòa vốn khi lấp đầy 51,9\%, đạt mục tiêu khi lấp đầy 64,9\%. Lợi nhuận theo 3 kịch bản: 0,65 / 4,36 / 5,66 tỷ.
+
+\subsection{RPC Module A}
+{\small
+\begin{tabularx}{\linewidth}{L{5.2cm} Y}
+\toprule
+\code{them_gia_tham_chieu(to_chuc, jsonb)} & BTC biên tập (dữ liệu riêng) hoặc ADMIN (dữ liệu chung). \\
+\code{luu_ke_hoach_doanh_thu(suat, jsonb)} & Chủ sở hữu/quản trị BTC (\code{co_quyen_dinh_gia} của Sprint 2). \\
+\code{tinh_gia_tham_chieu(khu, k)} & Trả P25/P50/P75, độ tin cậy, láng giềng + nguồn. \\
+\code{tinh_kich_ban_doanh_thu(suat)} & $s^{*}$, 3 kịch bản, giá hòa vốn từng khu, cảnh báo. \\
+\code{lay_goi_y_khung_gia(suat)} & \textbf{Hợp đồng (1).} Không có kế hoạch và không có dữ liệu thị trường thì trả rỗng. \\
+\bottomrule
+\end{tabularx}
+}
+
+% =====================================================
+\section{Module B: Lọc cầu giả (B1) + RevenueGuard (B2)}
+
+\subsection{B1 -- AI chấm từng lượt giữ chỗ}
+Mỗi lượt giữ \code{ACTIVE} được chấm bằng mô hình \code{CAU_GIA}. Đặc trưng được tính \emph{tại thời điểm tạo lượt giữ}:
+{\small
+\begin{tabularx}{\linewidth}{L{3.6cm} Y c}
+\toprule
+\code{log_tuoi_tk_gio} & Tuổi tài khoản lúc giữ (bot hay dùng tài khoản mới tạo) & $-0{,}40$ \\
+\code{so_giu_cho_24h} & Số lượt giữ của tài khoản trong 24h (giữ rồi bỏ để chiếm tồn kho) & $+0{,}35$ \\
+\code{ty_le_het_han_7d} & Tỉ lệ lượt giữ hết hạn/bị bỏ trong 7 ngày (fan cũng bỏ giỏ 30--60\%, nên đây chỉ là tín hiệu yếu) & $+0{,}32$ \\
+\code{so_tk_cung_phien} & Số tài khoản dùng chung một phiên trình duyệt & $+0{,}19$ \\
+\code{log_giay_tu_mo_ban} & Giữ ngay giây đầu sau mở bán & $-0{,}51$ \\
+\code{so_ve_trong_giu} & Số vé trong lượt giữ & $+0{,}14$ \\
+\bottomrule
+\end{tabularx}
+}
+Trọng số của lượt giữ: vượt ngưỡng $\to 0$; điểm 0,5 tới ngưỡng $\to 1-\text{điểm}$; còn lại $\to 1$. \code{so_giu_sach} $= \sum$ \code{SoLuong}·trọng số. \code{so_ban_6h_sach} = số bán 6h thô trừ phần vé từ lượt giữ bị gắn cờ. \code{co_bat_thuong} bật khi sạch < 70\% thô. \textbf{Không có lượt mua nào bị chặn}: B1 chỉ làm sạch \emph{tín hiệu} đưa vào engine.
+
+Thiếu dữ liệu thì đặc trưng nhận giá trị trung bình, tức là trung tính. Ví dụ \code{ty_le_het_han_7d} của tài khoản chưa từng giữ chỗ không bị coi là 0 hay 1.
+
+\subsection{Ước lượng độ co giãn \texorpdfstring{$\varepsilon$}{epsilon}}
+Mỗi lần đổi giá đã quá 24h cho một quan sát $e_i = \ln(q_{\text{sau}}/q_{\text{trước}}) / \ln(p_{\text{mới}}/p_{\text{cũ}})$, kẹp trong $[-5; 1]$, với $q$ là số vé bán trong 24h trước/sau. Sau đó rút về tiên nghiệm:
+\[
+\hat\varepsilon = \operatorname{clip}\!\Big(\frac{\sum_i e_i + k\,\varepsilon_0}{n + k},\ -5,\ -0{,}1\Big),\qquad k = 3
+\]
+Ví dụ trong test: một lần tăng 10\% làm số bán 24h giảm từ 8 xuống 4, cho $e = -7{,}3$, kẹp còn $-5$. Kết quả $\hat\varepsilon = (-5 + 3 \cdot (-1{,}2))/4 = -2{,}15$: dữ liệu mới chỉ chiếm 25\%, nên một quan sát nhiễu không kéo $\varepsilon$ đi quá xa.
+
+\subsection{Hợp đồng (2): \texttt{chi\_so\_doanh\_thu(suat)}}
+Trả một dòng mỗi khu. Chín trường của v1 đúng như đã thống nhất; mình đề xuất \textbf{thêm 6 trường} (chỉ thêm, không đổi ý nghĩa trường cũ) để RevenueGuard cảnh báo được: \code{so_giu_tho}, \code{so_ban_6h_tho}, \code{ve_con_trong}, \code{gia_hien_hanh}, \code{gia_hoa_von}, \code{gia_tham_chieu_p75}. Số thô được tính \textbf{y hệt} \code{lay_so_lieu_dinh_gia}; test kiểm \code{so_giu_tho} = \code{n_hold} của teammate.
+
+\code{ve_du_kien_con_lai} = $\min\big(\text{còn trống},\ \tfrac{\text{bán 6h sạch}}{6}\cdot t_{\text{còn lại}}\big)$. Nếu có kế hoạch, lấy trung bình với dự báo Module A: $N s_z - \text{đã bán}$.
+
+\subsection{B2 -- \texttt{evaluateRevenue} (JS, bước 6 của engine)}
+\[
+q_1 = \min\!\big(q_0\,(p_1/p_0)^{\varepsilon},\ \text{còn trống}\big),\qquad
+R_{\text{trước}} = R_{\text{chốt}} + p_0 q_0,\qquad R_{\text{sau}} = R_{\text{chốt}} + p_1 q_1
+\]
+Giảm giá mà $R_{\text{sau}} < R_{\text{trước}}$ thì mode \code{CHAN} trả \code{allow: false, skipReason: GIAM_GIA_KHONG_BU_DOANH_THU}; mode \code{CANH_BAO} chỉ thêm cảnh báo. Ba cảnh báo khác: \code{DUOI_MUC_HOA_VON}, \code{CAO_HON_THI_TRUONG} (> 1,2·P75), \code{TIN_HIEU_CAU_BAT_THUONG}. RevenueGuard \textbf{không chặn tăng giá}, vì trần đã có PriceGuard của engine lo. Điểm mấu chốt nằm ở \textbf{trần “còn trống”}: còn nhiều ghế và cầu co giãn thì giảm giá được cho qua; gần hết ghế thì giảm giá chỉ mất tiền nên bị chặn.
+
+% =====================================================
+\needspace{16\baselineskip}
+\section{Hợp đồng giao tiếp và phần teammate cần làm}
+
+\begin{Verbatim}[fontsize=\footnotesize, frame=single, framesep=6pt, rulecolor=\color{edge}]
+-- (1) Module A -> form quy tắc giá
+lay_goi_y_khung_gia(p_suat_dien_id BIGINT)
+  -> TABLE(khu_vuc_id, gia_san_goi_y, gia_tran_goi_y, nguon 'HOA_VON'|'THI_TRUONG')
+-- (2) Module B -> lay_so_lieu_dinh_gia
+chi_so_doanh_thu(p_suat_dien_id BIGINT)
+  -> TABLE(khu_vuc_id, doanh_thu_da_chot, so_giu_sach, so_ban_6h_sach,
+           ve_du_kien_con_lai, do_co_gian, co_bat_thuong, trang_thai, phien_ban 'v1',
+           -- đề xuất thêm:
+           so_giu_tho, so_ban_6h_tho, ve_con_trong, gia_hien_hanh,
+           gia_hoa_von, gia_tham_chieu_p75)
+-- (3) Module B -> engine bước 6
+evaluateRevenue(proposal, revenueContext, { mode: 'CHAN' | 'CANH_BAO' })
+  -> { allow, skipReason, warnings[], revenueBefore, revenueAfter }
+\end{Verbatim}
+
+\textbf{Giữ cam kết “bằng Sprint 2”:} tắt mô hình \code{CAU_GIA} thì (2) trả \code{KHONG_LOC} với số sạch = số thô (đã có test). Không có kế hoạch + không có dữ liệu thị trường thì (1) trả rỗng (đã có test). Không có ngữ cảnh thì (3) trả \code{allow: true} và không cảnh báo (đã có test).
+
+\textbf{Phần teammate (nhỏ):}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Định giá:} trong \code{lay_so_lieu_dinh_gia} lấy \code{so_giu_sach}/\code{so_ban_6h_sach} từ (2); gọi \code{evaluateRevenue} sau deadband ở cả 3 nơi gọi engine (\code{pricingService.ts}, \code{mockPricing.js}, \code{run-pricing-cycle.mjs}); form quy tắc giá gọi (1).
+  \item \textbf{Trang “Vé của tôi”:} chuyển sang \code{ve_dien_tu_cua_toi()}, vì sau chuyển nhượng \code{ve_cua_toi()} cũ vẫn hiện vé cho người mua gốc. Mình làm component QR dùng \code{qrDong.js}.
+  \item \textbf{Studio BTC:} thêm trang quét vé (camera $\to$ \code{quet_ve}) và tab cấu hình vé động; mình làm được nếu bạn bận.
+\end{enumerate}
+
+% =====================================================
+\section{Kiểm thử}
+
+{\small
+\begin{tabularx}{\linewidth}{L{4.1cm} c Y}
+\toprule
+\textbf{Bộ test} & \textbf{Kết quả} & \textbf{Kiểm gì} \\
+\midrule
+\code{huyen_ve_dong.sql} & 32/32 & Phát hành 1 vé/người; QR chưa mở; gắn thiết bị; quét hợp lệ / dùng lại / ảnh chụp cũ / chữ ký giả / rác; log mọi lần quét; khóa khi đang chuyển; đổi chủ xoay khóa, QR cũ \code{PHIEN_BAN_CU}; AI vượt ngưỡng $\to$ OTP; bán lại vượt giá gốc bị chặn; FIFO; chống bắn tỉa; hạn mức; quyền. \\
+\code{huyen_module_a.sql} & 14/14 & Rỗng khi chưa có dữ liệu; vị trí hạng; kNN loại sự kiện xa; công thức $s^{*}$; 3 kịch bản; gợi ý thỏa ràng buộc và lưu được bằng \code{luu_quy_tac_gia}; cảnh báo không thể hòa vốn; quyền. \\
+\code{huyen_module_b.sql} & 12/12 & \code{KHONG_LOC} = số thô = \code{n_hold}; bot bị loại, fan giữ ở giây thứ 10 không bị gắn cờ; bất biến sạch $\le$ thô; doanh thu đã chốt; $\varepsilon$ tiên nghiệm và $\varepsilon$ có shrinkage = $-2{,}15$; quyền; \code{service_role} gọi được. \\
+\code{qr-dong.test.mjs}, \code{revenue-guard.test.mjs} & 13/13 & Chữ ký JS = SQL; xoay mỗi 30 giây; đổi phiên bản; parse; RevenueGuard đủ các nhánh. \\
+26 bộ pgTAP cũ & 788 = 788 & Kết quả trước/sau khi thêm 4 migration giống hệt. \\
+\bottomrule
+\end{tabularx}
+}
+
+% =====================================================
+\section{Đánh giá phản biện: giới hạn và rủi ro}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{AI học trên dữ liệu tổng hợp.} Hệ số hiện chỉ minh họa cách hệ thống chạy, chưa phải bằng chứng hiệu quả. Cần log thật của 1--2 đợt bán để huấn luyện lại. Trước đó nên để mô hình ở mức “cảnh báo”.
+  \item \textbf{Vẫn lách được ngoài nền tảng.} Phe vé có thể nhận tiền qua chuyển khoản rồi “tặng” vé. Giới hạn số lần chuyển, hạn mức người nhận, AI + OTP và khóa chuyển trước giờ diễn làm việc này tốn công hơn, nhưng không triệt tiêu được. Muốn chặn hẳn phải bật \code{YeuCauDinhDanh} cho show “nóng”, và cái giá là hàng chờ ở cổng.
+  \item \textbf{Chia sẻ tài khoản.} Gắn 1 thiết bị chặn chụp màn hình và đăng nhập song song, nhưng không chặn được việc giao cả điện thoại hay tài khoản. Đây là giới hạn chung của mọi hệ thống QR động.
+  \item \textbf{Người không có smartphone / pin hết.} Cần quầy hỗ trợ đổi vòng bằng CCCD + mã đơn. BTC có thể in vé cứng ở bước đổi vòng; vé cứng nên dùng QR một lần hoặc chip, vì QR động chỉ dành cho màn hình.
+  \item \textbf{Pháp lý.} Trần giá gốc và phí trừ vào người bán có lợi cho người tiêu dùng (minh bạch giá theo Luật BVQLNTD 2023). Dữ liệu cá nhân được giữ tối thiểu: chỉ hash thiết bị, không lưu CCCD, đúng tinh thần Luật BVDLCN 2025. Quyết định của AI chỉ dẫn tới bước xác minh, không tự động từ chối dịch vụ, và luôn kèm lý do. Đây là hướng an toàn hơn trước các yêu cầu minh bạch của Luật AI. Chi trả tiền cho người bán lại liên quan cổng thanh toán và hóa đơn, cần BTC/đơn vị pháp lý xác nhận trước khi chạy thật.
+  \item \textbf{Hiệu năng.} B1 chấm điểm từng lượt giữ khi gọi \code{chi_so_doanh_thu}. Với vài nghìn lượt giữ đang mở là đủ cho demo. Khi lớn hơn, nên lưu điểm vào một bảng cache lúc tạo lượt giữ.
+\end{itemize}
+
+% =====================================================
+\section{File bàn giao và cách chạy}
+{\small
+\begin{tabularx}{\linewidth}{L{7.3cm} Y}
+\toprule
+\code{sql/20261202090000_huyen_mo_hinh_ai.sql} & Bảng \code{MO_HINH_AI}, \code{cham_diem_ai}, trọng số v1. \\
+\code{sql/20261202091000_huyen_ve_dong_chuyen_nhuong.sql} & Idea 5: 6 bảng, trigger phát hành, 15 RPC + 1 hàm bảo trì. \\
+\code{sql/20261202092000_huyen_module_a_ke_hoach_doanh_thu.sql} & Module A: 2 bảng, 5 RPC. \\
+\code{sql/20261202093000_huyen_module_b_revenue_guard.sql} & Module B: \code{chi_so_doanh_thu}, \code{uoc_luong_do_co_gian}. \\
+\code{js/src/domain/qrDong.js}, \code{revenueGuard.js} & Hàm thuần cho app và engine. \\
+\code{tests/*.sql}, \code{js/tests/*.mjs} & pgTAP + Node test. \\
+\code{ml/train_models.py} & Huấn luyện lại, xuất \code{seed_models.sql}. \\
+\bottomrule
+\end{tabularx}
+}
+
+Chạy: chép 4 file vào \code{supabase/migrations/}, rồi \texttt{supabase db reset} và \texttt{supabase test db}; JS: \texttt{node -{}-test tests/}. Migration không đụng dữ liệu cũ, trừ việc phát hành vé cho các đơn đã \code{CONVERTED} (idempotent).
+
+\end{document}

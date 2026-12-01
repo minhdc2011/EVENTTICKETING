@@ -1131,6 +1131,42 @@ export type Database = {
         Args: { p_de_xuat_id: number; p_ly_do: string }
         Returns: Json
       }
+      // --- Huyền: vé QR động, chuyển nhượng/bán lại (20261202091000) ---
+      ve_dien_tu_cua_toi: { Args: Record<PropertyKey, never>; Returns: Json }
+      lay_khoa_qr: { Args: { p_ve_id: string; p_thiet_bi_id: string }; Returns: Json }
+      doi_thiet_bi_qr: { Args: { p_ve_id: string; p_thiet_bi_id: string }; Returns: Json }
+      tao_chuyen_nhuong: { Args: { p_ve_id: string; p_email_nguoi_nhan: string }; Returns: Json }
+      xac_minh_chuyen_nhuong: { Args: { p_chuyen_nhuong_id: string }; Returns: Json }
+      nhan_chuyen_nhuong: { Args: { p_chuyen_nhuong_id: string }; Returns: Json }
+      huy_chuyen_nhuong: { Args: { p_chuyen_nhuong_id: string }; Returns: Json }
+      dang_ban_lai: { Args: { p_ve_id: string; p_gia_ban: number }; Returns: Json }
+      huy_ban_lai: { Args: { p_tin_id: string }; Returns: Json }
+      vao_hang_cho_ban_lai: { Args: { p_khu_vuc_id: number }; Returns: Json }
+      roi_hang_cho_ban_lai: { Args: { p_khu_vuc_id: number }; Returns: Json }
+      mua_ve_ban_lai: { Args: { p_tin_id: string }; Returns: Json }
+      quet_ve: { Args: { p_su_kien_id: number; p_ma_qr: string; p_hanh_dong: string; p_diem_quet?: string }; Returns: Json }
+      bao_cao_ve_dong: { Args: { p_su_kien_id: number }; Returns: Json }
+      luu_cau_hinh_ve_dong: { Args: { p_su_kien_id: number; p_cau_hinh: Json }; Returns: Json }
+      // --- Huyền: Module A (20261202092000) ---
+      them_gia_tham_chieu: { Args: { p_to_chuc_id: string | null; p_du_lieu: Json }; Returns: Json }
+      luu_ke_hoach_doanh_thu: { Args: { p_suat_dien_id: number; p_ke_hoach: Json }; Returns: Json }
+      tinh_gia_tham_chieu: { Args: { p_khu_vuc_id: number; p_k?: number }; Returns: Json }
+      tinh_kich_ban_doanh_thu: { Args: { p_suat_dien_id: number }; Returns: Json }
+      lay_goi_y_khung_gia: {
+        Args: { p_suat_dien_id: number }
+        Returns: { khu_vuc_id: number; gia_san_goi_y: number; gia_tran_goi_y: number; nguon: string }[]
+      }
+      // --- Huyền: Module B (20261202093000) ---
+      uoc_luong_do_co_gian: { Args: { p_suat_dien_id: number }; Returns: Json }
+      chi_so_doanh_thu: {
+        Args: { p_suat_dien_id: number }
+        Returns: {
+          khu_vuc_id: number; doanh_thu_da_chot: number; so_giu_sach: number; so_ban_6h_sach: number
+          ve_du_kien_con_lai: number; do_co_gian: number; co_bat_thuong: boolean; trang_thai: string
+          phien_ban: string; so_giu_tho: number; so_ban_6h_tho: number; ve_con_trong: number
+          gia_hien_hanh: number; gia_hoa_von: number | null; gia_tham_chieu_p75: number | null
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
