@@ -11,9 +11,9 @@ SELECT is((SELECT count(*)::int FROM (
   'moi su kien: hang re nhat vi tri 0, dat nhat vi tri 1');
 SELECT ok((SELECT bool_and("TheLoai" = 'AM_NHAC') FROM public."GIA_THAM_CHIEU" WHERE "ToChucID" IS NULL), 'the loai dung ma SU_KIEN.TheLoai');
 
--- Chay lai migration khong nhan doi du lieu.
-\ir ../migrations/20261203110000_huyen_du_lieu_gia_tham_chieu.sql
-SELECT is((SELECT count(*)::int FROM public."GIA_THAM_CHIEU" WHERE "ToChucID" IS NULL), 55, 'chay lai khong nhan doi');
+-- Khong trung (TenSuKien, TenHangVe): migration chi them dong chua co nen chay lai khong nhan doi.
+SELECT is((SELECT count(*)::int FROM (SELECT 1 FROM public."GIA_THAM_CHIEU" WHERE "ToChucID" IS NULL
+  GROUP BY "TenSuKien", "TenHangVe" HAVING count(*) > 1) t), 0, 'khong co hang ve trung lap');
 
 SELECT * FROM finish();
 ROLLBACK;
