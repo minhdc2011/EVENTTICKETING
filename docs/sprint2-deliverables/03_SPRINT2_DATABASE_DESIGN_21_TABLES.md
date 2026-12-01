@@ -147,3 +147,15 @@ erDiagram
 - `CAU_HINH_LICH_TINH_GIA` (`20261130120000`): khóa `URL_HAM`, `CRON_SECRET` (bắt buộc), `GIAN_CACH_DOI_GIA_PHUT`, `KHOI_DONG_GIAM_PHUT` (tùy chọn) cho bộ lập lịch phía máy chủ. RLS bật, `REVOKE` cho `anon`/`authenticated`; chỉ hàm `SECURITY DEFINER goi_ham_tinh_gia` và `service_role` đọc. Không thuộc 21 bảng nghiệp vụ; giá trị thật không nằm trong mã nguồn.
 - Hàm mới: `goi_ham_tinh_gia`, `trg_tinh_gia_sau_thanh_toan` (trigger trên `GIU_CHO`), `tu_duyet_he_thong` (chỉ `service_role`), `lay_hoat_dong_su_kien` và `che_email_nguoi_dung` (nhật ký hoạt động, che tên), `bat_che_do_thu_nghiem`, `dat_lai_su_kien_thu_nghiem`.
 - Lịch `pg_cron` `tinh-gia-moi-phut` gọi Edge Function `tinh-gia` mỗi phút.
+
+## 6. Migration dọn dữ liệu và bổ sung ngày 01/12/2026
+
+Không thêm bảng mới; 21 bảng `public` giữ nguyên.
+
+| Migration | Nội dung | Ghi chú |
+|---|---|---|
+| `20261201090000_ton_kho_ve_dung_cong_khai` | RPC `lay_ton_kho_khu_dung(p_suat_dien_id)`: số vé đã đặt của khu đứng (`GIU_CHO` còn hạn `ACTIVE` + `CONVERTED`). Chỉ trả `khu_vuc_id`, `da_dat`; chỉ sự kiện `CONG_KHAI`. | Khu đứng không có dòng `GHE`, nên khán giả cần RPC này để thấy số còn lại đúng. pgTAP 7 ca. |
+| `20261201100000_don_du_lieu_cong_khai_va_so_ghe` | Ẩn sự kiện thử (`UAT `, `TEST `); `KHU_VUC.TongSoGhe` của khu ghế ngồi bằng số ghế thật. | Khai báo sức chứa không còn lệch với sơ đồ. |
+| `20261201110000_bo_khu_vip_platinum_2_va_doi_ten` | Xóa khu `VIP_PLATINUM_2` của SUPER CONCERT 2026 (khai báo 2000 chỗ nhưng không có ghế, không hiện trên sơ đồ); đổi tên `VIP Platinum 1` thành `VIP Platinum`. | `NHAT_KY_GIA` là nhật ký bất biến (trigger `chan_sua_xoa_nhat_ky_gia` và FK `RESTRICT`). Migration tắt trigger **một lần, trong đúng một giao dịch**, chỉ xóa nhật ký của khu đã kiểm tra chưa từng bán vé (không có `GHE`, không có `CHI_TIET_GIU_CHO`), rồi bật lại. Có thể chạy lại mà không đổi gì. pgTAP 5 ca. |
+| `20261201120000_an_su_kien_hanou` | Chuyển sự kiện Hanou sang `DA_AN`. | Không xóa dữ liệu. |
+| `20261201130000_chan_trong_so_ba_so_khong` | `luu_quy_tac_gia` từ chối ba trọng số cùng bằng 0 khi quy tắc đang bật (`QUY_TAC_GIA_KHONG_HOP_LE`, 22023). | Khi tắt quy tắc, (0, 0, 0) vẫn hợp lệ. |

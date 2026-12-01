@@ -1,7 +1,7 @@
 # EVENTTICKETING — BỘ TÀI LIỆU KỸ THUẬT & SƠ ĐỒ SPRINT 2
 
 > **Đơn vị đào tạo:** Trường Đại học Ngoại thương — Khoa Công nghệ và Khoa học Dữ liệu  
-> **Đối chiếu mã nguồn:** Nhánh `main` (PR #110–#128, ngày 01/12/2026) — **49 Supabase migrations**, **21 bảng `public` thật** (+ bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`).
+> **Đối chiếu mã nguồn:** Nhánh `main` (PR #110–#128, ngày 01/12/2026) — **49 Supabase migrations**, **21 bảng `public` thật** (+ bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`). Kiểm thử: **1.155 Node tests**, **26 tệp pgTAP (1.037 kiểm tra CSDL)**.
 
 ---
 
