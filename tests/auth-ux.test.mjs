@@ -63,7 +63,7 @@ test('Criterion 2: Organizer signup retains email confirmation notice without un
 
   // Confirmation email message is set when !result.hasSession
   assert.match(signupCode, /!result\.hasSession/);
-  assert.match(signupCode, /Tài khoản đã được tạo thành công! Vui lòng kiểm tra email để xác thực tài khoản trước khi đăng nhập\./);
+  assert.match(signupCode, /Vui lòng kiểm tra email để xác thực tài khoản\. Sau đó cần Quản trị viên kích hoạt quyền Ban tổ chức/);
   assert.match(signupCode, /setMode\('login'\)/);
 
   // In OrganizerPortal, refreshSession is non-destructive and does not set loading to true

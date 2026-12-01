@@ -17,7 +17,7 @@ const MESSAGES = {
   WRONG_PORTAL_BUYER:
     'Tài khoản Ban tổ chức không đăng nhập tại cổng người mua vé. Vui lòng đăng nhập tại Cổng Ban tổ chức (/organizer/login).',
   WRONG_PORTAL_ORGANIZER:
-    'Tài khoản người mua vé không có quyền vào Cổng Ban tổ chức. Vui lòng đăng nhập tại trang người mua vé (/login).',
+    'Tài khoản này chưa có quyền Ban tổ chức. Nếu bạn vừa đăng ký Ban tổ chức, vui lòng chờ Quản trị viên kích hoạt; hoặc đăng nhập tại trang người mua vé (/login).',
 };
 
 export class AccountAccessError extends Error {

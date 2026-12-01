@@ -253,10 +253,15 @@ export function kePhachDeXuatGia(p) {
   const dungSai = Math.max(buoc ?? 0, cur * 0.005, 1);
   const khongBiSanTran = !sanChanLanNay && !tranChanLanNay;
   const khopBienDo = sauBienDo !== null && Math.abs(de - sauBienDo) <= dungSai;
-  const chanBoiBienDo = bienDoCham && khongBiSanTran && khopBienDo;
-  const lechCauHinh = bienDoCham && khongBiSanTran && !khopBienDo && Math.abs(de - cur) < cur * bd - dungSai;
-  const chanBoiSan = muon !== null && san !== null && muon < san - 1;
-  const chanBoiTran = muon !== null && tran !== null && muon > tran + 1;
+  // Đề xuất đi NGƯỢC hướng với giá hệ thống tính ra lúc này (vd. đề xuất giảm nhưng số liệu hiện tại muốn tăng):
+  // đề xuất được tạo khi số liệu hoặc cấu hình còn khác. Phải nói rõ thay vì dùng biên độ/sàn/trần để giải thích một mức giá
+  // mà chính phần "muốn giá về" đang mâu thuẫn.
+  const nguocHuong =
+    muon !== null && Math.abs(muon - cur) > dungSai && Math.abs(de - cur) > dungSai && (de - cur) * (muon - cur) < 0;
+  const chanBoiBienDo = !nguocHuong && bienDoCham && khongBiSanTran && khopBienDo;
+  const lechCauHinh = !nguocHuong && bienDoCham && khongBiSanTran && !khopBienDo && Math.abs(de - cur) < cur * bd - dungSai;
+  const chanBoiSan = !nguocHuong && muon !== null && san !== null && muon < san - 1;
+  const chanBoiTran = !nguocHuong && muon !== null && tran !== null && muon > tran + 1;
   const gioiHan = [];
   if (lechCauHinh) {
     gioiHan.push(
@@ -268,7 +273,13 @@ export function kePhachDeXuatGia(p) {
   }
   if (chanBoiSan) gioiHan.push(`Giá sàn của khu là ${vnd(san)}, hệ thống không đề xuất thấp hơn nên giá không thể về tới ${vnd(muon)}`);
   if (chanBoiTran) gioiHan.push(`Giá trần của khu là ${vnd(tran)}, hệ thống không đề xuất cao hơn nên giá không thể lên tới ${vnd(muon)}`);
-  if (muon !== null) {
+  if (nguocHuong) {
+    dong.push({
+      ma: 'LECH_SO_LIEU',
+      nhan: 'Lưu ý',
+      noiDung: `Đề xuất này ${de < cur ? 'giảm' : 'tăng'} giá, nhưng với số liệu và cấu hình hiện tại hệ thống sẽ tính giá ${muon < cur ? 'thấp hơn' : 'cao hơn'} giá đang bán (${vnd(muon)}). Đề xuất được tạo khi số liệu hoặc cấu hình còn khác, nên nên từ chối và chờ đề xuất mới thay vì duyệt.`,
+    });
+  } else if (muon !== null) {
     dong.push({
       ma: 'GIOI_HAN',
       nhan: 'Giới hạn đang áp dụng',

@@ -104,7 +104,7 @@ export function OrganizerAuthView({
         if (!result.hasSession) {
           setIsSuccess(true);
           setMessage(
-            'Tài khoản đã được tạo thành công! Vui lòng kiểm tra email để xác thực tài khoản trước khi đăng nhập.',
+            'Tài khoản đã được tạo. Vui lòng kiểm tra email để xác thực tài khoản. Sau đó cần Quản trị viên kích hoạt quyền Ban tổ chức thì mới đăng nhập được Studio; khi chưa kích hoạt, tài khoản chỉ dùng được ở trang người mua vé.',
           );
           setMode('login');
         } else {
@@ -242,7 +242,7 @@ export function OrganizerAuthView({
             <div className="org-alert org-alert-warning" role="note">
               <IconAlertTriangle className="org-alert-icon" size={18} />
               <div className="org-alert-body">
-                <strong>Lưu ý cấp quyền:</strong> Nhằm bảo đảm an toàn cho các sự kiện thương mại, tài khoản tạo mới mặc định có vai trò Khán giả. Quyền Ban tổ chức cần được Quản trị viên kích hoạt trước khi mở bán vé.
+                <strong>Lưu ý cấp quyền:</strong> Nhằm bảo đảm an toàn cho các sự kiện thương mại, tài khoản tạo mới mặc định có vai trò Khán giả. Quyền Ban tổ chức cần được Quản trị viên kích hoạt; khi chưa kích hoạt, bạn không đăng nhập được Studio.
               </div>
             </div>
           )}
