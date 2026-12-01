@@ -329,7 +329,7 @@ sequenceDiagram
   participant BUI as <<Boundary>> :TicketTiersSection
 
   opt UC-T4-08: BTC chọn chế độ duyệt & ngưỡng tự duyệt
-    O->>UI: Chọn THU_CONG / TU_DONG_TRONG_NGUONG (±X%) / TU_DONG_HOAN_TOAN
+    O->>UI: Chọn THU_CONG (tôi duyệt) hoặc TU_DONG (tự duyệt, ngưỡng ±X%)
     UI->>DB: RPC dat_che_do_duyet_gia(khuVucId, cheDo, nguong) -> QUY_TAC_GIA
   end
   loop UC-T4-11: pg_cron (1p) & trg_tinh_gia_sau_thanh_toan -> pg_net
@@ -337,7 +337,7 @@ sequenceDiagram
     SYS->>EF: POST /functions/v1/tinh-gia (chuKyTinhGia.js + pricingEngine.js)
     EF->>DB: Đọc QUY_TAC_GIA & lay_so_lieu_dinh_gia() -> apChuKy (cooldown/warmup)
     EF->>DB: RPC luu_de_xuat_gia() -> INSERT DE_XUAT_GIA (PENDING)
-    alt CheDoDuyet hợp lệ tự duyệt (trong ngưỡng hoặc toàn phần)
+    alt CheDoDuyet = TU_DONG và mức đổi trong ngưỡng X%
       EF->>DB: RPC tu_duyet_he_thong(service_role) -> APPROVED + KHU_VUC + NHAT_KY_GIA
       DB-->>BUI: UC-T4-09: Realtime + lay_bien_dong_gia_cong_khai -> Badge & buyTimingHint
     else Chế độ THU_CONG hoặc vượt ngưỡng ±X%
