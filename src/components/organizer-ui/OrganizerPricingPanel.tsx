@@ -11,6 +11,7 @@ import {OrganizerPriceOverview} from './OrganizerPriceOverview';
 import {OrganizerActivityLog} from './OrganizerActivityLog';
 import {OrganizerTimeLapse} from './OrganizerTimeLapse';
 import {OrganizerPriceHistory} from './OrganizerPriceHistory';
+import {OrganizerAntiBot} from './OrganizerAntiBot';
 import {
   NHAN_MO_PHONG_UI,
   createDialogFocusScope,
@@ -73,7 +74,7 @@ export type OrganizerPricingPanelProps = {
 
 type LoadState = 'loading' | 'ready' | 'error';
 
-export type PanelView = 'tong-quan' | 'bien-dong' | 'cau-hinh' | 'de-xuat' | 'gia-lap';
+export type PanelView = 'tong-quan' | 'bien-dong' | 'cau-hinh' | 'de-xuat' | 'gia-lap' | 'chong-bot';
 
 const NAV_ITEMS: Array<{view: PanelView; nhan: string; moTa: string}> = [
   {view: 'tong-quan', nhan: 'Tổng quan', moTa: 'Đã bán và giá hiện tại'},
@@ -81,6 +82,7 @@ const NAV_ITEMS: Array<{view: PanelView; nhan: string; moTa: string}> = [
   {view: 'cau-hinh', nhan: 'Cấu hình', moTa: 'Khung giá và chế độ duyệt'},
   {view: 'de-xuat', nhan: 'Đề xuất giá', moTa: 'Tính và duyệt đề xuất'},
   {view: 'gia-lap', nhan: 'Chạy nhanh thời gian', moTa: 'Xem nhiều ngày bán vé, đặt lại demo'},
+  {view: 'chong-bot', nhan: 'Chống bot', moTa: 'Chế độ và báo cáo lượt giữ chỗ đáng ngờ'},
 ];
 
 export function OrganizerPricingPanel({
@@ -419,6 +421,10 @@ export function OrganizerPricingPanel({
               </section>
               </div>
 
+
+              <div hidden={view !== 'chong-bot'}>
+                {view === 'chong-bot' && <OrganizerAntiBot suKienId={event.id} disabled={locked} />}
+              </div>
 
               <div hidden={view !== 'de-xuat' && view !== 'tat-ca'}>
               </div>

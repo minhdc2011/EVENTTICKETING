@@ -99,9 +99,10 @@ async function loadPricingComponents() {
               }));
               b.onResolve({filter: /\.css$/}, () => ({path: 'css', namespace: 'stub'}));
               b.onResolve({filter: /services\/pricingService$/}, () => ({path: 'pricingService', namespace: 'stub'}));
+              b.onResolve({filter: /services\/antiBotService$/}, () => ({path: 'antiBotService', namespace: 'stub'}));
               b.onLoad({filter: /.*/, namespace: 'stub'}, () => ({
                 contents: `
-                  export const DEMO_NGUOI_DUNG = {};
+                  export const DEMO_NGUOI_DUNG = {}; export async function layBaoCaoChongBot() { return {}; } export async function datCheDoChongBot() {}
                   export function laySoLieuDinhGia() {}
                   export function luuCauHinhGia() {}
                   export function chayDinhGiaNgay() {}
