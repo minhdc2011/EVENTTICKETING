@@ -8,6 +8,7 @@
 
 import {fillRate} from './pricingEngine.js';
 import {hetHanLuc, toMs} from './mockPricing.js';
+import {apDungCauSach, ketHopRevenueGuard} from './revenueGuard.js';
 
 export const NHAN_MO_PHONG_CORE = 'MO_PHONG';
 export const LY_DO_QUY_TAC_THAY_DOI = 'QUY_TAC_THAY_DOI_TRONG_LUC_TINH';
@@ -370,6 +371,16 @@ export async function chayDinhGiaNgayLogic(io, suKienId) {
     if (!khongOnDinh) break;
   }
 
+  // Module B (Huyền): ngữ cảnh doanh thu + cầu đã lọc, theo khu. Không có hook / lỗi → Map rỗng = hành vi Sprint 2.
+  let nguCanh = new Map();
+  if (typeof io.nguCanhDoanhThu === 'function') {
+    try {
+      nguCanh = (await io.nguCanhDoanhThu(rows)) ?? new Map();
+    } catch {
+      nguCanh = new Map();
+    }
+  }
+
   const theoKhu = [];
   for (const row of rows) {
     const base = {khuVucId: row.khu_vuc_id, suatDienId: row.suat_dien_id};
@@ -378,7 +389,8 @@ export async function chayDinhGiaNgayLogic(io, suKienId) {
         theoKhu.push({...base, ketQua: 'BO_QUA', lyDoBoQua: ['SUAT_DIEN_KHONG_MO_BAN']});
         continue;
       }
-      const engine = io.tinh(row);
+      const ctx = nguCanh.get(row.khu_vuc_id) ?? null;
+      const engine = ctx ? ketHopRevenueGuard(io.tinh(apDungCauSach(row, ctx)), ctx) : io.tinh(row);
       if (!engine.shouldPropose) {
         theoKhu.push({...base, ketQua: 'BO_QUA', lyDoBoQua: engine.skipReasons});
         continue;

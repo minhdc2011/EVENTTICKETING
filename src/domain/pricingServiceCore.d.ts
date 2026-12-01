@@ -1,3 +1,4 @@
+import type {NguCanhDoanhThu} from './revenueGuard';
 import type {KetQuaKhu, QuyTacHienHanh, KhuVucDeXuatItem} from '../services/pricingService';
 import type {MockDeXuatGiaRow, MockNow, MockPricingMetricsRow} from './mockPricing';
 
@@ -77,6 +78,8 @@ export interface ChayDinhGiaIo<R extends DongSoLieuCore, E extends EngineCore, L
   soLieu(suKienId: number): Promise<R[]>;
   tinh(row: R): E;
   luuDeXuat(row: R, engine: E, ngayCapNhat: string): Promise<L>;
+  /** Module B (Huyền), tùy chọn: ngữ cảnh chi_so_doanh_thu theo khu_vuc_id. Không có → hành vi Sprint 2. */
+  nguCanhDoanhThu?(rows: R[]): Promise<Map<number, NguCanhDoanhThu>>;
 }
 
 export function chayDinhGiaNgayLogic<R extends DongSoLieuCore, E extends EngineCore, L extends LuuDeXuatCore>(
