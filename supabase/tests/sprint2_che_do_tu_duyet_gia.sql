@@ -101,6 +101,15 @@ SELECT public.dat_che_do_duyet_gia(996802, 'TU_DONG', 10);
 SELECT public.dat_che_do_duyet_gia(996804, 'TU_DONG', 10);
 SELECT public.dat_che_do_duyet_gia(996805, 'TU_DONG', 10);
 
+-- Doi che do da huy cac de xuat PENDING cu (xem huy_de_xuat_khi_doi_cau_hinh_*.sql). Dung lai de xuat PENDING
+-- nhu chu ky tinh gia vua luu chung sau khi cau hinh da doi, de kiem tra cac nhanh tu duyet ben duoi.
+RESET ROLE;
+UPDATE public."DE_XUAT_GIA" SET "TrangThaiDuyet" = 'PENDING', "GhiChuDuyet" = NULL
+ WHERE "DeXuatID" BETWEEN 996851 AND 996855;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','88881111-8888-4888-8888-000000000001',true),
+       set_config('request.jwt.claims','{"role":"authenticated","sub":"88881111-8888-4888-8888-000000000001"}',true);
+
 -- 12-16. tu_duyet_de_xuat_gia
 INSERT INTO t7_res SELECT 'td1', public.tu_duyet_de_xuat_gia(996851);
 SELECT is((SELECT res->>'ketQua' FROM t7_res WHERE step = 'td1'), 'DA_DUYET', 'de xuat +5% trong gioi han 10%: duoc tu duyet');
@@ -130,6 +139,8 @@ SELECT is((SELECT "GiaVeNiemYet" FROM public."KHU_VUC" WHERE "KhuVucID" = 996805
 -- Tat quy tac thi khong tu duyet
 RESET ROLE;
 UPDATE public."QUY_TAC_GIA" SET "TrangThaiKichHoat" = FALSE WHERE "KhuVucID" = 996804;
+-- Tat quy tac cung huy de xuat PENDING; dung lai de kiem tra rieng nhanh "khong tu duyet khi quy tac tat".
+UPDATE public."DE_XUAT_GIA" SET "TrangThaiDuyet" = 'PENDING', "GhiChuDuyet" = NULL WHERE "DeXuatID" = 996854;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','88881111-8888-4888-8888-000000000001',true),
        set_config('request.jwt.claims','{"role":"authenticated","sub":"88881111-8888-4888-8888-000000000001"}',true);
