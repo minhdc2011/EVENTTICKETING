@@ -432,6 +432,9 @@ function RevenueGuardPanel({chiSo, tenKhu, dangTai, onTaiLai}: {chiSo: DongChiSo
   }, [chiSo, khuThu]);
   const ctx = chiSo.find((c) => c.khu_vuc_id === khuThu) ?? null;
   const kq = ctx && giaThu.trim() !== '' ? thuRevenueGuard(ctx, giaThu) : null;
+  // Tách hai nhánh bằng toán tử `in`: không phụ thuộc strictNullChecks (tsconfig của dự án không bật strict).
+  const loiThu = kq && 'loi' in kq ? kq.loi : null;
+  const ketQuaThu = kq && 'choPhep' in kq ? kq : null;
   const daLoc = chiSo.some((c) => c.trang_thai === 'DA_LOC');
 
   return (
@@ -494,17 +497,17 @@ function RevenueGuardPanel({chiSo, tenKhu, dangTai, onTaiLai}: {chiSo: DongChiSo
             </select>
             <input className="org-input" aria-label="Giá muốn thử" inputMode="numeric" placeholder="Giá muốn thử, ví dụ 1.800.000" value={giaThu} onChange={(e) => setGiaThu(e.target.value)} />
           </div>
-          {kq && !kq.hopLe && <p className="org-field-error">{kq.loi}</p>}
-          {kq && kq.hopLe && (
-            <div className={`org-alert ${kq.choPhep ? 'hy-alert-ok' : 'org-alert-warning'}`} role="status">
+          {loiThu && <p className="org-field-error">{loiThu}</p>}
+          {ketQuaThu && (
+            <div className={`org-alert ${ketQuaThu.choPhep ? 'hy-alert-ok' : 'org-alert-warning'}`} role="status">
               <div className="org-alert-body">
-                <p><strong>{kq.ketLuan}</strong></p>
-                {kq.truoc !== null && kq.sau !== null && (
+                <p><strong>{ketQuaThu.ketLuan}</strong></p>
+                {ketQuaThu.truoc !== null && ketQuaThu.sau !== null && (
                   <p>
-                    Doanh thu dự kiến còn lại: {dinhDangTienGon(kq.truoc)} → {dinhDangTienGon(kq.sau)}
+                    Doanh thu dự kiến còn lại: {dinhDangTienGon(ketQuaThu.truoc)} → {dinhDangTienGon(ketQuaThu.sau)}
                   </p>
                 )}
-                {kq.canhBao.length > 0 && <p>Cảnh báo: {kq.canhBao.join('; ')}.</p>}
+                {ketQuaThu.canhBao.length > 0 && <p>Cảnh báo: {ketQuaThu.canhBao.join('; ')}.</p>}
               </div>
             </div>
           )}
