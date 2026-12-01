@@ -12,6 +12,7 @@ import {
   NHAN_DO_TIN_CAY,
   NHAN_NGUON_GOI_Y,
   TRUONG_KE_HOACH,
+  THE_LOAI_SU_KIEN,
   TRUONG_THAM_CHIEU,
   dinhDangTien,
   dinhDangTienGon,
@@ -365,7 +366,7 @@ function KetQuaKichBan({
 
 function ThemThamChieu({toChucId, svc, onDaThem}: {toChucId: string | null; svc: SvcRef; onDaThem: () => void}) {
   const [mo, setMo] = useState(false);
-  const [form, setForm] = useState<Partial<Record<TruongThamChieu, string>>>({theLoai: 'CONCERT'});
+  const [form, setForm] = useState<Partial<Record<TruongThamChieu, string>>>({theLoai: 'AM_NHAC'});
   const [daBam, setDaBam] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
   const [ghiChu, setGhiChu] = useState<{loai: 'ok' | 'loi'; text: string} | null>(null);
@@ -401,15 +402,28 @@ function ThemThamChieu({toChucId, svc, onDaThem}: {toChucId: string | null; svc:
             {TRUONG_THAM_CHIEU.map((t) => (
               <div key={t.key} className="hy-field">
                 <label className="org-label" htmlFor={`hy-tc-${t.key}`}>{t.nhan}</label>
-                <input
-                  id={`hy-tc-${t.key}`}
-                  className="org-input"
-                  type={t.kieu === 'ngay' ? 'date' : t.kieu === 'url' ? 'url' : 'text'}
-                  inputMode={t.kieu === 'so' ? 'decimal' : undefined}
-                  placeholder={t.goiY}
-                  value={form[t.key] ?? ''}
-                  onChange={(e) => setForm((f) => ({...f, [t.key]: e.target.value}))}
-                />
+                {t.kieu === 'chon' ? (
+                  <select
+                    id={`hy-tc-${t.key}`}
+                    className="org-input"
+                    value={form[t.key] ?? ''}
+                    onChange={(e) => setForm((f) => ({...f, [t.key]: e.target.value}))}
+                  >
+                    {THE_LOAI_SU_KIEN.map((x) => (
+                      <option key={x.ma} value={x.ma}>{x.nhan}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={`hy-tc-${t.key}`}
+                    className="org-input"
+                    type={t.kieu === 'ngay' ? 'date' : t.kieu === 'url' ? 'url' : 'text'}
+                    inputMode={t.kieu === 'so' ? 'decimal' : undefined}
+                    placeholder={t.goiY}
+                    value={form[t.key] ?? ''}
+                    onChange={(e) => setForm((f) => ({...f, [t.key]: e.target.value}))}
+                  />
+                )}
                 {daBam && kt.loi[t.key] && <p className="org-field-error">{kt.loi[t.key]}</p>}
               </div>
             ))}
