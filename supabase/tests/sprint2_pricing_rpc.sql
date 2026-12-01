@@ -463,12 +463,12 @@ SELECT is(
   1, 'the expired proposal was younger than 120 minutes (narrowing ignores the TTL)');
 SELECT is(
   (SELECT count(*)::int FROM public."DE_XUAT_GIA"
-    WHERE "DeXuatID" IN (997202, 997203) AND "TrangThaiDuyet" = 'PENDING'),
-  2, 'PENDING equal to the new floor/ceiling stay PENDING');
+    WHERE "DeXuatID" IN (997202, 997203) AND "TrangThaiDuyet" = 'EXPIRED' AND "GhiChuDuyet" = 'HUY_DO_DOI_CAU_HINH'),
+  2, 'PENDING equal to the new floor/ceiling are not out-of-frame, but the config changed so they expire as HUY_DO_DOI_CAU_HINH');
 SELECT is(
-  (SELECT "TrangThaiDuyet" = 'PENDING' AND "GhiChuDuyet" IS NULL AND "NguoiDuyetID" IS NULL AND "ThoiGianDuyet" IS NULL
+  (SELECT "TrangThaiDuyet" = 'EXPIRED' AND "GhiChuDuyet" = 'HUY_DO_DOI_CAU_HINH' AND "NguoiDuyetID" IS NULL AND "ThoiGianDuyet" IS NULL
      FROM public."DE_XUAT_GIA" WHERE "DeXuatID" = 997208),
-  TRUE, 'PENDING strictly inside the new frame (220000 in [170000, 300000]) stays PENDING untouched');
+  TRUE, 'PENDING strictly inside the new frame (220000 in [170000, 300000]) expires as HUY_DO_DOI_CAU_HINH because the config changed');
 SELECT is(
   (SELECT array_agg("TrangThaiDuyet" ORDER BY "DeXuatID") FROM public."DE_XUAT_GIA" WHERE "DeXuatID" IN (997205, 997206)),
   ARRAY['APPROVED', 'REJECTED']::varchar[], 'non-PENDING proposals are untouched');

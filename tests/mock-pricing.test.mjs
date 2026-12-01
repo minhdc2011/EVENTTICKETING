@@ -292,7 +292,7 @@ describe('luuQuyTacGia', () => {
     assert.equal(state.quyTacGia[101].BienDoToiDaMoiChuKy, 0.2);
   });
 
-  it('thu hẹp khung: PENDING ngoài khung chuyển EXPIRED dù chưa đủ TTL; trong khung và bằng sàn/trần được giữ', () => {
+  it('thu hẹp khung: PENDING ngoài khung hết hiệu lực do thu hẹp; PENDING còn lại hết hiệu lực do đổi cấu hình', () => {
     let state = withRule(build(), 101, { giaSan: 1000000, giaTran: 2000000 });
     state = withDeXuat(state, [
       // gieo trực tiếp nhiều PENDING để kiểm thứ tự/biên; chỉ mục unique một PENDING nằm ở DB và ở luuDeXuatGia
@@ -318,15 +318,25 @@ describe('luuQuyTacGia', () => {
       assert.equal(byId[id].NguoiDuyetID, null);
       assert.equal(byId[id].ThoiGianDuyet, null);
     }
-    for (const id of [2, 3, 5]) assert.equal(byId[id].TrangThaiDuyet, 'PENDING', `đề xuất ${id}`);
+    // Đổi cấu hình khu thì mọi PENDING còn lại cũng hết hiệu lực (tính lại ở chu kỳ sau), ghi chú khác với thu hẹp khung.
+    for (const id of [2, 3, 5]) {
+      assert.equal(byId[id].TrangThaiDuyet, 'EXPIRED', `đề xuất ${id}`);
+      assert.equal(byId[id].GhiChuDuyet, 'HUY_DO_DOI_CAU_HINH');
+    }
     assert.deepEqual(sau.deXuatGia.filter((d) => [6, 7, 8].includes(d.DeXuatID)), truocKhac, 'trạng thái khác giữ nguyên');
 
-    const audit = sau.nhatKyDinhGia.slice(soNhatKyTruoc);
-    assert.deepEqual(audit.map((a) => a.LoaiHanhDong), [
+    const tatCa = sau.nhatKyDinhGia.slice(soNhatKyTruoc);
+    // Giống CSDL: trigger huỷ do đổi cấu hình chạy trong lúc ghi quy tắc, trước dòng CAP_NHAT_QUY_TAC của hàm.
+    assert.deepEqual(tatCa.map((a) => a.LoaiHanhDong), [
+      'HET_HIEU_LUC_DO_DOI_CAU_HINH',
+      'HET_HIEU_LUC_DO_DOI_CAU_HINH',
+      'HET_HIEU_LUC_DO_DOI_CAU_HINH',
       'CAP_NHAT_QUY_TAC',
       'HET_HIEU_LUC_DO_DOI_KHUNG',
       'HET_HIEU_LUC_DO_DOI_KHUNG',
     ]);
+    assert.deepEqual(tatCa.slice(0, 3).map((a) => a.DeXuatID), [2, 3, 5]);
+    const audit = tatCa.slice(3);
     assert.deepEqual(audit.slice(1).map((a) => a.DeXuatID), [1, 4], 'tăng dần theo DeXuatID');
     const [, a1, a4] = audit;
     assert.equal(a1.KhuVucID, 101);

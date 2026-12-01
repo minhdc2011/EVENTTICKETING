@@ -176,3 +176,32 @@ test('mock: người lạ không tự duyệt được dù khu đang TU_DONG', (
   assert.equal(kq.result.loi.status, 403);
   assert.equal(kq.state.deXuatGia.find((d) => d.DeXuatID === dx.deXuatId).TrangThaiDuyet, 'PENDING');
 });
+
+test('mock: bật TU_DONG huỷ đề xuất PENDING cũ, không duyệt hồi tố, giá niêm yết không đổi', () => {
+  const {state, deXuatId} = taoDeXuat(banDau(), VIP);
+  const giaTruoc = state.khuVuc[VIP].GiaVeNiemYet;
+  const bat = datCheDoDuyetGia(state, {khuVucId: VIP, cheDo: 'TU_DONG', nguongPhanTram: 20, nguoiDung: owner}, NOW);
+  assert.equal(bat.result.ok, true);
+  const cu = bat.state.deXuatGia.find((d) => d.DeXuatID === deXuatId);
+  assert.equal(cu.TrangThaiDuyet, 'EXPIRED');
+  assert.equal(cu.GhiChuDuyet, 'HUY_DO_DOI_CAU_HINH');
+  assert.equal(bat.state.khuVuc[VIP].GiaVeNiemYet, giaTruoc, 'huỷ đề xuất không đổi giá niêm yết');
+  const nhatKy = bat.state.nhatKyDinhGia.filter((n) => n.LoaiHanhDong === 'HET_HIEU_LUC_DO_DOI_CAU_HINH');
+  assert.equal(nhatKy.length, 1);
+  assert.equal(nhatKy[0].DeXuatID, deXuatId);
+  // Thử tự duyệt đề xuất đã huỷ: bị bỏ qua, không áp giá cũ.
+  const kq = tuDuyetDeXuatGia(bat.state, {deXuatId, nguoiDung: owner}, NOW);
+  assert.equal(kq.result.ketQua, 'BO_QUA');
+  assert.equal(kq.state.khuVuc[VIP].GiaVeNiemYet, giaTruoc);
+});
+
+test('mock: đổi ngưỡng huỷ PENDING; đặt lại đúng chế độ cũ (không đổi gì) thì không huỷ; khu khác không bị ảnh hưởng', () => {
+  let s = datCheDoDuyetGia(banDau(), {khuVucId: VIP, cheDo: 'TU_DONG', nguongPhanTram: 10, nguoiDung: owner}, NOW).state;
+  const a = taoDeXuat(s, VIP);
+  const b = taoDeXuat(a.state, STD);
+  const giuNguyen = datCheDoDuyetGia(b.state, {khuVucId: VIP, cheDo: 'TU_DONG', nguongPhanTram: 10, nguoiDung: owner}, NOW);
+  assert.equal(giuNguyen.state.deXuatGia.find((d) => d.DeXuatID === a.deXuatId).TrangThaiDuyet, 'PENDING', 'cấu hình không đổi thì giữ đề xuất');
+  const doi = datCheDoDuyetGia(giuNguyen.state, {khuVucId: VIP, cheDo: 'TU_DONG', nguongPhanTram: 5, nguoiDung: owner}, NOW);
+  assert.equal(doi.state.deXuatGia.find((d) => d.DeXuatID === a.deXuatId).TrangThaiDuyet, 'EXPIRED');
+  assert.equal(doi.state.deXuatGia.find((d) => d.DeXuatID === b.deXuatId).TrangThaiDuyet, 'PENDING', 'khu khác không bị huỷ');
+});

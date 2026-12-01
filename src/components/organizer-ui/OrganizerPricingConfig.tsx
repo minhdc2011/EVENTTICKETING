@@ -575,7 +575,7 @@ export function OrganizerPricingConfig({
             <strong>Tự duyệt khi mức đổi nhỏ</strong>
             <span className="org-mode-sub">
               Đề xuất đổi không quá ngưỡng được máy chủ tự áp ngay khi xuất hiện (kể cả khi không ai mở trang này); lớn hơn thì chờ bạn duyệt. Vẫn qua bước kiểm tra giá an toàn của hệ thống và
-              ghi nhật ký có tên bạn.
+              ghi nhật ký có tên bạn. Chỉ áp dụng cho đề xuất mới: khi bạn đổi cấu hình, đề xuất đang chờ bị hủy và được tính lại.
             </span>
           </span>
         </label>
@@ -629,7 +629,8 @@ export function OrganizerPricingConfig({
             <div className="org-alert org-alert-success" role="status">
               <IconCheck size={16} className="org-alert-icon" />
               <div className="org-alert-body">
-                Đã lưu cấu hình. Lưu cấu hình không tự áp giá mới cho khán giả; giá chỉ đổi khi một đề xuất được duyệt.
+                Đã lưu cấu hình. Lưu cấu hình không tự áp giá mới cho khán giả; giá chỉ đổi khi một đề xuất được duyệt. Nếu cấu hình có thay đổi,
+                đề xuất đang chờ của khu này sẽ được hủy và tính lại ở chu kỳ tiếp theo (khoảng 1 phút).
               </div>
             </div>
             {notice.canhBaoNgoaiKhung.map((c, i) => (

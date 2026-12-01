@@ -659,7 +659,10 @@ export function OrganizerPriceProposals({
       {allowed && loadState === 'ready' && proposals.length === 0 && (
         <div className="org-pricing-state" role="status">
           <IconInfoCircle size={18} />
-          <span>Hiện không có đề xuất giá nào đang chờ duyệt.</span>
+          <span>
+            Hiện không có đề xuất giá nào đang chờ duyệt. Hệ thống tính lại mỗi phút và chỉ đề xuất khi giá cần đổi: sau khi đổi giá hoặc đổi cấu hình
+            sẽ nghỉ vài phút, và một khu chỉ có một đề xuất chờ tại một thời điểm.
+          </span>
         </div>
       )}
 

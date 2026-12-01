@@ -36,6 +36,45 @@ const MS_PHUT = 60000;
 const MS_GIO = 3600000;
 const MA_THU_HEP = 'CAU_HINH_THU_HEP_KHUNG';
 const MA_HET_HAN_TTL = 'HET_HAN_TTL_120_PHUT';
+const MA_HUY_DOI_CAU_HINH = 'HUY_DO_DOI_CAU_HINH';
+const COT_CAU_HINH_GIA = [
+  'GiaGoc', 'GiaSan', 'GiaTran', 'BuocNhayGia', 'BienDoToiDaMoiChuKy', 'NguongLapDayThap', 'NguongLapDayCao',
+  'TrongSoLapDay', 'TrongSoTocDoBan', 'TrongSoThoiGian', 'TrangThaiKichHoat', 'CheDoDuyet', 'NguongTuDuyetPhanTram',
+];
+
+/** Tương đương trigger huy_de_xuat_khi_doi_cau_hinh: đổi cấu hình của khu thì PENDING của khu (trong khung mới) → EXPIRED. */
+function huyDeXuatKhiDoiCauHinh(state, kvId, kv, cu, moi, nowMs) {
+  if (!cu || COT_CAU_HINH_GIA.every((c) => (cu[c] ?? null) === (moi[c] ?? null))) return [];
+  const bi = state.deXuatGia
+    .filter((dx) => dx.KhuVucID === kvId && dx.TrangThaiDuyet === 'PENDING' && dx.GiaDeXuat >= moi.GiaSan && dx.GiaDeXuat <= moi.GiaTran)
+    .sort((a, b) => a.DeXuatID - b.DeXuatID);
+  for (const dx of bi) {
+    const truoc = { trangThaiDuyet: 'PENDING', giaDeXuat: dx.GiaDeXuat };
+    dx.TrangThaiDuyet = 'EXPIRED';
+    dx.GhiChuDuyet = MA_HUY_DOI_CAU_HINH;
+    dx.NguoiDuyetID = null;
+    dx.ThoiGianDuyet = null;
+    themNhatKy(
+      state,
+      {
+        LoaiHanhDong: 'HET_HIEU_LUC_DO_DOI_CAU_HINH',
+        KhuVucID: kvId,
+        SuatDienID: kv.SuatDienID ?? null,
+        SuKienID: kv.SuKienID,
+        QuyTacGiaID: moi.QuyTacGiaID ?? null,
+        DeXuatID: dx.DeXuatID,
+        DuLieuTruoc: truoc,
+        DuLieuSau: { trangThaiDuyet: 'EXPIRED', ghiChuDuyet: MA_HUY_DOI_CAU_HINH, giaDeXuat: dx.GiaDeXuat },
+        GiaHienHanh: kv.GiaVeNiemYet ?? null,
+        GiaThu: dx.GiaDeXuat,
+        ThamSo: { cheDoDuyet: moi.CheDoDuyet ?? CHE_DO_THU_CONG, nguongTuDuyetPhanTram: moi.NguongTuDuyetPhanTram ?? null, trangThaiKichHoat: moi.TrangThaiKichHoat },
+        LyDo: `${MA_HUY_DOI_CAU_HINH}: de xuat tinh theo cau hinh cu, chu ky tiep theo se tinh lai`,
+      },
+      nowMs,
+    );
+  }
+  return bi.map((dx) => dx.DeXuatID);
+}
 const MAX_GIA = 1e10;
 
 // ---------------------------------------------------------------- thời gian
@@ -414,6 +453,8 @@ export function luuQuyTacGia(state, khuVucId, params, now) {
     dx.NguoiDuyetID = null;
     dx.ThoiGianDuyet = null;
   }
+  // Các PENDING còn lại (trong khung mới) cũng hết hiệu lực nếu cấu hình đổi: tính lại ở chu kỳ sau.
+  huyDeXuatKhiDoiCauHinh(next, kvId, kv, cu, moi, nowMs);
 
   const giaHienHanh = kv.GiaVeNiemYet ?? null;
   const canhBao =
@@ -1215,9 +1256,11 @@ export function datCheDoDuyetGia(state, input, now) {
   const next = clone(state);
   const moi = next.quyTacGia[lk.kvId];
   const truoc = { CheDoDuyet: moi.CheDoDuyet ?? CHE_DO_THU_CONG, NguongTuDuyetPhanTram: moi.NguongTuDuyetPhanTram ?? null };
+  const cuQuyTac = { ...moi };
   moi.CheDoDuyet = inp.cheDo;
   moi.NguongTuDuyetPhanTram = nguong;
   moi.NgayCapNhat = new Date(nowMs).toISOString();
+  huyDeXuatKhiDoiCauHinh(next, lk.kvId, lk.kv, cuQuyTac, moi, nowMs);
   themNhatKy(
     next,
     {
