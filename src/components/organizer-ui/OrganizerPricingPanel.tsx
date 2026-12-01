@@ -1,4 +1,4 @@
-import {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type React from 'react';
 import * as pricingService from '../../services/pricingService';
 import type {
@@ -74,10 +74,7 @@ export type OrganizerPricingPanelProps = {
 
 type LoadState = 'loading' | 'ready' | 'error';
 
-// Huyền: mục Doanh thu tải lười, chỉ khi BTC mở đúng mục (không kéo dịch vụ Supabase vào các mục khác).
-const OrganizerRevenue = lazy(() => import('./OrganizerRevenue').then((m) => ({default: m.OrganizerRevenue})));
-
-export type PanelView = 'tong-quan' | 'bien-dong' | 'cau-hinh' | 'de-xuat' | 'gia-lap' | 'chong-bot' | 'doanh-thu';
+export type PanelView = 'tong-quan' | 'bien-dong' | 'cau-hinh' | 'de-xuat' | 'gia-lap' | 'chong-bot';
 
 const NAV_ITEMS: Array<{view: PanelView; nhan: string; moTa: string}> = [
   {view: 'tong-quan', nhan: 'Tổng quan', moTa: 'Đã bán và giá hiện tại'},
@@ -86,7 +83,6 @@ const NAV_ITEMS: Array<{view: PanelView; nhan: string; moTa: string}> = [
   {view: 'de-xuat', nhan: 'Đề xuất giá', moTa: 'Tính và duyệt đề xuất'},
   {view: 'gia-lap', nhan: 'Chạy nhanh thời gian', moTa: 'Xem nhiều ngày bán vé, đặt lại demo'},
   {view: 'chong-bot', nhan: 'Chống bot', moTa: 'Chế độ và báo cáo lượt giữ chỗ đáng ngờ'},
-  {view: 'doanh-thu', nhan: 'Doanh thu', moTa: 'Hòa vốn, kịch bản, RevenueGuard'},
 ];
 
 export function OrganizerPricingPanel({
@@ -429,12 +425,6 @@ export function OrganizerPricingPanel({
               <div hidden={view !== 'chong-bot'}>
                 {view === 'chong-bot' && <OrganizerAntiBot suKienId={event.id} disabled={locked} />}
               </div>
-
-              {view === 'doanh-thu' && (
-                <Suspense fallback={<p className="org-live-sub" role="status">Đang tải…</p>}>
-                  <OrganizerRevenue rows={rows} toChucId={orgId === null ? null : String(orgId)} />
-                </Suspense>
-              )}
 
               <div hidden={view !== 'de-xuat' && view !== 'tat-ca'}>
               </div>
