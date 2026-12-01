@@ -17,6 +17,7 @@ import {runtimeConfig} from '../config/runtime';
 import type {Database} from '../types/database.types';
 import {requireSupabaseClient} from './supabaseClient';
 import {computePriceProposal, ruleFromQuyTacGia} from '../domain/pricingEngine.js';
+import {layNguCanhDoanhThu} from '../domain/revenueGuard.js';
 import {gomBienDongTheoKhu, type BienDongCongKhai} from '../domain/priceChangeBadge.js';
 import type {
   PriceProposalResult,
@@ -720,6 +721,7 @@ async function chayDinhGiaNgayThat(
       docQuyTac,
       soLieu: (id) => rpcSoLieu(client, id),
       tinh: (row) => computePriceProposal(dauVaoEngine(row)),
+      nguCanhDoanhThu: (rows) => layNguCanhDoanhThu(client, rows),
       luuDeXuat: (row, engine, ngay) => {
         if (row.quy_tac_gia_id === null || engine.proposedPrice === null || engine.intermediate.rawPrice === null) {
           throw new PricingServiceError('Thiếu dữ liệu để lưu đề xuất.', 'THAM_SO_KHONG_HOP_LE');

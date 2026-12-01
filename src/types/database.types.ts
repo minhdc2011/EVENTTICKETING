@@ -1131,6 +1131,32 @@ export type Database = {
         Args: { p_de_xuat_id: number; p_ly_do: string }
         Returns: Json
       }
+      // --- Huyền: Anti-Bot Sprint 2 (20261202091000) ---
+      luu_cau_hinh_chong_bot: {
+        Args: { p_su_kien_id: number; p_che_do: 'TAT' | 'GIAM_SAT' | 'BAO_VE'; p_so_luot_10_phut?: number }
+        Returns: Json
+      }
+      bao_cao_chong_bot: { Args: { p_su_kien_id: number }; Returns: Json }
+      // --- Huyền: Module A (20261202092000) ---
+      them_gia_tham_chieu: { Args: { p_to_chuc_id: string | null; p_du_lieu: Json }; Returns: Json }
+      luu_ke_hoach_doanh_thu: { Args: { p_suat_dien_id: number; p_ke_hoach: Json }; Returns: Json }
+      tinh_gia_tham_chieu: { Args: { p_khu_vuc_id: number; p_k?: number }; Returns: Json }
+      tinh_kich_ban_doanh_thu: { Args: { p_suat_dien_id: number }; Returns: Json }
+      lay_goi_y_khung_gia: {
+        Args: { p_suat_dien_id: number }
+        Returns: { khu_vuc_id: number; gia_san_goi_y: number; gia_tran_goi_y: number; nguon: string }[]
+      }
+      // --- Huyền: Module B (20261202093000) ---
+      uoc_luong_do_co_gian: { Args: { p_suat_dien_id: number }; Returns: Json }
+      chi_so_doanh_thu: {
+        Args: { p_suat_dien_id: number }
+        Returns: {
+          khu_vuc_id: number; doanh_thu_da_chot: number; so_giu_sach: number; so_ban_6h_sach: number
+          ve_du_kien_con_lai: number; do_co_gian: number; co_bat_thuong: boolean; trang_thai: string
+          phien_ban: string; so_giu_tho: number; so_ban_6h_tho: number; ve_con_trong: number
+          gia_hien_hanh: number; gia_hoa_von: number | null; gia_tham_chieu_p75: number | null
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

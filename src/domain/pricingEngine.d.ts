@@ -32,14 +32,21 @@ export type PricingSkipReason =
   | 'KHONG_CO_GHE'
   | 'QUY_TAC_KHONG_KICH_HOAT'
   | 'CHENH_LECH_DUOI_BUOC_NHAY'
-  | 'DA_CO_DE_XUAT_PENDING';
+  | 'DA_CO_DE_XUAT_PENDING'
+  | 'GIAM_GIA_KHONG_BU_DOANH_THU' // RevenueGuard (Module B) gắn vào sau engine
+  | 'TAM_GIU_GIA_CAU_BAT_THUONG'; // chống bot: cầu bất thường thì không tăng giá chu kỳ này
 
 export type PricingWarning =
   | 'KHONG_CO_TOC_DO_KY_VONG'
   | 'KHONG_CO_SO_LIEU_TOC_DO'
   | 'SAN_BANG_TRAN'
   | 'GIA_HIEN_HANH_NGOAI_KHUNG'
-  | 'VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN';
+  | 'VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN'
+  // RevenueGuard (Module B)
+  | 'DUOI_MUC_HOA_VON'
+  | 'CAO_HON_THI_TRUONG'
+  | 'TIN_HIEU_CAU_BAT_THUONG'
+  | 'GIAM_GIA_KHONG_BU_DOANH_THU';
 
 export interface PricingInput {
   rule: Partial<PricingRule> | null | undefined;

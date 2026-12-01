@@ -1,0 +1,100 @@
+[
+  {
+    "MaMoHinh": "RUI_RO_CHUYEN_NHUONG",
+    "PhienBan": "v1-synthetic",
+    "NhanDuong": "chuyen nhuong de ban chui",
+    "HeSoChan": -2.701828,
+    "TrongSo": {
+      "so_ve_so_huu_suat": 0.320041,
+      "ty_le_da_chuyen": 0.476523,
+      "log_gio_tu_khi_mua": -0.257694,
+      "so_nguoi_nhan_30d": 0.269093,
+      "nguoi_nhan_tk_moi": 0.052454,
+      "log_tuoi_tk_gui_ngay": -0.114791
+    },
+    "ChuanHoa": {
+      "so_ve_so_huu_suat": {
+        "mean": 4.1015,
+        "std": 3.513045
+      },
+      "ty_le_da_chuyen": {
+        "mean": 0.201683,
+        "std": 0.210675
+      },
+      "log_gio_tu_khi_mua": {
+        "mean": 4.90083,
+        "std": 1.404123
+      },
+      "so_nguoi_nhan_30d": {
+        "mean": 0.9565,
+        "std": 1.457015
+      },
+      "nguoi_nhan_tk_moi": {
+        "mean": 0.161429,
+        "std": 0.367926
+      },
+      "log_tuoi_tk_gui_ngay": {
+        "mean": 5.226544,
+        "std": 1.361627
+      }
+    },
+    "NguongCanhBao": 0.579,
+    "ChiSoDanhGia": {
+      "auc": 0.8083,
+      "fpr": 0.0201,
+      "recall": 0.2801,
+      "precision": 0.6143,
+      "n_test": 6000
+    },
+    "NguonHuanLuyen": "Du lieu tong hop (synthetic) tu train_models.py, seed 20261201; can huan luyen lai bang log that"
+  },
+  {
+    "MaMoHinh": "CAU_GIA",
+    "PhienBan": "v1-synthetic",
+    "NhanDuong": "giu cho cua bot / cau gia",
+    "HeSoChan": -2.416192,
+    "TrongSo": {
+      "log_tuoi_tk_gio": -0.401168,
+      "so_giu_cho_24h": 0.349258,
+      "ty_le_het_han_7d": 0.315353,
+      "so_tk_cung_phien": 0.190452,
+      "log_giay_tu_mo_ban": -0.506361,
+      "so_ve_trong_giu": 0.135207
+    },
+    "ChuanHoa": {
+      "log_tuoi_tk_gio": {
+        "mean": 6.444141,
+        "std": 1.830339
+      },
+      "so_giu_cho_24h": {
+        "mean": 6.850286,
+        "std": 12.588459
+      },
+      "ty_le_het_han_7d": {
+        "mean": 0.508679,
+        "std": 0.246167
+      },
+      "so_tk_cung_phien": {
+        "mean": 1.644619,
+        "std": 1.351204
+      },
+      "log_giay_tu_mo_ban": {
+        "mean": 5.646896,
+        "std": 1.812865
+      },
+      "so_ve_trong_giu": {
+        "mean": 2.50281,
+        "std": 0.997278
+      }
+    },
+    "NguongCanhBao": 0.733,
+    "ChiSoDanhGia": {
+      "auc": 0.8504,
+      "fpr": 0.0201,
+      "recall": 0.2422,
+      "precision": 0.6778,
+      "n_test": 9000
+    },
+    "NguonHuanLuyen": "Du lieu tong hop (synthetic) tu train_models.py, seed 20261201; can huan luyen lai bang log that"
+  }
+]
