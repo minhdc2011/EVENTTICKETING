@@ -254,3 +254,32 @@
   overflow-y: auto;
 }
 .et-checkout-otp__card .et-login-modal__row { margin-top: 12px; }
+
+/* Sau khi bấm Gửi mã: hiện các ô chữ nhật, mỗi ô một chữ số. Ô nhập thật nằm đè lên, trong suốt. */
+.et-otp-entry { position: relative; min-width: 0; }
+.et-otp-boxes { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.et-otp-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 52px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.et-otp-box.is-filled { background: #ffffff; border-color: #0353c2; }
+.et-otp-box.is-active { border-color: #0353c2; box-shadow: 0 0 0 2px rgba(3, 83, 194, 0.25); }
+.et-otp-entry.is-boxes .et-otp-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.et-otp-entry.is-boxes:focus-within .et-otp-box.is-active { box-shadow: 0 0 0 3px rgba(3, 83, 194, 0.45); }
