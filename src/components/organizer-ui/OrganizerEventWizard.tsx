@@ -1,5 +1,15 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {toLocalInput} from '../../domain/localDateTime.js';
+import {findArtistImage} from '../../domain/artistImageLookup.js';
+import {
+  MAP_ZONE_TEMPLATES,
+  MAX_SEATED_TOTAL,
+  SUPER_CONCERT_MAP_URL,
+  planSuperConcertTiers,
+  seatedCapacity,
+  tiersWithoutMap,
+  totalCapacity,
+} from '../../domain/seatMapPlan.js';
 import {buildPublicPath, deduplicateSlug} from '../../domain/publicRoute';
 import {
   evaluatePublishReadiness,
@@ -116,6 +126,10 @@ export function OrganizerEventWizard({
   const [slugTouched, setSlugTouched] = useState(() => Boolean(initialAggregate.slug));
   const [confirmClose, setConfirmClose] = useState(false);
   const [selectedShowIdx, setSelectedShowIdx] = useState(0);
+  const [mapCheapestPrice, setMapCheapestPrice] = useState(800000);
+  /** Ảnh do hệ thống tự điền (để đổi tên nghệ sĩ thì tìm lại, còn ảnh BTC tự dán thì không đụng tới). */
+  const autoArtistImage = useRef<Record<number, {name: string; url: string}>>({});
+  const [artistImageNote, setArtistImageNote] = useState<Record<number, {state: 'loading' | 'found' | 'none'; text: string}>>({});
   const [busyDraft, setBusyDraft] = useState(false);
   const [busyPublish, setBusyPublish] = useState(false);
   const [feedback, setFeedback] = useState<{type: 'success' | 'error' | 'info'; text: string} | null>(null);
@@ -256,6 +270,83 @@ export function OrganizerEventWizard({
     });
   }
 
+  /** Giữ tierId đã lưu khi chia lại, để lưu nháp cập nhật hạng vé cũ thay vì tạo trùng. */
+  function planTiersForShow(show: FullEventShowInput, total: number, cheapest: number): FullEventTierInput[] {
+    return planSuperConcertTiers(total, cheapest).map((planned) => {
+      const old = show.ticketTiers.find((t) => String(t.code ?? '').trim().toUpperCase() === planned.code);
+      return old?.tierId ? {...planned, tierId: old.tierId} : planned;
+    });
+  }
+
+  function chooseSeatingMode(withMap: boolean) {
+    if (withMap) {
+      const hasSaved = formData.shows.some((s) => s.ticketTiers.some((t) => t.tierId));
+      if (
+        hasSaved &&
+        typeof window !== 'undefined' &&
+        !window.confirm('Chuyển sang sơ đồ sẽ thay các hạng vé hiện có bằng các khu của sơ đồ. Tiếp tục?')
+      ) {
+        return;
+      }
+      setFormData((prev) => ({
+        ...prev,
+        seatingMapUrl: SUPER_CONCERT_MAP_URL,
+        shows: prev.shows.map((show) => ({
+          ...show,
+          ticketTiers: planTiersForShow(show, Math.max(1, totalCapacity(show.ticketTiers)), mapCheapestPrice),
+        })),
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        seatingMapUrl: '',
+        shows: prev.shows.map((show) => ({...show, ticketTiers: tiersWithoutMap(show.ticketTiers)})),
+      }));
+    }
+  }
+
+  function replanCurrentShow(total: number, cheapest: number) {
+    const show = formData.shows[selectedShowIdx];
+    if (!show) return;
+    updateShow(selectedShowIdx, {ticketTiers: planTiersForShow(show, Math.max(1, Math.floor(total) || 1), cheapest)});
+  }
+
+  async function lookupArtistImage(index: number, force: boolean) {
+    const artist = (formData.artists || [])[index];
+    const name = String(artist?.name ?? '').trim();
+    if (!artist || name.length < 2) return;
+    const auto = autoArtistImage.current[index];
+    const currentUrl = String(artist.imageUrl ?? '').trim();
+    const staleAuto = Boolean(auto && auto.url === currentUrl && auto.name !== name);
+    if (!force && currentUrl && !staleAuto) return;
+    setArtistImageNote((prev) => ({...prev, [index]: {state: 'loading', text: 'Đang tìm ảnh…'}}));
+    const hit = await findArtistImage(name);
+    if (!hit && staleAuto) {
+      setFormData((prev) => {
+        const list = [...(prev.artists || [])];
+        if (!list[index] || String(list[index].name ?? '').trim() !== name) return prev;
+        list[index] = {...list[index], imageUrl: ''};
+        return {...prev, artists: list};
+      });
+    }
+    setFormData((prev) => {
+      const list = [...(prev.artists || [])];
+      const cur = list[index];
+      // Tên đã đổi trong lúc chờ, hoặc người dùng đã tự dán ảnh: không ghi đè.
+      if (!cur || String(cur.name ?? '').trim() !== name) return prev;
+      if (!force && String(cur.imageUrl ?? '').trim() && !staleAuto) return prev;
+      if (hit) list[index] = {...cur, imageUrl: hit.imageUrl};
+      return hit ? {...prev, artists: list} : prev;
+    });
+    if (hit) autoArtistImage.current[index] = {name, url: hit.imageUrl};
+    setArtistImageNote((prev) => ({
+      ...prev,
+      [index]: hit
+        ? {state: 'found', text: `Đã lấy ảnh "${hit.title}" từ ${hit.source}. Kiểm tra đúng người rồi giữ hoặc đổi đường dẫn.`}
+        : {state: 'none', text: 'Chưa tìm được ảnh khớp tên. Dán đường dẫn ảnh (HTTPS) để thay.'},
+    }));
+  }
+
   function addTier(showIndex: number) {
     const curShow = formData.shows[showIndex];
     if (!curShow) return;
@@ -391,6 +482,8 @@ export function OrganizerEventWizard({
   }
 
   function removeArtistItem(index: number) {
+    autoArtistImage.current = {};
+    setArtistImageNote({});
     setFormData((prev) => {
       const updated = (prev.artists || [])
         .filter((_, i) => i !== index)
@@ -408,6 +501,8 @@ export function OrganizerEventWizard({
   }
 
   function moveArtistItem(index: number, direction: 'up' | 'down') {
+    autoArtistImage.current = {};
+    setArtistImageNote({});
     setFormData((prev) => {
       const list = [...(prev.artists || [])];
       const targetIdx = direction === 'up' ? index - 1 : index + 1;
@@ -1208,6 +1303,83 @@ export function OrganizerEventWizard({
                 </div>
               </div>
 
+              <div className="wizard-map-mode" role="group" aria-label="Sơ đồ chỗ ngồi">
+                <h4 style={{margin: '0 0 6px', fontSize: '15px', fontWeight: 700}}>Sơ đồ chỗ ngồi</h4>
+                <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px'}}>
+                  <button
+                    type="button"
+                    className={`org-btn ${formData.seatingMapUrl ? 'org-btn-secondary' : 'org-btn-primary'}`}
+                    aria-pressed={!formData.seatingMapUrl}
+                    onClick={() => chooseSeatingMode(false)}
+                    style={{minHeight: '44px', fontSize: '13px'}}
+                  >
+                    Không có sơ đồ (liệt kê hạng vé)
+                  </button>
+                  <button
+                    type="button"
+                    className={`org-btn ${formData.seatingMapUrl ? 'org-btn-primary' : 'org-btn-secondary'}`}
+                    aria-pressed={Boolean(formData.seatingMapUrl)}
+                    onClick={() => chooseSeatingMode(true)}
+                    style={{minHeight: '44px', fontSize: '13px'}}
+                  >
+                    Có sơ đồ (mẫu Super Concert)
+                  </button>
+                </div>
+                {!formData.seatingMapUrl && (
+                  <p className="org-label-hint" style={{margin: 0}}>
+                    Khán giả chọn số lượng vé theo từng hạng, giống các sự kiện vé đứng. Thêm, bớt hạng vé ở bên dưới.
+                  </p>
+                )}
+                {formData.seatingMapUrl === SUPER_CONCERT_MAP_URL && (
+                  <div>
+                    <div className="org-grid-2 wizard-grid-2">
+                      <label className="org-label wizard-label">
+                        <span>Tổng số vé của suất này</span>
+                        <input
+                          name="map.total"
+                          className="org-input"
+                          type="number"
+                          min={1}
+                          max={500000}
+                          value={totalCapacity(currentShow.ticketTiers)}
+                          onChange={(e) => replanCurrentShow(Number(e.target.value), mapCheapestPrice)}
+                        />
+                      </label>
+                      <label className="org-label wizard-label">
+                        <span>Giá vé hạng rẻ nhất (VNĐ)</span>
+                        <input
+                          name="map.cheapest"
+                          className="org-input"
+                          type="number"
+                          min={10000}
+                          step={10000}
+                          value={mapCheapestPrice}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            setMapCheapestPrice(v);
+                            if (v >= 10000) replanCurrentShow(totalCapacity(currentShow.ticketTiers), v);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <p className="org-label-hint" style={{margin: '6px 0 0'}}>
+                      Hệ thống tự chia chỗ vào {MAP_ZONE_TEMPLATES.length} khu của sơ đồ theo đúng tỷ lệ sân Super Concert
+                      (VVIP ít nhất, khán đài tầng 2 nhiều nhất) và đặt giá theo bậc thang giá của sự kiện mẫu. Sau khi chia,
+                      bạn vẫn sửa được tên, giá và số lượng từng khu ở bên dưới. Nhập lại tổng số vé sẽ chia lại từ đầu.
+                    </p>
+                    <p className="org-label-hint" style={{margin: '4px 0 0'}}>
+                      Ghế ngồi: {seatedCapacity(currentShow.ticketTiers)} / {MAX_SEATED_TOTAL} (giới hạn một sự kiện). Khu đứng
+                      không có số ghế cố định.
+                    </p>
+                  </div>
+                )}
+                {formData.seatingMapUrl && formData.seatingMapUrl !== SUPER_CONCERT_MAP_URL && (
+                  <p className="org-label-hint" style={{margin: 0}}>
+                    Đang dùng sơ đồ riêng ({formData.seatingMapUrl}). Mã hạng vé phải trùng mã khu trong sơ đồ thì khu mới hiện lên.
+                  </p>
+                )}
+              </div>
+
               {formData.shows.length > 1 && (
                 <div style={{marginBottom: '20px'}}>
                   <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px'}}>
@@ -1255,6 +1427,7 @@ export function OrganizerEventWizard({
                       Tổng sức chứa suất này: {currentShow.ticketTiers.reduce((acc, t) => acc + (Number(t.capacity) || 0), 0)} vé
                     </span>
                   </div>
+                  {formData.seatingMapUrl !== SUPER_CONCERT_MAP_URL && (
                   <button
                     type="button"
                     className="org-btn org-btn-secondary wizard-secondary-btn"
@@ -1263,6 +1436,7 @@ export function OrganizerEventWizard({
                   >
                     + Thêm hạng vé
                   </button>
+                  )}
                 </div>
 
                 {currentShow.ticketTiers.map((tier, tIdx) => (
@@ -1322,6 +1496,7 @@ export function OrganizerEventWizard({
                           Mã phân khu <span className="org-label-required">*</span>
                         </span>
                         <input name="tier.code"
+                          disabled={formData.seatingMapUrl === SUPER_CONCERT_MAP_URL}
                           className="org-input"
                           value={tier.code}
                           onChange={(e) =>
@@ -1339,6 +1514,7 @@ export function OrganizerEventWizard({
                         </span>
                         <select name="tier.type"
                           className="org-select"
+                          disabled={formData.seatingMapUrl === SUPER_CONCERT_MAP_URL}
                           value={tier.type || 'DUNG_STAND'}
                           onChange={(e) =>
                             updateTier(selectedShowIdx, tIdx, {type: e.target.value as any})
@@ -1709,6 +1885,7 @@ export function OrganizerEventWizard({
                                 Nghệ danh / Tên hiển thị <span className="org-label-required">*</span>
                               </span>
                               <input name="artist.name"
+                                onBlur={() => void lookupArtistImage(aIdx, false)}
                                 className="org-input"
                                 value={artist.name}
                                 onChange={(e) => updateArtistItem(aIdx, {name: e.target.value})}
@@ -1755,6 +1932,22 @@ export function OrganizerEventWizard({
                                   <span className="org-field-error">Ảnh phải là đường dẫn HTTPS hợp lệ.</span>
                                 )}
                               </label>
+                              <div style={{marginTop: '6px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap'}}>
+                                <button
+                                  type="button"
+                                  className="org-btn org-btn-secondary wizard-secondary-btn"
+                                  disabled={String(artist.name ?? '').trim().length < 2 || artistImageNote[aIdx]?.state === 'loading'}
+                                  onClick={() => void lookupArtistImage(aIdx, true)}
+                                  style={{minHeight: '40px', padding: '0 12px', fontSize: '12px'}}
+                                >
+                                  {artistImageNote[aIdx]?.state === 'loading' ? 'Đang tìm ảnh…' : 'Tự động lấy ảnh theo tên'}
+                                </button>
+                                {artistImageNote[aIdx] && artistImageNote[aIdx].state !== 'loading' && (
+                                  <span role="status" style={{fontSize: '12px', color: 'var(--org-text-secondary)'}}>
+                                    {artistImageNote[aIdx].text}
+                                  </span>
+                                )}
+                              </div>
                               {artist.imageUrl && !isImageInvalid && (
                                 <div style={{marginTop: '8px', display: 'flex', alignItems: 'center', gap: '10px'}}>
                                   <img

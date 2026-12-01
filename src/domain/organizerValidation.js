@@ -521,7 +521,8 @@ export function evaluatePublishReadiness(aggregate) {
   if (!String(aggregate.trailerUrl || '').trim()) {
     warnings.push({field: 'trailerUrl', message: 'Chưa có video trailer giới thiệu sự kiện.'});
   }
-  if (!String(aggregate.seatingMapUrl || '').trim()) {
+  const hasSeatedTier = shows.some((s) => Array.isArray(s.ticketTiers) && s.ticketTiers.some((t) => t && t.type === 'GHE_NGOI'));
+  if (hasSeatedTier && !String(aggregate.seatingMapUrl || '').trim()) {
     warnings.push({field: 'seatingMapUrl', message: 'Chưa có ảnh sơ đồ khán đài minh họa cho khán giả.'});
   }
   if (shows.some((s) => Array.isArray(s.ticketTiers) && s.ticketTiers.length === 1)) {
