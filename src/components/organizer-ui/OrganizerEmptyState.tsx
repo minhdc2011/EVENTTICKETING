@@ -43,7 +43,7 @@ export function OrganizerEmptyState({
         </div>
         <h3 className="org-empty-title">Không thể nạp dữ liệu workspace</h3>
         <p className="org-empty-desc">
-          {message || 'Vui lòng kiểm tra quyền truy cập RLS của tài khoản hoặc thử tải lại trang.'}
+          {message || 'Vui lòng kiểm tra quyền truy cập của tài khoản hoặc thử tải lại trang.'}
         </p>
         {onRetry && (
           <button type="button" className="org-btn org-btn-secondary" onClick={onRetry}>
