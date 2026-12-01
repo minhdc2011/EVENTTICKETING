@@ -1082,13 +1082,13 @@ Phạm vi Sprint 2 (`FR-T2-01`, `FR-T2-02`, `FR-T2-04`, `NFR-04`): giữ chỗ (
 
 ![SD-S2-01: Giữ chỗ, Hạn mức 4 vé, Gia hạn và OTP Xác nhận thanh toán](images/sd_s2_01_otp_va_gioi_han_4_ve.png)
 
-> *Vector SVG:* [`images/sd_s2_01_otp_va_gioi_han_4_ve.svg`](images/sd_s2_01_otp_va_gioi_han_4_ve.svg) — *Xem trọn bộ 4 Sequence Diagrams, 2 Activity Diagrams, Use Case & ERD 21 bảng Sprint 2 tại [`docs/sprint2-deliverables/`](../sprint2-deliverables/00_README.md).*
+> *Vector SVG:* [`images/sd_s2_01_otp_va_gioi_han_4_ve.svg`](images/sd_s2_01_otp_va_gioi_han_4_ve.svg) — *Xem trọn bộ 5 Sequence Diagrams (`SD-S2-01..05`), 2 Activity Diagrams, State Machine `DE_XUAT_GIA`, Use Case (16 UC) & ERD 21 bảng Sprint 2 tại [`docs/sprint2-deliverables/`](../sprint2-deliverables/00_README.md).*
 
 ---
 
-### SD-S2-02: Dynamic Pricing — Cấu hình Quy tắc, Mô phỏng & Tạo Đề xuất (UC-T4-01..05, Sprint 2)
+### SD-S2-02: Dynamic Pricing — Cấu hình Quy tắc, Tổng quan & Tạo Đề xuất (UC-T4-01..05, UC-T4-07, Sprint 2)
 
-Phạm vi Sprint 2 (`FR-T4-02`, `FR-T4-03`, `FR-T4-04`, `NFR-08`): cấu hình khung giá (`QUY_TAC_GIA`, ghi `NHAT_KY_DINH_GIA`), mô phỏng nhu cầu (`mo_phong_nhu_cau`, `MO_PHONG_GHE`), tính đề xuất 5 bước qua `PricingEngine`, bảo vệ `PriceGuard` (`luu_de_xuat_gia`), sau đó BTC phê duyệt/từ chối (`duyet_de_xuat_gia` kèm kiểm tra xung đột `PT409`, ghi bất biến `NHAT_KY_GIA` và phát Realtime `PriceRealtimeService` — xem chi tiết tại `SD-S2-03` và `SD-S2-04` trong [`docs/sprint2-deliverables/`](../sprint2-deliverables/02_SPRINT2_ANALYSIS_AND_SYSTEM_DESIGN.md)).
+Phạm vi Sprint 2 (`FR-T4-02`, `FR-T4-03`, `FR-T4-04`, `NFR-08`): cấu hình khung giá & chế độ duyệt (`QUY_TAC_GIA`, ghi `NHAT_KY_DINH_GIA`), tổng quan bán vé (`OrganizerPriceOverview`), tính đề xuất 5 bước qua `PricingEngine`, bảo vệ `PriceGuard` (`luu_de_xuat_gia`), sau đó BTC phê duyệt/từ chối (`duyet_de_xuat_gia` kèm kiểm tra xung đột `PT409`, ghi bất biến `NHAT_KY_GIA` và phát Realtime `PriceRealtimeService` — xem chi tiết `SD-S2-03`, `SD-S2-04`, `SD-S2-05` và State Machine `DE_XUAT_GIA` trong [`docs/sprint2-deliverables/`](../sprint2-deliverables/02_SPRINT2_ANALYSIS_AND_SYSTEM_DESIGN.md)).
 
 ![SD-S2-02: Dynamic Pricing — Cấu hình Quy tắc, Mô phỏng và Tạo Đề xuất](images/sd_s2_02_dynamic_pricing_duyet_gia.png)
 

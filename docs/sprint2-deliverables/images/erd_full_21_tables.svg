@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1280" viewBox="0 0 1920 1280" font-family="Arial, Liberation Sans, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1320" viewBox="0 0 1920 1320" font-family="Arial, Liberation Sans, sans-serif">
 <defs>
   <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
     <path d="M 1 1 L 9 5 L 1 9 z" fill="#334155"/>
@@ -12,13 +12,19 @@
   <marker id="arr-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
     <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
   </marker>
+  <marker id="arr-open-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round"/>
+  </marker>
+  <marker id="arr-open-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linecap="round"/>
+  </marker>
   <filter id="sh" x="-4%" y="-4%" width="108%" height="112%">
     <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.12"/>
   </filter>
 </defs>
-<rect x="0" y="0" width="1920" height="1280" fill="#F8FAFC"/>
+<rect x="0" y="0" width="1920" height="1320" fill="#F8FAFC"/>
 <rect x="0" y="0" width="1920" height="82" fill="#2A3342"/>
-<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">ERD TOÀN HỆ THỐNG EVENTTICKETING — 21 BẢNG PUBLIC THẬT (36 MIGRATIONS)</text>
+<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">ERD TOÀN HỆ THỐNG EVENTTICKETING — 21 BẢNG PUBLIC THẬT (49 MIGRATIONS)</text>
 <text x="34" y="60" font-size="12.5" fill="#94A3B8">14 bảng Sprint 1/3 + 5 bảng Nghiệp vụ &amp; Audit bất biến Sprint 2 + 2 bảng Kỹ thuật Demo/Mô phỏng (Đã loại bỏ 2 bảng ảo DON_HANG, VE)</text>
 <text x="1741.0" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
 <rect x="1757.0" y="20" width="129.0" height="24" rx="12" fill="#F59E0B"/>
@@ -108,7 +114,7 @@
 <text x="1856" y="231" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
 <text x="1628" y="251" font-size="11" font-weight="400" fill="#1E293B">ThuTuHienThi</text>
 <text x="1856" y="251" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<rect x="28" y="362" width="1864" height="328" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.3"/>
+<rect x="28" y="362" width="1864" height="332" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.3"/>
 <text x="46" y="386" font-size="13" font-weight="700" fill="#166534">NHÓM 2 — SỰ KIỆN, CẤU HÌNH 1-1, SUẤT DIỄN, KHU VỰC, GHẾ &amp; GIỮ CHỖ (7 BẢNG S1/S3 MỞ RỘNG Ở SPRINT 2)</text>
 <rect x="46" y="402" width="248" height="144" rx="7" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.8"  filter="url(#sh)"/>
 <path d="M 53 402 H 287 Q 294 402 294 409 V 436 H 46 V 409 Q 46 402 53 402 Z" fill="#2F855A"/>
@@ -141,8 +147,9 @@
 <rect x="312" y="500" width="240" height="18" rx="3" fill="#FEF3C7"/>
 <text x="318" y="513" font-size="11" font-weight="700" fill="#92400E">YeuCauXacMinhOTP</text>
 <text x="546" y="513" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
-<text x="318" y="533" font-size="11" font-weight="400" fill="#1E293B">TuyChonMoRong</text>
-<text x="546" y="533" text-anchor="end" font-size="10.5" fill="#64748B">JSONB</text>
+<rect x="312" y="520" width="240" height="18" rx="3" fill="#FEF3C7"/>
+<text x="318" y="533" font-size="11" font-weight="700" fill="#92400E">TuyChonMoRong</text>
+<text x="546" y="533" text-anchor="end" font-size="10.5" fill="#64748B">+moPhong</text>
 <rect x="570" y="402" width="248" height="144" rx="7" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.8"  filter="url(#sh)"/>
 <path d="M 577 402 H 811 Q 818 402 818 409 V 436 H 570 V 409 Q 570 402 577 402 Z" fill="#2F855A"/>
 <text x="580" y="424" font-size="12.5" font-weight="700" fill="#FFFFFF">SUAT_DIEN</text>
@@ -174,7 +181,7 @@
 <text x="1070" y="513" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
 <text x="842" y="533" font-size="11" font-weight="400" fill="#1E293B">GiaVeNiemYet</text>
 <text x="1070" y="533" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<text x="842" y="553" font-size="11" font-weight="400" fill="#1E293B">TongSoVe / DaBan</text>
+<text x="842" y="553" font-size="11" font-weight="400" fill="#1E293B">TongSoGhe / TonKhoDung</text>
 <text x="1070" y="553" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
 <rect x="1094" y="402" width="248" height="144" rx="7" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.8"  filter="url(#sh)"/>
 <path d="M 1101 402 H 1335 Q 1342 402 1342 409 V 436 H 1094 V 409 Q 1094 402 1101 402 Z" fill="#2F855A"/>
@@ -207,11 +214,11 @@
 <text x="1366" y="513" font-size="11" font-weight="400" fill="#1E293B">TrangThai</text>
 <text x="1594" y="513" text-anchor="end" font-size="10.5" fill="#64748B">CONVERTED</text>
 <rect x="1360" y="520" width="240" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1366" y="533" font-size="11" font-weight="700" fill="#92400E">DaGiaHan</text>
-<text x="1594" y="533" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
+<text x="1366" y="533" font-size="11" font-weight="700" fill="#92400E">DaGiaHan / MocOtp</text>
+<text x="1594" y="533" text-anchor="end" font-size="10.5" fill="#64748B">BOOL/NUM</text>
 <rect x="1360" y="540" width="240" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1366" y="553" font-size="11" font-weight="700" fill="#92400E">MocOtpDaDung</text>
-<text x="1594" y="553" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<text x="1366" y="553" font-size="11" font-weight="700" fill="#92400E">Trg: tinh_gia_sau_tt</text>
+<text x="1594" y="553" text-anchor="end" font-size="10.5" fill="#64748B">PG_NET</text>
 <rect x="1618" y="402" width="248" height="164" rx="7" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.8"  filter="url(#sh)"/>
 <path d="M 1625 402 H 1859 Q 1866 402 1866 409 V 436 H 1618 V 409 Q 1618 402 1625 402 Z" fill="#2F855A"/>
 <text x="1628" y="424" font-size="12.5" font-weight="700" fill="#FFFFFF">CHI_TIET_GIU_CHO</text>
@@ -225,8 +232,8 @@
 <text x="1856" y="493" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
 <text x="1628" y="513" font-size="11" font-weight="400" fill="#1E293B">FK GheID (NULLable)</text>
 <text x="1856" y="513" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<text x="1628" y="533" font-size="11" font-weight="400" fill="#1E293B">MaVe</text>
-<text x="1856" y="533" text-anchor="end" font-size="10.5" fill="#64748B">TEXT</text>
+<text x="1628" y="533" font-size="11" font-weight="400" fill="#1E293B">MaVe / SoLuong</text>
+<text x="1856" y="533" text-anchor="end" font-size="10.5" fill="#64748B">TEXT/INT</text>
 <rect x="1622" y="540" width="240" height="18" rx="3" fill="#FEF3C7"/>
 <text x="1628" y="553" font-size="11" font-weight="700" fill="#92400E">DonGiaChot</text>
 <text x="1856" y="553" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
@@ -248,185 +255,194 @@
 <line x1="1604" y1="485" x2="1618" y2="485" stroke="#166534" stroke-width="2.2"/>
 <rect x="1597.0" y="388" width="28" height="15" rx="4" fill="#166534"/>
 <text x="1611.0" y="399" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFFFF">1:N</text>
-<rect x="28" y="714" width="1364" height="330" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
-<text x="46" y="738" font-size="13" font-weight="700" fill="#92400E">NHÓM 3 — PHÂN HỆ DYNAMIC PRICING &amp; AUDIT BẤT BIẾN (5 BẢNG MỚI SPRINT 2)</text>
-<rect x="46" y="754" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
-<path d="M 53 754 H 293 Q 300 754 300 761 V 788 H 46 V 761 Q 46 754 53 754 Z" fill="#B45309"/>
-<text x="56" y="776" font-size="12.5" font-weight="700" fill="#FFFFFF">QUY_TAC_GIA</text>
-<rect x="211.8" y="762" width="80.2" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="251.89999999999998" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">1-1 KHU_VUC</text>
-<rect x="50" y="792" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="805" font-size="11" font-weight="700" fill="#92400E">PK QuyTacGiaID</text>
-<text x="290" y="805" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="50" y="812" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="825" font-size="11" font-weight="700" fill="#92400E">FK UK KhuVucID</text>
-<text x="290" y="825" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<rect x="50" y="832" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="845" font-size="11" font-weight="700" fill="#92400E">GiaGoc / GiaSan / GiaTran</text>
-<text x="290" y="845" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="50" y="852" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="865" font-size="11" font-weight="700" fill="#92400E">BuocNhayGia (S)</text>
-<text x="290" y="865" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="50" y="872" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="885" font-size="11" font-weight="700" fill="#92400E">BienDoToiDaMoiChuKy</text>
-<text x="290" y="885" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="50" y="892" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="905" font-size="11" font-weight="700" fill="#92400E">Nguong / TrongSo</text>
-<text x="290" y="905" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="50" y="912" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="56" y="925" font-size="11" font-weight="700" fill="#92400E">TrangThaiKichHoat</text>
-<text x="290" y="925" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
-<rect x="314" y="754" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
-<path d="M 321 754 H 561 Q 568 754 568 761 V 788 H 314 V 761 Q 314 754 321 754 Z" fill="#B45309"/>
-<text x="324" y="776" font-size="12.5" font-weight="700" fill="#FFFFFF">DE_XUAT_GIA</text>
-<rect x="467.4" y="762" width="92.60000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="513.7" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Human-in-Loop</text>
-<rect x="318" y="792" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="805" font-size="11" font-weight="700" fill="#92400E">PK DeXuatID</text>
-<text x="558" y="805" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="318" y="812" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="825" font-size="11" font-weight="700" fill="#92400E">FK QuyTacGiaID / KhuVucID</text>
-<text x="558" y="825" text-anchor="end" font-size="10.5" fill="#64748B">ID</text>
-<rect x="318" y="832" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="845" font-size="11" font-weight="700" fill="#92400E">TyLeLapDay / TocDo / Gio</text>
-<text x="558" y="845" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="318" y="852" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="865" font-size="11" font-weight="700" fill="#92400E">GiaHienTai / Tho / DeXuat</text>
-<text x="558" y="865" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="318" y="872" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="885" font-size="11" font-weight="700" fill="#92400E">CoCanhBaoVuotKhung</text>
-<text x="558" y="885" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
-<rect x="318" y="892" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="905" font-size="11" font-weight="700" fill="#92400E">TrangThaiDuyet</text>
-<text x="558" y="905" text-anchor="end" font-size="10.5" fill="#64748B">TEXT</text>
-<rect x="318" y="912" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="324" y="925" font-size="11" font-weight="700" fill="#92400E">NguoiDuyetID / GhiChu</text>
-<text x="558" y="925" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
-<rect x="582" y="754" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
-<path d="M 589 754 H 829 Q 836 754 836 761 V 788 H 582 V 761 Q 582 754 589 754 Z" fill="#B45309"/>
-<text x="592" y="776" font-size="12.5" font-weight="700" fill="#FFFFFF">NHAT_KY_GIA</text>
-<rect x="760.2" y="762" width="67.80000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="794.1" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Immutable</text>
-<rect x="586" y="792" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="805" font-size="11" font-weight="700" fill="#92400E">PK NhatKyGiaID</text>
-<text x="826" y="805" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="586" y="812" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="825" font-size="11" font-weight="700" fill="#92400E">FK KhuVucID (RESTRICT)</text>
-<text x="826" y="825" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<rect x="586" y="832" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="845" font-size="11" font-weight="700" fill="#92400E">FK UK DeXuatID (0..1)</text>
-<text x="826" y="845" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="586" y="852" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="865" font-size="11" font-weight="700" fill="#92400E">LoaiBienDong</text>
-<text x="826" y="865" text-anchor="end" font-size="10.5" fill="#64748B">TEXT</text>
-<rect x="586" y="872" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="885" font-size="11" font-weight="700" fill="#92400E">GiaCu / GiaMoi / %</text>
-<text x="826" y="885" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
-<rect x="586" y="892" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="905" font-size="11" font-weight="700" fill="#92400E">NguoiThucHienID</text>
-<text x="826" y="905" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
-<rect x="586" y="912" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="592" y="925" font-size="11" font-weight="700" fill="#92400E">ThoiGianApDung</text>
-<text x="826" y="925" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
-<rect x="850" y="754" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
-<path d="M 857 754 H 1097 Q 1104 754 1104 761 V 788 H 850 V 761 Q 850 754 857 754 Z" fill="#B45309"/>
-<text x="860" y="776" font-size="12.5" font-weight="700" fill="#FFFFFF">NHAT_KY_DINH_GIA</text>
-<rect x="1028.2" y="762" width="67.80000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="1062.1" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Immutable</text>
-<rect x="854" y="792" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="805" font-size="11" font-weight="700" fill="#92400E">PK NhatKyDinhGiaID</text>
-<text x="1094" y="805" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="854" y="812" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="825" font-size="11" font-weight="700" fill="#92400E">LoaiSuKien (4 loại)</text>
-<text x="1094" y="825" text-anchor="end" font-size="10.5" fill="#64748B">TEXT</text>
-<rect x="854" y="832" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="845" font-size="11" font-weight="700" fill="#92400E">KhuVucID / QuyTacGiaID</text>
-<text x="1094" y="845" text-anchor="end" font-size="10.5" fill="#64748B">ID</text>
-<rect x="854" y="852" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="865" font-size="11" font-weight="700" fill="#92400E">DeXuatID (NULLable)</text>
-<text x="1094" y="865" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="854" y="872" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="885" font-size="11" font-weight="700" fill="#92400E">NguoiThucHienID</text>
-<text x="1094" y="885" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
-<rect x="854" y="892" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="905" font-size="11" font-weight="700" fill="#92400E">ChiTiet</text>
-<text x="1094" y="905" text-anchor="end" font-size="10.5" fill="#64748B">JSONB</text>
-<rect x="854" y="912" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="860" y="925" font-size="11" font-weight="700" fill="#92400E">Trigger: chan_sua_xoa</text>
-<text x="1094" y="925" text-anchor="end" font-size="10.5" fill="#64748B">LOCK</text>
-<rect x="1118" y="754" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
-<path d="M 1125 754 H 1365 Q 1372 754 1372 761 V 788 H 1118 V 761 Q 1118 754 1125 754 Z" fill="#B45309"/>
-<text x="1128" y="776" font-size="10.5" font-weight="700" fill="#FFFFFF">NHAT_KY_CAU_HINH_MUA_VE</text>
-<rect x="1296.2" y="762" width="67.80000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="1330.1" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Immutable</text>
-<rect x="1122" y="792" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="805" font-size="11" font-weight="700" fill="#92400E">PK NhatKyID</text>
-<text x="1362" y="805" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="1122" y="812" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="825" font-size="11" font-weight="700" fill="#92400E">SuKienID</text>
-<text x="1362" y="825" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<rect x="1122" y="832" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="845" font-size="11" font-weight="700" fill="#92400E">SoVeToiDaCu / Moi</text>
-<text x="1362" y="845" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<rect x="1122" y="852" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="865" font-size="11" font-weight="700" fill="#92400E">YeuCauOTPCu / Moi</text>
-<text x="1362" y="865" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
-<rect x="1122" y="872" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="885" font-size="11" font-weight="700" fill="#92400E">NguoiThucHienID</text>
-<text x="1362" y="885" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
-<rect x="1122" y="892" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="905" font-size="11" font-weight="700" fill="#92400E">ThoiGianThayDoi</text>
-<text x="1362" y="905" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
-<rect x="1122" y="912" width="246" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1128" y="925" font-size="11" font-weight="700" fill="#92400E">AFTER Trigger on CAU_HINH</text>
-<text x="1362" y="925" text-anchor="end" font-size="10.5" fill="#64748B">AUTO</text>
-<rect x="1412" y="714" width="480" height="330" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.6" stroke-dasharray="6,3"/>
-<text x="1430" y="738" font-size="13" font-weight="700" fill="#334155">NHÓM 4 — KỸ THUẬT MÔ PHỎNG &amp; DEMO (2 BẢNG)</text>
-<rect x="1430" y="754" width="214" height="144" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,3" filter="url(#sh)"/>
-<path d="M 1437 754 H 1637 Q 1644 754 1644 761 V 788 H 1430 V 761 Q 1430 754 1437 754 Z" fill="#475569"/>
-<text x="1440" y="776" font-size="12.5" font-weight="700" fill="#FFFFFF">MO_PHONG_GHE</text>
-<rect x="1580.6" y="762" width="55.4" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="1608.3" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Tech S2</text>
-<rect x="1434" y="792" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1440" y="805" font-size="11" font-weight="700" fill="#92400E">PK ID</text>
-<text x="1634" y="805" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
-<rect x="1434" y="812" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1440" y="825" font-size="11" font-weight="700" fill="#92400E">KhuVucID / GheID</text>
-<text x="1634" y="825" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
-<rect x="1434" y="832" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1440" y="845" font-size="11" font-weight="700" fill="#92400E">KichBan</text>
-<text x="1634" y="845" text-anchor="end" font-size="10.5" fill="#64748B">ban_nhanh...</text>
-<rect x="1434" y="852" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1440" y="865" font-size="11" font-weight="700" fill="#92400E">NgayTao</text>
-<text x="1634" y="865" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
-<rect x="1434" y="872" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1440" y="885" font-size="11" font-weight="700" fill="#92400E">0 FK — RPC only</text>
-<text x="1634" y="885" text-anchor="end" font-size="10.5" fill="#64748B">HIDDEN</text>
-<rect x="1660" y="754" width="214" height="144" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,3" filter="url(#sh)"/>
-<path d="M 1667 754 H 1867 Q 1874 754 1874 761 V 788 H 1660 V 761 Q 1660 754 1667 754 Z" fill="#475569"/>
-<text x="1670" y="776" font-size="12.5" font-weight="700" fill="#FFFFFF">CAU_HINH_DEMO</text>
-<rect x="1810.6" y="762" width="55.4" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
-<text x="1838.3" y="774.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Tech S2</text>
-<rect x="1664" y="792" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1670" y="805" font-size="11" font-weight="700" fill="#92400E">PK Khoa</text>
-<text x="1864" y="805" text-anchor="end" font-size="10.5" fill="#64748B">TEXT</text>
-<rect x="1664" y="812" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1670" y="825" font-size="11" font-weight="700" fill="#92400E">GiaTriHash</text>
-<text x="1864" y="825" text-anchor="end" font-size="10.5" fill="#64748B">SHA-256</text>
-<rect x="1664" y="832" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1670" y="845" font-size="11" font-weight="700" fill="#92400E">NgayCapNhat</text>
-<text x="1864" y="845" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
-<rect x="1664" y="852" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1670" y="865" font-size="11" font-weight="700" fill="#92400E">Dùng cho @demo.vn</text>
-<text x="1864" y="865" text-anchor="end" font-size="10.5" fill="#64748B">BYPASS</text>
-<rect x="1664" y="872" width="206" height="18" rx="3" fill="#FEF3C7"/>
-<text x="1670" y="885" font-size="11" font-weight="700" fill="#92400E">0 FK — RLS DENY</text>
-<text x="1864" y="885" text-anchor="end" font-size="10.5" fill="#64748B">HIDDEN</text>
-<rect x="28" y="1068" width="1864" height="184" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
-<text x="48" y="1096" font-size="14" font-weight="700" fill="#1B4F72">TỔNG HỢP 3 LOẠI QUAN HỆ CSDL &amp; CAM KẾT ĐỐI CHIẾU MÃ NGUỒN (36 MIGRATIONS — PR #108)</text>
-<text x="48" y="1122" font-size="12" fill="#334155">1. Quan hệ Một – Một (1–1): SU_KIEN ||--|| CAU_HINH_SU_KIEN (PK = FK SuKienID); KHU_VUC ||--o| QUY_TAC_GIA (UNIQUE KhuVucID); DE_XUAT_GIA |o--o| NHAT_KY_GIA (UNIQUE DeXuatID).</text>
-<text x="48" y="1146" font-size="12" fill="#334155">2. Quan hệ Một – Nhiều (1–N): TO_CHUC → SU_KIEN → SUAT_DIEN → KHU_VUC → GHE; GIU_CHO → CHI_TIET_GIU_CHO; QUY_TAC_GIA / KHU_VUC → DE_XUAT_GIA; KHU_VUC → NHAT_KY_GIA (ON DELETE RESTRICT).</text>
-<text x="48" y="1170" font-size="12" fill="#334155">3. Quan hệ Nhiều – Nhiều (N–N): TO_CHUC ↔ HO_SO_NGUOI_DUNG (qua THANH_VIEN_TO_CHUC); SU_KIEN ↔ NGHE_SI (qua SU_KIEN_NGHE_SI).</text>
-<text x="48" y="1194" font-size="12" fill="#334155">4. Chú thích kỹ thuật: (a) Trigger toàn vẹn SuKienID/SuatDienID; (b) GheID NULLable cho khu đứng; (c) Timeline gộp trong SU_KIEN.MoTaChiTiet; (d) 3 bảng Audit bất biến (chan_sua_xoa_*).</text>
-<text x="48" y="1218" font-size="12" fill="#334155">5. Chuẩn hóa Schema Sprint 2: Xác nhận đúng 21 bảng public thật; đã loại bỏ hoàn toàn 2 bảng ảo DON_HANG &amp; VE (Vé đã mua là GIU_CHO.TrangThai = &#x27;CONVERTED&#x27; + CHI_TIET_GIU_CHO.MaVe / DonGiaChot).</text>
+<rect x="28" y="718" width="1364" height="350" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+<text x="46" y="742" font-size="13" font-weight="700" fill="#92400E">NHÓM 3 — PHÂN HỆ DYNAMIC PRICING &amp; AUDIT BẤT BIẾN (5 BẢNG MỚI SPRINT 2)</text>
+<rect x="46" y="758" width="254" height="204" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
+<path d="M 53 758 H 293 Q 300 758 300 765 V 792 H 46 V 765 Q 46 758 53 758 Z" fill="#B45309"/>
+<text x="56" y="780" font-size="12.5" font-weight="700" fill="#FFFFFF">QUY_TAC_GIA</text>
+<rect x="211.8" y="766" width="80.2" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="251.89999999999998" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">1-1 KHU_VUC</text>
+<rect x="50" y="796" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="809" font-size="11" font-weight="700" fill="#92400E">PK QuyTacGiaID</text>
+<text x="290" y="809" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="50" y="816" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="829" font-size="11" font-weight="700" fill="#92400E">FK UK KhuVucID</text>
+<text x="290" y="829" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
+<rect x="50" y="836" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="849" font-size="11" font-weight="700" fill="#92400E">GiaGoc / GiaSan / GiaTran</text>
+<text x="290" y="849" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<rect x="50" y="856" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="869" font-size="11" font-weight="700" fill="#92400E">BuocNhay / BienDo</text>
+<text x="290" y="869" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<rect x="50" y="876" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="889" font-size="11" font-weight="700" fill="#92400E">Nguong / TrongSo != 0</text>
+<text x="290" y="889" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<rect x="50" y="896" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="909" font-size="11" font-weight="700" fill="#92400E">TrangThaiKichHoat</text>
+<text x="290" y="909" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
+<rect x="50" y="916" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="929" font-size="11" font-weight="700" fill="#92400E">CheDoDuyet</text>
+<text x="290" y="929" text-anchor="end" font-size="10.5" fill="#64748B">THU_CONG|TU_DONG</text>
+<rect x="50" y="936" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="56" y="949" font-size="11" font-weight="700" fill="#92400E">NguongTuDuyetPhanTram</text>
+<text x="290" y="949" text-anchor="end" font-size="10.5" fill="#64748B">(0,100]</text>
+<rect x="314" y="758" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
+<path d="M 321 758 H 561 Q 568 758 568 765 V 792 H 314 V 765 Q 314 758 321 758 Z" fill="#B45309"/>
+<text x="324" y="780" font-size="12.5" font-weight="700" fill="#FFFFFF">DE_XUAT_GIA</text>
+<rect x="486.0" y="766" width="74.0" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="523.0" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Human/Auto</text>
+<rect x="318" y="796" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="809" font-size="11" font-weight="700" fill="#92400E">PK DeXuatID</text>
+<text x="558" y="809" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="318" y="816" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="829" font-size="11" font-weight="700" fill="#92400E">FK QuyTacGiaID / KhuVucID</text>
+<text x="558" y="829" text-anchor="end" font-size="10.5" fill="#64748B">ID</text>
+<rect x="318" y="836" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="849" font-size="11" font-weight="700" fill="#92400E">TyLeLapDay / TocDo / Gio</text>
+<text x="558" y="849" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<rect x="318" y="856" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="869" font-size="11" font-weight="700" fill="#92400E">GiaHienTai / Tho / DeXuat</text>
+<text x="558" y="869" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<rect x="318" y="876" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="889" font-size="11" font-weight="700" fill="#92400E">CoCanhBaoVuotKhung</text>
+<text x="558" y="889" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
+<rect x="318" y="896" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="909" font-size="11" font-weight="700" fill="#92400E">TrangThaiDuyet</text>
+<text x="558" y="909" text-anchor="end" font-size="10.5" fill="#64748B">PEND|APP|REJ|EXP</text>
+<rect x="318" y="916" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="324" y="929" font-size="11" font-weight="700" fill="#92400E">NguoiDuyetID (NULL=HT)</text>
+<text x="558" y="929" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
+<rect x="582" y="758" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
+<path d="M 589 758 H 829 Q 836 758 836 765 V 792 H 582 V 765 Q 582 758 589 758 Z" fill="#B45309"/>
+<text x="592" y="780" font-size="12.5" font-weight="700" fill="#FFFFFF">NHAT_KY_GIA</text>
+<rect x="760.2" y="766" width="67.80000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="794.1" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Immutable</text>
+<rect x="586" y="796" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="809" font-size="11" font-weight="700" fill="#92400E">PK NhatKyGiaID</text>
+<text x="826" y="809" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="586" y="816" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="829" font-size="11" font-weight="700" fill="#92400E">FK KhuVucID (RESTRICT)</text>
+<text x="826" y="829" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
+<rect x="586" y="836" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="849" font-size="11" font-weight="700" fill="#92400E">FK UK DeXuatID (0..1)</text>
+<text x="826" y="849" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="586" y="856" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="869" font-size="11" font-weight="700" fill="#92400E">LoaiBienDong</text>
+<text x="826" y="869" text-anchor="end" font-size="10.5" fill="#64748B">KHOI_TAO|AI|TC</text>
+<rect x="586" y="876" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="889" font-size="11" font-weight="700" fill="#92400E">GiaCu / GiaMoi / %</text>
+<text x="826" y="889" text-anchor="end" font-size="10.5" fill="#64748B">NUM</text>
+<rect x="586" y="896" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="909" font-size="11" font-weight="700" fill="#92400E">NguoiThucHienID (NULL=HT)</text>
+<text x="826" y="909" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
+<rect x="586" y="916" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="592" y="929" font-size="11" font-weight="700" fill="#92400E">ThoiGianApDung</text>
+<text x="826" y="929" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
+<rect x="850" y="758" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
+<path d="M 857 758 H 1097 Q 1104 758 1104 765 V 792 H 850 V 765 Q 850 758 857 758 Z" fill="#B45309"/>
+<text x="860" y="780" font-size="12.5" font-weight="700" fill="#FFFFFF">NHAT_KY_DINH_GIA</text>
+<rect x="1028.2" y="766" width="67.80000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="1062.1" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Immutable</text>
+<rect x="854" y="796" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="809" font-size="11" font-weight="700" fill="#92400E">PK NhatKyDinhGiaID</text>
+<text x="1094" y="809" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="854" y="816" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="829" font-size="11" font-weight="700" fill="#92400E">LoaiHanhDong</text>
+<text x="1094" y="829" text-anchor="end" font-size="10.5" fill="#64748B">TAO|CAP_NHAT|CHAN</text>
+<rect x="854" y="836" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="849" font-size="11" font-weight="700" fill="#92400E">KhuVucID / QuyTacGiaID</text>
+<text x="1094" y="849" text-anchor="end" font-size="10.5" fill="#64748B">ID</text>
+<rect x="854" y="856" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="869" font-size="11" font-weight="700" fill="#92400E">DeXuatID (NULLable)</text>
+<text x="1094" y="869" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="854" y="876" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="889" font-size="11" font-weight="700" fill="#92400E">NguoiThucHienID</text>
+<text x="1094" y="889" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
+<rect x="854" y="896" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="909" font-size="11" font-weight="700" fill="#92400E">DuLieuTruoc / Sau</text>
+<text x="1094" y="909" text-anchor="end" font-size="10.5" fill="#64748B">JSONB</text>
+<rect x="854" y="916" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="860" y="929" font-size="11" font-weight="700" fill="#92400E">Trigger: chan_sua_xoa</text>
+<text x="1094" y="929" text-anchor="end" font-size="10.5" fill="#64748B">LOCK</text>
+<rect x="1118" y="758" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.8"  filter="url(#sh)"/>
+<path d="M 1125 758 H 1365 Q 1372 758 1372 765 V 792 H 1118 V 765 Q 1118 758 1125 758 Z" fill="#B45309"/>
+<text x="1128" y="780" font-size="10.5" font-weight="700" fill="#FFFFFF">NHAT_KY_CAU_HINH_MUA_VE</text>
+<rect x="1296.2" y="766" width="67.80000000000001" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="1330.1" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Immutable</text>
+<rect x="1122" y="796" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="809" font-size="11" font-weight="700" fill="#92400E">PK NhatKyID</text>
+<text x="1362" y="809" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="1122" y="816" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="829" font-size="11" font-weight="700" fill="#92400E">SuKienID</text>
+<text x="1362" y="829" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
+<rect x="1122" y="836" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="849" font-size="11" font-weight="700" fill="#92400E">SoVeToiDaCu / Moi</text>
+<text x="1362" y="849" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
+<rect x="1122" y="856" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="869" font-size="11" font-weight="700" fill="#92400E">YeuCauOTPCu / Moi</text>
+<text x="1362" y="869" text-anchor="end" font-size="10.5" fill="#64748B">BOOL</text>
+<rect x="1122" y="876" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="889" font-size="11" font-weight="700" fill="#92400E">NguoiThucHienID</text>
+<text x="1362" y="889" text-anchor="end" font-size="10.5" fill="#64748B">UUID</text>
+<rect x="1122" y="896" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="909" font-size="11" font-weight="700" fill="#92400E">ThoiGianThayDoi</text>
+<text x="1362" y="909" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
+<rect x="1122" y="916" width="246" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1128" y="929" font-size="11" font-weight="700" fill="#92400E">AFTER Trigger on CAU_HINH</text>
+<text x="1362" y="929" text-anchor="end" font-size="10.5" fill="#64748B">AUTO</text>
+<rect x="1412" y="718" width="480" height="350" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.6" stroke-dasharray="6,3"/>
+<text x="1430" y="742" font-size="13" font-weight="700" fill="#334155">NHÓM 4 — KỸ THUẬT MÔ PHỎNG &amp; DEMO (2 BẢNG)</text>
+<rect x="1430" y="758" width="214" height="144" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,3" filter="url(#sh)"/>
+<path d="M 1437 758 H 1637 Q 1644 758 1644 765 V 792 H 1430 V 765 Q 1430 758 1437 758 Z" fill="#475569"/>
+<text x="1440" y="780" font-size="12.5" font-weight="700" fill="#FFFFFF">MO_PHONG_GHE</text>
+<rect x="1580.6" y="766" width="55.4" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="1608.3" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Tech S2</text>
+<rect x="1434" y="796" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1440" y="809" font-size="11" font-weight="700" fill="#92400E">PK ID</text>
+<text x="1634" y="809" text-anchor="end" font-size="10.5" fill="#64748B">BIGINT</text>
+<rect x="1434" y="816" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1440" y="829" font-size="11" font-weight="700" fill="#92400E">KhuVucID / GheID</text>
+<text x="1634" y="829" text-anchor="end" font-size="10.5" fill="#64748B">INT</text>
+<rect x="1434" y="836" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1440" y="849" font-size="11" font-weight="700" fill="#92400E">KichBan</text>
+<text x="1634" y="849" text-anchor="end" font-size="10.5" fill="#64748B">ban_nhanh...</text>
+<rect x="1434" y="856" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1440" y="869" font-size="11" font-weight="700" fill="#92400E">NgayTao</text>
+<text x="1634" y="869" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
+<rect x="1434" y="876" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1440" y="889" font-size="11" font-weight="700" fill="#92400E">0 FK — RPC only</text>
+<text x="1634" y="889" text-anchor="end" font-size="10.5" fill="#64748B">HIDDEN</text>
+<rect x="1660" y="758" width="214" height="144" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,3" filter="url(#sh)"/>
+<path d="M 1667 758 H 1867 Q 1874 758 1874 765 V 792 H 1660 V 765 Q 1660 758 1667 758 Z" fill="#475569"/>
+<text x="1670" y="780" font-size="12.5" font-weight="700" fill="#FFFFFF">CAU_HINH_DEMO</text>
+<rect x="1810.6" y="766" width="55.4" height="18" rx="4" fill="#FEF3C7" opacity="0.95"/>
+<text x="1838.3" y="778.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400E">Tech S2</text>
+<rect x="1664" y="796" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1670" y="809" font-size="11" font-weight="700" fill="#92400E">PK Khoa</text>
+<text x="1864" y="809" text-anchor="end" font-size="10.5" fill="#64748B">TEXT</text>
+<rect x="1664" y="816" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1670" y="829" font-size="11" font-weight="700" fill="#92400E">GiaTriHash</text>
+<text x="1864" y="829" text-anchor="end" font-size="10.5" fill="#64748B">SHA-256</text>
+<rect x="1664" y="836" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1670" y="849" font-size="11" font-weight="700" fill="#92400E">NgayCapNhat</text>
+<text x="1864" y="849" text-anchor="end" font-size="10.5" fill="#64748B">TSTZ</text>
+<rect x="1664" y="856" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1670" y="869" font-size="11" font-weight="700" fill="#92400E">Dùng cho @demo.vn</text>
+<text x="1864" y="869" text-anchor="end" font-size="10.5" fill="#64748B">BYPASS</text>
+<rect x="1664" y="876" width="206" height="18" rx="3" fill="#FEF3C7"/>
+<text x="1670" y="889" font-size="11" font-weight="700" fill="#92400E">0 FK — RLS DENY</text>
+<text x="1864" y="889" text-anchor="end" font-size="10.5" fill="#64748B">HIDDEN</text>
+<rect x="1430" y="924" width="444" height="126" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="1444" y="946" font-size="11.5" font-weight="700" fill="#1E293B">CẤU HÌNH HẠ TẦNG NGOÀI ERD NGHIỆP VỤ (20261130120000):</text>
+<text x="1444" y="968" font-size="11" font-weight="700" fill="#0F766E">• Bảng CAU_HINH_LICH_TINH_GIA (Khoa PK, GiaTri, NgayCapNhat)</text>
+<text x="1444" y="988" font-size="10.8" fill="#334155">Lưu URL_HAM, CRON_SECRET, GIAN_CACH_DOI_GIA_PHUT,</text>
+<text x="1444" y="1006" font-size="10.8" fill="#334155">KHOI_DONG_GIAM_PHUT cho pg_cron &amp; Edge Function tinh-gia.</text>
+<text x="1444" y="1028" font-size="10.5" fill="#64748B">RLS bật, REVOKE anon/authenticated; chỉ goi_ham_tinh_gia &amp; service_role đọc.</text>
+<rect x="28" y="1090" width="1864" height="202" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+<text x="48" y="1118" font-size="14" font-weight="700" fill="#1B4F72">TỔNG HỢP 3 LOẠI QUAN HỆ CSDL &amp; CAM KẾT ĐỐI CHIẾU MÃ NGUỒN (49 MIGRATIONS — PR #128)</text>
+<text x="48" y="1144" font-size="12" fill="#334155">1. Quan hệ Một – Một (1–1): SU_KIEN ||--|| CAU_HINH_SU_KIEN (PK = FK SuKienID); KHU_VUC ||--o| QUY_TAC_GIA (UNIQUE KhuVucID); DE_XUAT_GIA |o--o| NHAT_KY_GIA (UNIQUE DeXuatID).</text>
+<text x="48" y="1169" font-size="12" fill="#334155">2. Quan hệ Một – Nhiều (1–N): TO_CHUC → SU_KIEN → SUAT_DIEN → KHU_VUC → GHE; GIU_CHO → CHI_TIET_GIU_CHO; QUY_TAC_GIA / KHU_VUC → DE_XUAT_GIA; KHU_VUC → NHAT_KY_GIA (ON DELETE RESTRICT).</text>
+<text x="48" y="1194" font-size="12" fill="#334155">3. Quan hệ Nhiều – Nhiều (N–N): TO_CHUC ↔ HO_SO_NGUOI_DUNG (qua THANH_VIEN_TO_CHUC); SU_KIEN ↔ NGHE_SI (qua SU_KIEN_NGHE_SI).</text>
+<text x="48" y="1219" font-size="12" fill="#334155">4. Cập nhật Sprint 2 mới (PR #110–#128): QUY_TAC_GIA thêm CheDoDuyet (THU_CONG|TU_DONG) &amp; NguongTuDuyetPhanTram; GIU_CHO gắn trigger trg_tinh_gia_sau_thanh_toan; lay_so_lieu_dinh_gia đếm cả khu đứng.</text>
+<text x="48" y="1244" font-size="12" fill="#334155">5. Chuẩn hóa Schema: Đúng 21 bảng nghiệp vụ/kỹ thuật thật + bảng cấu hình hạ tầng CAU_HINH_LICH_TINH_GIA; 0 bảng ảo DON_HANG/VE; 3 bảng Audit bất biến (chan_sua_xoa_*; NguoiThucHienID NULL khi hệ thống tự duyệt).</text>
 </svg>

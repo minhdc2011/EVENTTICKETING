@@ -1,6 +1,6 @@
 # 03 — Thiết kế Cơ sở Dữ liệu Sprint 2 (Đầy đủ 21 Bảng `public` thật)
 
-> **Đối chiếu trực tiếp 36 Supabase migrations** trên nhánh `main` (PR #108, ngày 24/11/2026). Toàn bộ lược đồ gồm **21 bảng `public` thật**: 14 bảng Sprint 1/3 + 5 bảng Nghiệp vụ & Audit bất biến Sprint 2 + 2 bảng Kỹ thuật Demo/Mô phỏng. **Đã loại bỏ hoàn toàn 2 bảng ảo `DON_HANG` và `VE`** từng xuất hiện nhầm trong bản nháp kế hoạch ban đầu.
+> **Đối chiếu trực tiếp 49 Supabase migrations** trên nhánh `main` (PR #110–#128, ngày 01/12/2026). Toàn bộ lược đồ gồm **21 bảng `public` thật**: 14 bảng Sprint 1/3 + 5 bảng Nghiệp vụ & Audit bất biến Sprint 2 + 2 bảng Kỹ thuật Demo/Mô phỏng (kèm bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`). **Đã loại bỏ hoàn toàn 2 bảng ảo `DON_HANG` và `VE`** từng xuất hiện nhầm trong bản nháp kế hoạch ban đầu.
 
 ---
 
@@ -93,16 +93,16 @@ erDiagram
     numeric SoGioConLai
     numeric GiaHienTai
     numeric GiaDeXuat
-    text TrangThaiDuyet
+    text TrangThaiDuyet "PENDING|APPROVED|REJECTED|EXPIRED"
   }
   NHAT_KY_GIA {
     bigint NhatKyGiaID PK
     int KhuVucID FK
     bigint DeXuatID FK,UK
-    text LoaiBienDong
+    text LoaiBienDong "KHOI_TAO|DUYET_DE_XUAT_AI|DIEU_CHINH_THU_CONG"
     numeric GiaCu
     numeric GiaMoi
-    uuid NguoiThucHienID
+    uuid NguoiThucHienID "NULLable khi tu_duyet_he_thong"
     timestamptz ThoiGianApDung
   }
 ```
@@ -135,10 +135,10 @@ erDiagram
 
 ### 4.2 Các cột bổ sung lên bảng Sprint 1/3
 
-- **`CAU_HINH_SU_KIEN`**: thêm `YeuCauXacMinhOTP BOOLEAN NOT NULL DEFAULT FALSE`; gắn `trg_khoa_cau_hinh_mua_ve` + `trg_kiem_soat_cau_hinh_mua_ve`.
+- **`CAU_HINH_SU_KIEN`**: thêm `YeuCauXacMinhOTP BOOLEAN NOT NULL DEFAULT FALSE`, cờ `TuyChonMoRong.moPhong` cho chế độ thử nghiệm (`20261130100000`); gắn `trg_khoa_cau_hinh_mua_ve` + `trg_kiem_soat_cau_hinh_mua_ve`.
 - **`KHU_VUC`**: thêm `GiaGoc NUMERIC(12,2)`; gắn trigger `kiem_soat_doi_gia_truc_tiep` chặn sửa trực tiếp `GiaVeNiemYet`.
 - **`GHE`**: thêm `NgayCapNhatTrangThai TIMESTAMPTZ` tự động cập nhật bởi trigger `ghi_thoi_diem_doi_trang_thai_ghe` (phục vụ tính tốc độ bán thực tế `u`).
-- **`GIU_CHO`**: thêm `NguoiDungID UUID`, `DaGiaHan BOOLEAN NOT NULL DEFAULT FALSE` (chỉ gia hạn +5p đúng 1 lần), `MocOtpDaDung NUMERIC` (chống dùng lại 1 mã OTP cho 2 giao dịch).
+- **`GIU_CHO`**: thêm `NguoiDungID UUID`, `DaGiaHan BOOLEAN NOT NULL DEFAULT FALSE` (chỉ gia hạn +5p đúng 1 lần), `MocOtpDaDung NUMERIC` (chống dùng lại 1 mã OTP cho 2 giao dịch), và trigger `trg_tinh_gia_sau_thanh_toan` (`20261130120000`) gọi `goi_ham_tinh_gia` qua `pg_net` ngay khi `TrangThai = 'CONVERTED'`.
 - **`CHI_TIET_GIU_CHO`**: thêm `DonGiaChot NUMERIC(12,2)` (chốt giá tại thời điểm giữ chỗ, bất biến khi BTC duyệt giá mới) và `MaVe` (không tồn tại cột `GiaTien`).
 
 
