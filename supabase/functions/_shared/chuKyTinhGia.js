@@ -7,6 +7,7 @@
  */
 import {computePriceProposal, ruleFromQuyTacGia} from './pricingEngine.js';
 import {chayDinhGiaNgayLogic} from './pricingServiceCore.js';
+import {layNguCanhDoanhThu} from './revenueGuard.js';
 
 const so = (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
@@ -160,6 +161,8 @@ export async function chayChoSuKien(client, suKienId, {bayGio = Date.now()} = {}
         return data.map(chuanHoaDong);
       },
       tinh: (row) => apChuKy(computePriceProposal(dauVaoEngine(row)), row, moc, tham, bayGio),
+      // Module B (Huyền): cầu đã lọc + RevenueGuard; lỗi/chưa có migration → như Sprint 2.
+      nguCanhDoanhThu: (rows) => layNguCanhDoanhThu(client, rows),
       luuDeXuat: async (row, engine, ngay) => {
         const {data, error} = await client.rpc('luu_de_xuat_gia', {
           p_khu_vuc_id: row.khu_vuc_id,

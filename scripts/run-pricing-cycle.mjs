@@ -23,6 +23,7 @@ import {pathToFileURL} from 'node:url';
 import {createClient as createSupabaseClient} from '@supabase/supabase-js';
 import {computePriceProposal, fillRate, ruleFromQuyTacGia} from '../src/domain/pricingEngine.js';
 import {chayDinhGiaNgayLogic} from '../src/domain/pricingServiceCore.js';
+import {layNguCanhDoanhThu} from '../src/domain/revenueGuard.js';
 
 export const CHU_KY_MS = 3600000;
 export const NHIP_KIEM_TRA_MS = 300000;
@@ -350,6 +351,12 @@ export function taoIo(client) {
 
     tinh(row) {
       return computePriceProposal(dauVaoEngine(row));
+    },
+
+    // Module B (Huyền): cầu đã lọc + RevenueGuard. Lỗi/chưa có migration → Map rỗng, chạy như Sprint 2.
+    nguCanhDoanhThu(rows) {
+      return layNguCanhDoanhThu(client, rows, (suat, e) =>
+        console.warn(`[RevenueGuard] bỏ qua suất ${suat}: ${e?.message ?? e}`));
     },
 
     async luuDeXuat(row, engine, ngayCapNhat) {
