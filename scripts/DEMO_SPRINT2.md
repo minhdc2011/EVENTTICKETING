@@ -46,6 +46,8 @@ Ghi chú: mã OTP cố định `123456` chỉ có ở chế độ mô phỏng (h
 
 ## Phần 1C. Demand Simulator và duyệt giá
 
+> Cập nhật 03/12/2026: trên bản công khai, chu kỳ tính giá chạy **tự động mỗi phút** (pg_cron + Edge Function `tinh-gia`) và ngay sau mỗi lần thanh toán; khu ở chế độ tự duyệt được áp giá không cần BTC bấm. Sau khi **Đặt lại sự kiện thử nghiệm**, khu ế chỉ bắt đầu giảm sau khoảng 5 phút, và giữa hai lần đổi giá thật có quãng nghỉ 3 phút. Nút "Chạy ngay" trong các bước dưới chỉ còn ở chế độ mô phỏng.
+
 | # | Thao tác (BTC) | Kết quả mong đợi |
 |---|---|---|
 | 1 | Mở **Cấu hình giá** của sự kiện demo, chọn kịch bản `ban_nhanh`, bấm **Chạy ngay** | Có đề xuất giá chờ duyệt theo hướng **tăng** |

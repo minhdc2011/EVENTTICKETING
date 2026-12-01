@@ -701,8 +701,9 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
     ]);
   });
 
-  it('AC6: làm tròn hoặc sàn/trần đẩy giá vượt biên độ giữ nguyên thứ tự bước và bật exceedsMaxChange', () => {
-    // Ca 1: làm tròn theo S=70000 đẩy 800000 -> 770000 (giảm 23% > Δmax=20%)
+  it('AC6: làm tròn không được đẩy giá vượt biên độ (lùi vào trong), còn sàn/trần ép vượt thì vẫn bật exceedsMaxChange', () => {
+    // Ca 1: bounded = 800000 (đáy biên độ), S = 70000 làm tròn ra 770000 (giảm 23% > Δmax = 20%).
+    // Engine lùi về bội số của S gần nhất nằm trong biên độ: 840000 (giảm 16%), không để PriceGuard chặn mỗi chu kỳ.
     const roundExceed = computePriceProposal({
       rule: { basePrice: 1000000, floor: 500000, ceiling: 2000000, step: 70000, maxChange: 0.2 },
       currentPrice: 1000000,
@@ -713,10 +714,10 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       hoursRemaining: 24,
     });
     near(roundExceed.intermediate.boundedPrice, 800000, 'bounded');
-    assert.strictEqual(roundExceed.intermediate.roundedPrice, 770000);
-    assert.strictEqual(roundExceed.proposedPrice, 770000);
-    assert.strictEqual(roundExceed.exceedsMaxChange, true);
-    assert.ok(roundExceed.warnings.includes('VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN'));
+    assert.strictEqual(roundExceed.intermediate.roundedPrice, 840000);
+    assert.strictEqual(roundExceed.proposedPrice, 840000);
+    assert.strictEqual(roundExceed.exceedsMaxChange, false);
+    assert.ok(!roundExceed.warnings.includes('VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN'));
 
     // Ca 2: sàn ép giá vượt biên độ (Pcur=500000, floor=700000, Δmax=0.2)
     const floorExceed = computePriceProposal({
@@ -869,3 +870,55 @@ describe('ca kiểm executive review 3', () => {
     assertAllNumbersFinite(res);
   });
 });
+
+describe('làm tròn lùi vào trong biên độ (báo cáo nghiệm thu 01/12: đề xuất bị PriceGuard chặn lặp)', () => {
+  const rule = { basePrice: 300000, floor: 210000, ceiling: 450000, step: 5000, maxChange: 0.2 };
+  const base = { rule, totalSeats: 20, heldSeats: 0, hoursRemaining: 57, targetVelocity: 20 / 72 };
+
+  it('290.000 đ, mua 10 vé: bounded 348.000 đ → 345.000 đ (+18,97%), không còn 350.000 đ (+20,69%)', () => {
+    const r = computePriceProposal({ ...base, currentPrice: 290000, soldSeats: 10, actualVelocity: 10 / 6 });
+    near(r.intermediate.boundedPrice, 348000, 'bounded');
+    assert.strictEqual(r.proposedPrice, 345000);
+    assert.ok(Math.abs(r.changeRatio) <= 0.2);
+    assert.strictEqual(r.exceedsMaxChange, false);
+    assert.strictEqual(r.shouldPropose, true);
+  });
+
+  it('chiều giảm: 320.000 đ ế hoàn toàn, bounded 256.000 đ → 260.000 đ (−18,75%), không còn 255.000 đ (−20,31%)', () => {
+    const r = computePriceProposal({
+      rule: { ...rule, floor: 100000 },
+      currentPrice: 320000,
+      totalSeats: 20,
+      soldSeats: 0,
+      heldSeats: 0,
+      hoursRemaining: 57,
+      actualVelocity: 0,
+      targetVelocity: 20 / 72,
+    });
+    near(r.intermediate.boundedPrice, 256000, 'bounded');
+    assert.strictEqual(r.proposedPrice, 260000);
+    assert.ok(Math.abs(r.changeRatio) <= 0.2);
+  });
+
+  it('ca không vượt biên độ giữ nguyên kết quả cũ: 300.000 đ, mua 10 vé → đúng 360.000 đ (+20%)', () => {
+    const r = computePriceProposal({ ...base, currentPrice: 300000, soldSeats: 10, actualVelocity: 10 / 6 });
+    assert.strictEqual(r.proposedPrice, 360000);
+    assert.strictEqual(r.changeRatio, 0.2);
+  });
+
+  it('biên độ nhỏ hơn một bước giá: không có bội số của S trong biên độ nên không đề xuất', () => {
+    const r = computePriceProposal({
+      rule: { ...rule, maxChange: 0.01 },
+      currentPrice: 290000,
+      totalSeats: 20,
+      soldSeats: 10,
+      heldSeats: 0,
+      hoursRemaining: 57,
+      actualVelocity: 10 / 6,
+      targetVelocity: 20 / 72,
+    });
+    assert.strictEqual(r.shouldPropose, false);
+    assert.ok(r.skipReasons.includes('CHENH_LECH_DUOI_BUOC_NHAY'));
+  });
+});
+

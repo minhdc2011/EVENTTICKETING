@@ -139,14 +139,14 @@ function overflow(warnings, partial) {
 
 /**
  * Tính đề xuất giá cho một khu vực. Thứ tự cố định, không đảo để né PriceGuard:
- * r → Δr/Δv/Δt → raw → giới hạn biên độ → làm tròn theo S → chặn sàn/trần → deadband.
+ * r → Δr/Δv/Δt → raw → giới hạn biên độ → làm tròn theo S (lùi vào trong biên độ nếu làm tròn đẩy vượt) → chặn sàn/trần → deadband.
  *
  * Quy tắc cảnh báo (kể cả sàn = trần): xét trần trước. roundedPrice ≥ ceiling →
  * CHAM_GIA_TRAN; ngược lại roundedPrice ≤ floor → CHAM_GIA_SAN; còn lại BINH_THUONG.
  * Khi sàn = trần, proposedPrice luôn bằng giá đó, và cảnh báo là CHAM_GIA_TRAN
  * nếu rounded ≥ trần, CHAM_GIA_SAN nếu rounded < sàn.
  *
- * exceedsMaxChange = true khi làm tròn hoặc chặn sàn/trần đẩy giá cuối vượt biên độ.
+ * exceedsMaxChange = true khi chặn sàn/trần (không còn do làm tròn) đẩy giá cuối vượt biên độ.
  * Engine chỉ ghi nhận, PriceGuard phía máy chủ vẫn là nơi quyết định.
  *
  * Các giá trị trung gian (r, Δ, raw, bounded, rounded) là số thực thật, không làm tròn
@@ -255,7 +255,14 @@ export function computePriceProposal(input) {
   const boundedPrice = clamp(rawPrice, pCur * (1 - maxChange), pCur * (1 + maxChange));
   im.boundedPrice = boundedPrice;
   if (!Number.isFinite(boundedPrice)) return overflow(warnings, im);
-  const roundedPrice = Math.round(boundedPrice / step) * step;
+  // Làm tròn theo S có thể đẩy giá vượt biên độ (vd. 290.000 đ, trần 348.000 đ, S = 5.000 → 350.000 đ = +20,69%) và PriceGuard
+  // sẽ chặn đề xuất đó lặp mỗi chu kỳ. Khi đó lùi về bội số của S gần nhất NẰM TRONG biên độ (345.000 đ). Ca không vượt biên độ
+  // giữ nguyên kết quả cũ; ca vượt do sàn/trần (bước chặn bên dưới) không bị đụng tới.
+  let roundedPrice = Math.round(boundedPrice / step) * step;
+  const bienTren = pCur * (1 + maxChange);
+  const bienDuoi = pCur * (1 - maxChange);
+  if (roundedPrice > bienTren + MAX_CHANGE_TOLERANCE) roundedPrice = Math.floor(bienTren / step + EPS) * step;
+  else if (roundedPrice < bienDuoi - MAX_CHANGE_TOLERANCE) roundedPrice = Math.ceil(bienDuoi / step - EPS) * step;
   im.roundedPrice = roundedPrice;
   if (!Number.isFinite(roundedPrice)) return overflow(warnings, im);
   const proposedPrice = clamp(roundedPrice, floor, ceiling);
