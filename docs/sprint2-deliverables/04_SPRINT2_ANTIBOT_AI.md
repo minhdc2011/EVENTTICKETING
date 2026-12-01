@@ -197,3 +197,21 @@ npx --yes supabase@3.2.0 db push --remote=qxkgkbayxxaakkwtepss
 node scripts/dong-bo-ham-tinh-gia.mjs && npx --yes supabase@3.2.0 functions deploy tinh-gia
 ```
 Sau đó BTC bật cho từng sự kiện: `select luu_cau_hinh_chong_bot(<SuKienID>, 'GIAM_SAT');` (hoặc `'BAO_VE', 6`).
+
+## 13. Giao diện BTC (Studio → Giá động)
+
+- **Chống bot**: tab của Minh (PR #134): chọn chế độ, báo cáo lượt đáng ngờ. Kịch bản demo: `scripts/DEMO_ANTIBOT.md`.
+- **Doanh thu** (Module A + B): tab mới, tải lười (`React.lazy`), chỉ chạy khi mở đúng mục và cần Supabase thật (`VITE_USE_MOCK_DATA=false`).
+
+| Khối | BTC thấy gì | RPC |
+|---|---|---|
+| Kế hoạch doanh thu (A) | Form chi phí cố định, chi phí mỗi vé, phí nền tảng, lợi nhuận mục tiêu, hạng nghệ sĩ → "Lưu và tính" | `luu_ke_hoach_doanh_thu` |
+| Hòa vốn và kịch bản (A) | % vé cần bán để hòa vốn / đạt mục tiêu, ε, 3 kịch bản lợi nhuận; bảng từng khu: giá hòa vốn (tô đỏ nếu giá hiện tại thấp hơn), P25/P50/P75 thị trường + độ tin cậy, gợi ý sàn–trần; "Xem nguồn" mở các sự kiện tham chiếu có link; form thêm tham chiếu | `tinh_kich_ban_doanh_thu`, `lay_goi_y_khung_gia`, `tinh_gia_tham_chieu`, `them_gia_tham_chieu` |
+| RevenueGuard (B) | Bảng số liệu vòng định giá đang dùng: đang giữ / bán 6 giờ **thô → sạch** (đã bỏ lượt bị AI gắn cờ), còn trống, doanh thu đã chốt, ε, cầu bất thường ("giữ giá"); ô "Thử một mức giá" cho biết RevenueGuard cho phép hay chặn và doanh thu trước/sau | `chi_so_doanh_thu` (+ `revenueGuard.js` chạy ở trình duyệt, chỉ để xem) |
+
+### Kịch bản demo Module A/B (khoảng 3 phút, nối tiếp demo chống bot)
+
+1. Tab **Doanh thu** → nhập chi phí cố định (ví dụ 8.000.000.000) → **Lưu và tính**: hiện % vé cần bán để hòa vốn, 3 kịch bản, khu nào đang bán dưới giá hòa vốn.
+2. Bấm **Xem nguồn** ở một khu: giá thị trường tính từ các sự kiện tương tự, mỗi dòng có link nguồn.
+3. Sau khi chạy bot (chế độ ≠ Tắt), bấm **Tải lại** ở RevenueGuard: cột "đang giữ" thô cao nhưng sạch thấp; khu bị bot dồn hiện "bất thường: giữ giá" → giá không bị bot đẩy lên.
+4. Ô **Thử một mức giá**: chọn khu gần hết chỗ, nhập giá thấp hơn hiện tại → "CHẶN: giảm giá không bù doanh thu"; nhập giá cao hơn ở khu bất thường → "Hệ thống tự GIỮ GIÁ".
