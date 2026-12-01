@@ -127,8 +127,18 @@ export function OrganizerEventWizard({
   const [confirmClose, setConfirmClose] = useState(false);
   const [selectedShowIdx, setSelectedShowIdx] = useState(0);
   const [mapCheapestPrice, setMapCheapestPrice] = useState(800000);
-  /** Ảnh do hệ thống tự điền (để đổi tên nghệ sĩ thì tìm lại, còn ảnh BTC tự dán thì không đụng tới). */
+  /**
+   * Tên và ảnh của từng nghệ sĩ ở lần nạp hoặc lần BTC tự dán ảnh gần nhất. Đổi tên mà ảnh vẫn là ảnh cũ
+   * (ví dụ sửa "Soobin" thành "Hà Anh Tuấn") thì ảnh đó thuộc người khác: tìm lại thay vì giữ.
+   */
   const autoArtistImage = useRef<Record<number, {name: string; url: string}>>({});
+  useEffect(() => {
+    (formData.artists || []).forEach((artist, index) => {
+      if (!autoArtistImage.current[index]) {
+        autoArtistImage.current[index] = {name: String(artist.name ?? '').trim(), url: String(artist.imageUrl ?? '').trim()};
+      }
+    });
+  }, [formData.artists]);
   const [artistImageNote, setArtistImageNote] = useState<Record<number, {state: 'loading' | 'found' | 'none'; text: string}>>({});
   const [busyDraft, setBusyDraft] = useState(false);
   const [busyPublish, setBusyPublish] = useState(false);
@@ -317,7 +327,7 @@ export function OrganizerEventWizard({
     if (!artist || name.length < 2) return;
     const auto = autoArtistImage.current[index];
     const currentUrl = String(artist.imageUrl ?? '').trim();
-    const staleAuto = Boolean(auto && auto.url === currentUrl && auto.name !== name);
+    const staleAuto = Boolean(auto && auto.url && auto.url === currentUrl && auto.name !== name);
     if (!force && currentUrl && !staleAuto) return;
     setArtistImageNote((prev) => ({...prev, [index]: {state: 'loading', text: 'Đang tìm ảnh…'}}));
     const hit = await findArtistImage(name);
@@ -328,6 +338,7 @@ export function OrganizerEventWizard({
         list[index] = {...list[index], imageUrl: ''};
         return {...prev, artists: list};
       });
+      autoArtistImage.current[index] = {name, url: ''};
     }
     setFormData((prev) => {
       const list = [...(prev.artists || [])];
@@ -482,7 +493,7 @@ export function OrganizerEventWizard({
   }
 
   function removeArtistItem(index: number) {
-    autoArtistImage.current = {};
+    autoArtistImage.current = {}; // dựng lại từ danh sách mới ở lần render kế tiếp
     setArtistImageNote({});
     setFormData((prev) => {
       const updated = (prev.artists || [])
@@ -493,6 +504,10 @@ export function OrganizerEventWizard({
   }
 
   function updateArtistItem(index: number, patch: Partial<FullEventArtistInput>) {
+    if (patch.imageUrl !== undefined) {
+      // BTC tự dán hoặc xóa ảnh: coi là chủ ý, ghi nhận theo tên hiện tại.
+      autoArtistImage.current[index] = {name: String((formData.artists || [])[index]?.name ?? '').trim(), url: String(patch.imageUrl).trim()};
+    }
     setFormData((prev) => {
       const artists = [...(prev.artists || [])];
       artists[index] = {...artists[index], ...patch};
@@ -501,7 +516,7 @@ export function OrganizerEventWizard({
   }
 
   function moveArtistItem(index: number, direction: 'up' | 'down') {
-    autoArtistImage.current = {};
+    autoArtistImage.current = {}; // dựng lại từ danh sách mới ở lần render kế tiếp
     setArtistImageNote({});
     setFormData((prev) => {
       const list = [...(prev.artists || [])];

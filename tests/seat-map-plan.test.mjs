@@ -74,3 +74,9 @@ test('wizard có hai chế độ sơ đồ, khóa mã khu khi dùng sơ đồ m�
   assert.match(src, /Tự động lấy ảnh theo tên/);
   assert.match(src, /findArtistImage/);
 });
+
+test('wizard nhớ tên và ảnh lúc nạp để đổi tên nghệ sĩ thì tìm lại ảnh', () => {
+  const src = readFileSync(new URL('../src/components/organizer-ui/OrganizerEventWizard.tsx', import.meta.url), 'utf8');
+  assert.match(src, /autoArtistImage\.current\[index\] = \{name: String\(artist\.name/);
+  assert.match(src, /auto\.name !== name/);
+});

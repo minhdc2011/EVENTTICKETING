@@ -17,17 +17,26 @@ export function normalizeArtistName(value) {
     .replace(/[^a-z0-9]+/g, '');
 }
 
+/** Từ khóa cho biết trang nói về một nghệ sĩ biểu diễn, không phải cờ, địa danh hay họ tên chung chung. */
+const PERFORMER_HINT = /(ca sĩ|ca sỹ|nhạc sĩ|nhạc sỹ|nghệ sĩ|diễn viên|rapper|nhà soạn nhạc|ban nhạc|nhóm nhạc|dj|singer|songwriter|musician|rapper|actor|actress|band|record producer|composer)/i;
+const SEARCH_HINT = {vi: 'ca sĩ', en: 'singer'};
+
 export function buildWikiSearchUrl(lang, name) {
+  const hint = SEARCH_HINT[lang] ?? '';
   const params = new URLSearchParams({
     action: 'query',
     format: 'json',
     origin: '*',
     generator: 'search',
-    gsrsearch: String(name).trim(),
-    gsrlimit: '5',
-    prop: 'pageimages',
+    gsrsearch: `${String(name).trim()} ${hint}`.trim(),
+    gsrlimit: '6',
+    prop: 'pageimages|extracts',
     piprop: 'thumbnail',
     pithumbsize: '480',
+    exintro: '1',
+    explaintext: '1',
+    exsentences: '2',
+    exlimit: 'max',
   });
   return `https://${lang}.wikipedia.org/w/api.php?${params.toString()}`;
 }
@@ -42,6 +51,8 @@ export function pickBestWikiImage(json, name) {
   const pages = Object.values(json?.query?.pages ?? {});
   const candidates = pages
     .filter((p) => p?.thumbnail?.source && typeof p.title === 'string')
+    // Phần giới thiệu phải nói về người biểu diễn: loại trang cờ, họ tên chung, địa danh trùng tên.
+    .filter((p) => PERFORMER_HINT.test(`${p.title} ${p.extract ?? ''}`))
     .map((p) => ({p, title: normalizeArtistName(p.title)}))
     .filter(({title}) => title === want || title.startsWith(want) || (want.length >= 5 && title.includes(want)))
     .sort((a, b) => (b.title === want) - (a.title === want) || (a.p.index ?? 99) - (b.p.index ?? 99));
