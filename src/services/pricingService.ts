@@ -662,6 +662,7 @@ function dauVaoEngine(row: SoLieuDinhGiaRow): PricingInput {
     hoursRemaining: row.t_rem_gio,
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
+    windowSales: row.so_ban_6h,
     hasPendingProposal: row.co_pending === true,
   };
 }

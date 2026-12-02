@@ -63,6 +63,8 @@ export interface PricingInput {
    */
   actualVelocity?: unknown;
   targetVelocity?: unknown;
+  /** Số vé bán trong cửa sổ đo tốc độ (6 giờ); ít hơn 3 thì tốc độ bán không được dùng để tăng giá (MAU_TOC_DO_QUA_IT). */
+  windowSales?: unknown;
   hasPendingProposal?: boolean;
 }
 
@@ -97,3 +99,5 @@ export function deltaFill(r: number, lowFill?: number, highFill?: number): numbe
 export function deltaVelocity(u: number): number;
 export function deltaTime(hoursRemaining: number, r: number): number;
 export function computePriceProposal(input: PricingInput | null | undefined): PriceProposalResult;
+export const CUA_SO_TOC_DO_GIO: 6;
+export const MAU_TOI_THIEU_DE_TANG_GIA: 3;

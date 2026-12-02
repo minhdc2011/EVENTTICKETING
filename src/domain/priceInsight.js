@@ -4,7 +4,7 @@
  *
  * Mọi công thức dùng lại hàm của pricingEngine.js để con số hiển thị khớp đúng engine.
  */
-import {PRICING_DEFAULTS, deltaFill, deltaTime, deltaVelocity} from './pricingEngine.js';
+import {CUA_SO_TOC_DO_GIO, MAU_TOI_THIEU_DE_TANG_GIA, PRICING_DEFAULTS, deltaFill, deltaTime, deltaVelocity} from './pricingEngine.js';
 
 export const MA_YEU_TO = Object.freeze({
   LAP_DAY: 'LAP_DAY',
@@ -53,13 +53,19 @@ function giaiThichLapDay(r, low, high) {
   return `Lấp đầy ${dinhDangPhanTram(r)}, nằm trong vùng cân bằng ${dinhDangPhanTram(low)} đến ${dinhDangPhanTram(high)}.`;
 }
 
-function giaiThichTocDo(u) {
+function giaiThichTocDo(u, soBanCuaSo = null, tran = false) {
   if (Math.abs(u - 1) < 0.05) return 'Bán đúng tiến độ kỳ vọng.';
   if (u <= 0) return 'Chưa bán được vé nào trong khoảng thời gian gần đây, chậm hơn dự tính.';
   const lan = phanTram.format(u);
-  return u > 1
-    ? `Bán nhanh gấp ${lan} lần kỳ vọng.`
-    : `Bán chỉ bằng ${lan} lần kỳ vọng, chậm hơn dự tính.`;
+  if (u > 1 && laSo(soBanCuaSo) && soBanCuaSo < MAU_TOI_THIEU_DE_TANG_GIA) {
+    return `Mới bán ${phanTram.format(soBanCuaSo)} vé trong ${CUA_SO_TOC_DO_GIO} giờ gần nhất, chưa đủ ${MAU_TOI_THIEU_DE_TANG_GIA} vé để coi là bán nhanh nên không dùng để tăng giá.`;
+  }
+  if (u > 1) {
+    return tran
+      ? `Bán nhanh gấp ${lan} lần kỳ vọng, đã đạt mức tăng tối đa của yếu tố này.`
+      : `Bán nhanh gấp ${lan} lần kỳ vọng.`;
+  }
+  return `Bán chỉ bằng ${lan} lần kỳ vọng, chậm hơn dự tính.`;
 }
 
 function giaiThichThoiGian(tRem, r, delta) {
@@ -103,8 +109,12 @@ export function giaiThichYeuTo(input) {
   if (u === null) {
     yeuTo.push({ma: MA_YEU_TO.TOC_DO, nhan: NHAN_YEU_TO.TOC_DO, delta: null, huong: 'GIU', giaiThich: 'Chưa có số liệu tốc độ bán.'});
   } else {
-    const d = wv * deltaVelocity(u);
-    yeuTo.push({ma: MA_YEU_TO.TOC_DO, nhan: NHAN_YEU_TO.TOC_DO, delta: d, huong: huongCua(d), giaiThich: giaiThichTocDo(u)});
+    const soBanCuaSo = soHoacNull(i.soBanCuaSo);
+    const thieuMau = u > 1 && soBanCuaSo !== null && soBanCuaSo < MAU_TOI_THIEU_DE_TANG_GIA;
+    const dTho = thieuMau ? 0 : deltaVelocity(u);
+    const d = wv * dTho;
+    const chamTran = !thieuMau && dTho >= 0.2 - 1e-9;
+    yeuTo.push({ma: MA_YEU_TO.TOC_DO, nhan: NHAN_YEU_TO.TOC_DO, delta: d, huong: huongCua(d), giaiThich: giaiThichTocDo(u, soBanCuaSo, chamTran)});
   }
 
   if (tRem === null || r === null) {

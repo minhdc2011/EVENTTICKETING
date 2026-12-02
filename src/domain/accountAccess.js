@@ -17,7 +17,7 @@ const MESSAGES = {
   WRONG_PORTAL_BUYER:
     'Tài khoản Ban tổ chức không đăng nhập tại cổng người mua vé. Vui lòng đăng nhập tại Cổng Ban tổ chức (/organizer/login).',
   WRONG_PORTAL_ORGANIZER:
-    'Tài khoản này chưa có quyền Ban tổ chức. Nếu bạn vừa đăng ký Ban tổ chức, vui lòng chờ Quản trị viên kích hoạt; hoặc đăng nhập tại trang người mua vé (/login).',
+    'Đây là tài khoản người mua vé nên không đăng nhập được cổng Ban tổ chức. Hãy đăng ký tài khoản Ban tổ chức riêng (dùng email khác) hoặc đăng nhập tại trang người mua vé (/login).',
 };
 
 export class AccountAccessError extends Error {
@@ -157,12 +157,13 @@ export function readMockAccountKind(storage, email) {
   return {data: kind === null ? null : {LoaiTaiKhoan: kind}, error: null};
 }
 
-export function registerMockAccount(storage, email) {
+export function registerMockAccount(storage, email, kind = 'USER') {
   const key = normalizeEmail(email);
   if (!key) return;
   const profiles = readProfiles(storage);
   if (Object.prototype.hasOwnProperty.call(profiles, key)) return;
   if (Object.prototype.hasOwnProperty.call(MOCK_SEED_PROFILES, key)) return;
-  profiles[key] = 'USER';
+  // Đăng ký ở cổng Ban tổ chức tạo ORGANIZER ngay (không cần duyệt); ADMIN không bao giờ tạo từ đăng ký.
+  profiles[key] = kind === 'ORGANIZER' ? 'ORGANIZER' : 'USER';
   storage.setItem(MOCK_ACCOUNT_PROFILES_KEY, JSON.stringify(profiles));
 }

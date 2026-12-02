@@ -65,4 +65,4 @@ export function readMockAccountKind(
   storage: Pick<MockStorage, 'getItem'>,
   email: string,
 ): {data: {LoaiTaiKhoan: string} | null; error: null};
-export function registerMockAccount(storage: MockStorage, email: string): void;
+export function registerMockAccount(storage: MockStorage, email: string, kind?: 'USER' | 'ORGANIZER'): void;

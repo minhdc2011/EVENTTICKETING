@@ -253,7 +253,7 @@ export async function signUpOrganizer(
     throw new Error('Email hoặc mật khẩu chưa hợp lệ.');
   }
   if (runtimeConfig.useMockData) {
-    registerMockAccount(localStorage, cleanEmail);
+    registerMockAccount(localStorage, cleanEmail, 'ORGANIZER');
     if (!localStorage.getItem(MOCK_ORGS)) {
       localStorage.setItem(MOCK_ORGS, JSON.stringify([]));
     }
@@ -261,7 +261,12 @@ export async function signUpOrganizer(
     return {userId: 'mock-user', email: cleanEmail, hasSession: false};
   }
   const {requireSupabaseClient} = await import('./supabaseClient');
-  const {data, error} = await requireSupabaseClient().auth.signUp({email: cleanEmail, password});
+  // Cổng Ban tổ chức đánh dấu loại tài khoản; trigger tao_ho_so_nguoi_dung_moi chỉ nhận ORGANIZER (không bao giờ ADMIN).
+  const {data, error} = await requireSupabaseClient().auth.signUp({
+    email: cleanEmail,
+    password,
+    options: {data: {loai_tai_khoan: 'ORGANIZER'}},
+  });
   if (error) throw mapAuthError(error);
   return {
     userId: data.user?.id,

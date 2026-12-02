@@ -72,7 +72,23 @@ export function laLoiGiuChoQuaNhanh(err) {
   return String(err.code ?? '') === 'P0001' && message.includes(MA_GIU_CHO_QUA_NHANH);
 }
 
+export const MA_BTC_KHONG_DUOC_MUA_VE = 'BTC_KHONG_DUOC_MUA_VE';
+export const THONG_BAO_BTC_KHONG_DUOC_MUA_VE =
+  'Tài khoản Ban tổ chức không mua được vé. Hãy đăng nhập bằng tài khoản người mua vé.';
+
+export function laLoiBtcKhongDuocMuaVe(err) {
+  if (!err || typeof err !== 'object') return false;
+  const message = typeof err.message === 'string' ? err.message : '';
+  return err.ma === MA_BTC_KHONG_DUOC_MUA_VE || message.includes(MA_BTC_KHONG_DUOC_MUA_VE);
+}
+
 export function chuanHoaLoiGiuCho(err) {
+  if (laLoiBtcKhongDuocMuaVe(err)) {
+    const moi = new Error(THONG_BAO_BTC_KHONG_DUOC_MUA_VE);
+    moi.ma = MA_BTC_KHONG_DUOC_MUA_VE;
+    moi.cause = err;
+    return moi;
+  }
   if (laLoiGiuChoQuaNhanh(err)) {
     if (err instanceof HoldRateLimitError) return err;
     const detail = typeof err?.details === 'string' && err.details.trim() !== '' ? err.details.trim() : null;

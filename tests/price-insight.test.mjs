@@ -274,3 +274,19 @@ test('kePhachDeXuatGia: đề xuất giảm nhưng số liệu hiện tại mu�
   assert.deepEqual(dong.map((d) => d.ma), ['DANG_BAN', 'MUON', 'LECH_SO_LIEU', 'DE_XUAT']);
   assert.match(dong[2].noiDung, /giảm giá.*cao hơn giá đang bán.*từ chối/);
 });
+
+test('giaiThichYeuTo: tốc độ bán chạm trần thì nói rõ; mẫu nhỏ (<3 vé) thì Δv = 0 và giải thích vì sao', () => {
+  const nhanh = giaiThichYeuTo({r: 0.2, u: 19.83, tRem: 600, giaGoc: 300000, soBanCuaSo: 12});
+  const tocDo = nhanh.yeuTo.find((y) => y.ma === 'TOC_DO');
+  assert.equal(tocDo.delta, 0.2);
+  assert.match(tocDo.giaiThich, /gấp 19,8 lần kỳ vọng, đã đạt mức tăng tối đa/);
+
+  const it = giaiThichYeuTo({r: 0.2, u: 3.6, tRem: 600, giaGoc: 300000, soBanCuaSo: 2});
+  const tocDoIt = it.yeuTo.find((y) => y.ma === 'TOC_DO');
+  assert.equal(tocDoIt.delta, 0);
+  assert.equal(tocDoIt.huong, 'GIU');
+  assert.match(tocDoIt.giaiThich, /Mới bán 2 vé trong 6 giờ gần nhất, chưa đủ 3 vé/);
+
+  const khongBiet = giaiThichYeuTo({r: 0.2, u: 3.6, tRem: 600, giaGoc: 300000});
+  assert.equal(khongBiet.yeuTo.find((y) => y.ma === 'TOC_DO').delta, 0.2, 'không có số vé trong cửa sổ thì giữ hành vi cũ');
+});
