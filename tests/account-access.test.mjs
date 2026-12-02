@@ -329,3 +329,16 @@ test('authorizePortalSignIn rejects even when revokeSession returns {error} or t
     assert.equal(await load(portal, async () => profile(kind)), null);
   }
 });
+
+test('registerMockAccount: đăng ký ở cổng BTC tạo ORGANIZER ngay; ADMIN không bao giờ tạo từ đăng ký; không hạ cấp tài khoản có sẵn', () => {
+  const storage = new Map();
+  const mem = {getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, v)};
+  registerMockAccount(mem, 'btc-moi@x.vn', 'ORGANIZER');
+  registerMockAccount(mem, 'nguoi-mua@x.vn');
+  registerMockAccount(mem, 'sneaky@x.vn', 'ADMIN');
+  assert.equal(readMockAccountKind(mem, 'btc-moi@x.vn').data.LoaiTaiKhoan, 'ORGANIZER');
+  assert.equal(readMockAccountKind(mem, 'nguoi-mua@x.vn').data.LoaiTaiKhoan, 'USER');
+  assert.equal(readMockAccountKind(mem, 'sneaky@x.vn').data.LoaiTaiKhoan, 'USER');
+  registerMockAccount(mem, 'nguoi-mua@x.vn', 'ORGANIZER');
+  assert.equal(readMockAccountKind(mem, 'nguoi-mua@x.vn').data.LoaiTaiKhoan, 'USER', 'đã có hồ sơ thì không đổi loại');
+});

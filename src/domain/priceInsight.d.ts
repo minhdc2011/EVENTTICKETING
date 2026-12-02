@@ -18,6 +18,8 @@ export interface GiaiThichYeuToInput {
   r?: unknown;
   u?: unknown;
   tRem?: unknown;
+  /** Số vé bán trong cửa sổ đo tốc độ (6 giờ); ít hơn 3 thì Δv > 0 bị đưa về 0. */
+  soBanCuaSo?: unknown;
   giaGoc?: unknown;
   nguongThap?: unknown;
   nguongCao?: unknown;

@@ -104,13 +104,13 @@ export function OrganizerAuthView({
         if (!result.hasSession) {
           setIsSuccess(true);
           setMessage(
-            'Tài khoản đã được tạo. Vui lòng kiểm tra email để xác thực tài khoản. Sau đó cần Quản trị viên kích hoạt quyền Ban tổ chức thì mới đăng nhập được Studio; khi chưa kích hoạt, tài khoản chỉ dùng được ở trang người mua vé.',
+            'Tài khoản Ban tổ chức đã được tạo. Vui lòng kiểm tra email để xác thực tài khoản, sau đó đăng nhập vào Studio.',
           );
           setMode('login');
         } else {
           setIsSuccess(true);
           setMessage(
-            'Tài khoản đã được tạo với vai trò Khán giả (USER). Quyền Ban tổ chức cần được Quản trị viên kích hoạt trước khi đăng nhập Studio.',
+            'Tài khoản Ban tổ chức đã được tạo. Hãy đăng nhập để vào Studio.',
           );
           setMode('login');
         }
@@ -242,7 +242,7 @@ export function OrganizerAuthView({
             <div className="org-alert org-alert-warning" role="note">
               <IconAlertTriangle className="org-alert-icon" size={18} />
               <div className="org-alert-body">
-                <strong>Lưu ý cấp quyền:</strong> Nhằm bảo đảm an toàn cho các sự kiện thương mại, tài khoản tạo mới mặc định có vai trò Khán giả. Quyền Ban tổ chức cần được Quản trị viên kích hoạt; khi chưa kích hoạt, bạn không đăng nhập được Studio.
+                <strong>Tài khoản riêng cho Ban tổ chức:</strong> đăng ký ở đây tạo tài khoản Ban tổ chức dùng được ngay, tách biệt với tài khoản người mua vé. Tài khoản Ban tổ chức không mua được vé; muốn mua vé, hãy dùng một email khác ở trang người mua vé.
               </div>
             </div>
           )}

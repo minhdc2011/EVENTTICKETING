@@ -140,3 +140,14 @@ test('laLoiChuaDangNhap: nhận 28000, 401 và permission denied; không nhầm 
   assert.equal(laLoiChuaDangNhap('permission denied'), false);
   assert.match(THONG_BAO_CAN_DANG_NHAP, /đăng nhập/);
 });
+
+test('chuanHoaLoiGiuCho: BTC_KHONG_DUOC_MUA_VE thành thông báo tiếng Việt rõ, giữ nguyên lỗi gốc ở cause', async () => {
+  const {chuanHoaLoiGiuCho, MA_BTC_KHONG_DUOC_MUA_VE, THONG_BAO_BTC_KHONG_DUOC_MUA_VE} = await import('../src/domain/purchaseLimitError.js');
+  const goc = Object.assign(new Error('BTC_KHONG_DUOC_MUA_VE'), {code: 'P0001'});
+  const kq = chuanHoaLoiGiuCho(goc);
+  assert.equal(kq.message, THONG_BAO_BTC_KHONG_DUOC_MUA_VE);
+  assert.equal(kq.ma, MA_BTC_KHONG_DUOC_MUA_VE);
+  assert.equal(kq.cause, goc);
+  const khac = new Error('lỗi khác');
+  assert.equal(chuanHoaLoiGiuCho(khac), khac);
+});

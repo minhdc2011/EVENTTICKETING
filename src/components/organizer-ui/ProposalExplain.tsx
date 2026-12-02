@@ -11,6 +11,8 @@ export type ProposalExplainProps = {
   tRem: number | null;
   giaHienHanh: number | null;
   giaDeXuat: number | null;
+  /** Số vé bán trong cửa sổ đo tốc độ (6 giờ) lúc đề xuất; ít hơn 3 thì tốc độ bán không dùng để tăng giá. */
+  soBanCuaSo?: number | null;
   /** Dòng số liệu hiện tại của khu (ngưỡng, trọng số, số vé); thiếu thì dùng mặc định và bỏ phần doanh thu. */
   row: SoLieuDinhGiaRow | null;
 };
@@ -33,13 +35,14 @@ function Thanh({yeuTo}: {yeuTo: YeuToGia}) {
 }
 
 /** Giải thích "vì sao đề xuất này" (đóng góp ba yếu tố) và tác động doanh thu nếu duyệt so với giữ giá. */
-export function ProposalExplain({r, u, tRem, giaHienHanh, giaDeXuat, row}: ProposalExplainProps) {
+export function ProposalExplain({r, u, tRem, soBanCuaSo = null, giaHienHanh, giaDeXuat, row}: ProposalExplainProps) {
   const giaiThich = useMemo(
     () =>
       giaiThichYeuTo({
         r,
         u,
         tRem,
+        soBanCuaSo,
         giaGoc: row?.gia_goc,
         nguongThap: row?.nguong_thap,
         nguongCao: row?.nguong_cao,
@@ -47,7 +50,7 @@ export function ProposalExplain({r, u, tRem, giaHienHanh, giaDeXuat, row}: Propo
         trongSoTocDo: row?.trong_so_toc_do,
         trongSoThoiGian: row?.trong_so_thoi_gian,
       }),
-    [r, u, tRem, row],
+    [r, u, tRem, soBanCuaSo, row],
   );
   const kePhach = useMemo(
     () =>

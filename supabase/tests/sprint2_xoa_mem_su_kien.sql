@@ -8,13 +8,15 @@ SELECT plan(13);
 INSERT INTO auth.users (id, aud, role, email) VALUES
   ('66660000-8888-4888-8888-000000000001', 'authenticated', 'authenticated', 't6-owner@example.com'),
   ('66660000-8888-4888-8888-000000000002', 'authenticated', 'authenticated', 't6-editor@example.com'),
-  ('66660000-8888-4888-8888-000000000003', 'authenticated', 'authenticated', 't6-other-owner@example.com')
+  ('66660000-8888-4888-8888-000000000003', 'authenticated', 'authenticated', 't6-other-owner@example.com'),
+  ('66660000-8888-4888-8888-000000000004', 'authenticated', 'authenticated', 't6-buyer@example.com')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public."HO_SO_NGUOI_DUNG" ("NguoiDungID", "HoTen", "LoaiTaiKhoan") VALUES
   ('66660000-8888-4888-8888-000000000001', 'T6 Owner', 'ORGANIZER'),
   ('66660000-8888-4888-8888-000000000002', 'T6 Editor', 'ORGANIZER'),
-  ('66660000-8888-4888-8888-000000000003', 'T6 Other Owner', 'ORGANIZER')
+  ('66660000-8888-4888-8888-000000000003', 'T6 Other Owner', 'ORGANIZER'),
+  ('66660000-8888-4888-8888-000000000004', 'T6 Buyer', 'USER')
 ON CONFLICT ("NguoiDungID") DO UPDATE SET "LoaiTaiKhoan" = EXCLUDED."LoaiTaiKhoan";
 
 INSERT INTO public."TO_CHUC" ("ToChucID", "TenToChuc", "Slug") VALUES
@@ -77,7 +79,7 @@ ALTER TABLE public."SUAT_DIEN" ENABLE TRIGGER USER;
 -- Giu cho con hieu luc tren 996104
 INSERT INTO public."GIU_CHO" ("GiuChoID", "SuKienID", "SuatDienID", "PhienNguoiDung", "NguoiDungID", "TrangThai", "HetHanLuc")
 VALUES ('66660000-0000-4000-8000-000000000001', 996104, 996104, '66660000-0000-4000-8000-0000000000aa',
-        '66660000-8888-4888-8888-000000000001', 'ACTIVE', NOW() + INTERVAL '3 minutes');
+        '66660000-8888-4888-8888-000000000004', 'ACTIVE', NOW() + INTERVAL '3 minutes');
 
 -- [1] anon khong goi duoc
 SET LOCAL ROLE anon;

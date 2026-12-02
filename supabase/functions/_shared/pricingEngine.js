@@ -14,6 +14,10 @@ export const PRICING_DEFAULTS = Object.freeze({
   wTime: 1,
 });
 
+/** Cửa sổ đo tốc độ bán thực tế (giờ) và số vé tối thiểu trong cửa sổ để tốc độ bán được dùng để TĂNG giá. */
+export const CUA_SO_TOC_DO_GIO = 6;
+export const MAU_TOI_THIEU_DE_TANG_GIA = 3;
+
 // Các mốc không có cột trong QUY_TAC_GIA: dùng hằng số của spec.
 const TIME_NEAR_HOURS = 72;
 const TIME_FAR_HOURS = 168;
@@ -167,7 +171,8 @@ function overflow(warnings, partial) {
  * targetVelocity = 0 là số hợp lệ, khác dữ liệu thiếu: chỉ cảnh báo, u = null, Δv = 0, vẫn tính giá.
  * Kết quả không chứa NaN/Infinity.
  * Cảnh báo: KHONG_CO_TOC_DO_KY_VONG, KHONG_CO_SO_LIEU_TOC_DO, SAN_BANG_TRAN,
- * GIA_HIEN_HANH_NGOAI_KHUNG, VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN.
+ * GIA_HIEN_HANH_NGOAI_KHUNG, VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN, MAU_TOC_DO_QUA_IT (Δv > 0 bị đưa về 0 vì cửa sổ đo
+ * có ít hơn MAU_TOI_THIEU_DE_TANG_GIA vé; dùng tham số windowSales).
  *
  * @param {object} input
  */
@@ -238,7 +243,15 @@ export function computePriceProposal(input) {
   const im = { ...EMPTY_INTERMEDIATE, fillRate: r, u };
   const dr = deltaFill(r, lowFill, highFill);
   // u === null ở đây chỉ còn xảy ra khi targetVelocity === 0 (hợp lệ): Δv = 0. Thiếu dữ liệu đã bị bỏ qua ở trên.
-  const dv = u === null ? 0 : deltaVelocity(u);
+  let dv = u === null ? 0 : deltaVelocity(u);
+  // Mẫu quá nhỏ: bán ít hơn MAU_TOI_THIEU_DE_TANG_GIA vé trong cửa sổ đo thì tốc độ bán không đủ tin cậy để TĂNG giá
+  // (khu nhỏ hoặc khoảng bán dài làm vài vé đã đẩy u lên mức trần). Giảm giá vì bán chậm không bị chặn. Chỉ áp dụng khi
+  // người gọi cho biết số vé bán trong cửa sổ (windowSales); không có thì giữ hành vi cũ.
+  const windowSales = pickOrNull(input.windowSales);
+  if (Number.isFinite(windowSales) && windowSales < MAU_TOI_THIEU_DE_TANG_GIA && dv > 0) {
+    dv = 0;
+    warnings.push('MAU_TOC_DO_QUA_IT');
+  }
   const dt = deltaTime(hours, r);
   Object.assign(im, { deltaFill: dr, deltaVelocity: dv, deltaTime: dt });
   const termFill = wFill * dr;

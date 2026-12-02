@@ -63,7 +63,8 @@ test('Criterion 2: Organizer signup retains email confirmation notice without un
 
   // Confirmation email message is set when !result.hasSession
   assert.match(signupCode, /!result\.hasSession/);
-  assert.match(signupCode, /Vui lòng kiểm tra email để xác thực tài khoản\. Sau đó cần Quản trị viên kích hoạt quyền Ban tổ chức/);
+  assert.match(signupCode, /Vui lòng kiểm tra email để xác thực tài khoản, sau đó đăng nhập vào Studio/);
+  assert.ok(!signupCode.includes('Quản trị viên'), 'Đăng ký BTC không còn bước chờ Quản trị viên kích hoạt');
   assert.match(signupCode, /setMode\('login'\)/);
 
   // In OrganizerPortal, refreshSession is non-destructive and does not set loading to true
@@ -72,7 +73,7 @@ test('Criterion 2: Organizer signup retains email confirmation notice without un
   assert.ok(!refreshMatch[1].includes('setLoading(true)'), 'refreshSession must never set loading back to true');
 });
 
-test('Criterion 3: New account with USER session never implies BTC access or triggers onLoginSuccess', async () => {
+test('Criterion 3: Đăng ký BTC tạo tài khoản Ban tổ chức riêng, không tự đăng nhập và không cần Quản trị viên kích hoạt', async () => {
   const authViewSrc = await read('../src/components/organizer-ui/OrganizerAuthView.tsx');
 
   // Must not claim "Đăng ký và đăng nhập thành công!"
@@ -81,13 +82,10 @@ test('Criterion 3: New account with USER session never implies BTC access or tri
     'OrganizerAuthView must not claim successful login for new signup accounts',
   );
 
-  // Must explicitly explain USER role boundary and requirement for Admin activation
-  const expectedNotice =
-    'Tài khoản đã được tạo với vai trò Khán giả (USER). Quyền Ban tổ chức cần được Quản trị viên kích hoạt trước khi đăng nhập Studio.';
-  assert.ok(
-    authViewSrc.includes(expectedNotice),
-    'OrganizerAuthView must guide new USER accounts on needing admin activation',
-  );
+  // Tách bạch BTC và USER, không duyệt: thông báo nói rõ tài khoản riêng, dùng ngay, không mua được vé.
+  assert.ok(authViewSrc.includes('Tài khoản Ban tổ chức đã được tạo. Hãy đăng nhập để vào Studio.'));
+  assert.ok(authViewSrc.includes('Tài khoản Ban tổ chức không mua được vé'));
+  assert.ok(!authViewSrc.includes('Quản trị viên kích hoạt'), 'không còn yêu cầu Quản trị viên kích hoạt');
 
   // Mode should reset to login after successful creation
   assert.match(authViewSrc, /setMode\('login'\)/);

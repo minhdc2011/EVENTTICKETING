@@ -922,3 +922,38 @@ describe('làm tròn lùi vào trong biên độ (báo cáo nghiệm thu 01/12: 
   });
 });
 
+
+describe('mẫu tối thiểu để tăng giá theo tốc độ bán (báo cáo nghiệm thu 01/12: vài vé đã làm u chạm trần)', () => {
+  const rule = { basePrice: 300000, floor: 210000, ceiling: 450000, step: 5000, maxChange: 0.2 };
+  const base = { rule, currentPrice: 300000, totalSeats: 20, soldSeats: 2, heldSeats: 0, hoursRemaining: 600, targetVelocity: 20 / 72 };
+
+  it('bán 2 vé trong cửa sổ (u = 3,6): không dùng để tăng giá, Δv = 0 và có cảnh báo MAU_TOC_DO_QUA_IT', () => {
+    const r = computePriceProposal({ ...base, actualVelocity: 2 / 6, windowSales: 2 });
+    assert.strictEqual(r.intermediate.deltaVelocity, 0);
+    assert.ok(r.warnings.includes('MAU_TOC_DO_QUA_IT'));
+    near(r.intermediate.u, 1.2, 'u');
+  });
+
+  it('bán đúng 3 vé (đủ mẫu): Δv giữ nguyên như đặc tả, không cảnh báo', () => {
+    const r = computePriceProposal({ ...base, soldSeats: 3, actualVelocity: 3 / 6, windowSales: 3 });
+    assert.ok(r.intermediate.deltaVelocity > 0);
+    assert.ok(!r.warnings.includes('MAU_TOC_DO_QUA_IT'));
+  });
+
+  it('không truyền windowSales thì giữ hành vi cũ (tương thích ngược)', () => {
+    const r = computePriceProposal({ ...base, actualVelocity: 2 / 6 });
+    assert.ok(r.intermediate.deltaVelocity > 0);
+    assert.ok(!r.warnings.includes('MAU_TOC_DO_QUA_IT'));
+  });
+
+  it('chiều giảm không bị chặn bởi mẫu nhỏ: chưa bán vé nào vẫn Δv = −0,10', () => {
+    const r = computePriceProposal({ ...base, soldSeats: 0, actualVelocity: 0, windowSales: 0 });
+    near(r.intermediate.deltaVelocity, -0.1, 'dv');
+    assert.ok(!r.warnings.includes('MAU_TOC_DO_QUA_IT'));
+  });
+
+  it('bán 2 vé nhưng chậm hơn kỳ vọng (u < 1): vẫn giảm theo công thức, mẫu nhỏ không đụng', () => {
+    const r = computePriceProposal({ ...base, targetVelocity: 5, actualVelocity: 2 / 6, windowSales: 2 });
+    assert.ok(r.intermediate.deltaVelocity < 0);
+  });
+});
