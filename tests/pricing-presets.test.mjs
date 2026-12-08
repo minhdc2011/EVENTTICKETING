@@ -64,20 +64,18 @@ test('biên độ nhập theo phần trăm: đổi qua lại với dạng thập
   assert.equal(phanTramSangBienDo('x'), null);
 });
 
-test('tomTatKhungGia: khung mặc định 70%–150% đủ rộng; khung 85%–115% và bộ Cân bằng báo hẹp hơn công thức', async () => {
+test('tomTatKhungGia: nói giới hạn tăng giảm theo khung và công thức luôn chọn giá trong khung', async () => {
   const {tomTatKhungGia, KHUNG_MAC_DINH} = await import('../src/domain/pricingPresets.js');
   assert.deepEqual(KHUNG_MAC_DINH, {sanPhanTram: 30, tranPhanTram: 50, bienDo: 0.2});
   const rong = tomTatKhungGia({giaGoc: 1_800_000, giaSan: 1_260_000, giaTran: 2_700_000, bienDo: 0.2});
   assert.equal(rong.hepHon, false);
-  assert.match(rong.khung, /thường muốn giảm tới 25%.*tăng tới 50%.*cho phép giảm 30% và tăng 50%.*Khung đủ rộng/);
+  assert.match(rong.khung, /giảm tối đa 30% và tăng tối đa 50%.*luôn chọn giá trong khung này/);
   assert.match(rong.tocDo, /tối đa 20% so với giá đang bán/);
   const hep = tomTatKhungGia({giaGoc: 1_800_000, giaSan: 1_530_000, giaTran: 2_070_000, bienDo: 0.05});
-  assert.equal(hep.hepHon, true);
-  assert.match(hep.khung, /cho phép giảm 15% và tăng 15%.*Khung hẹp hơn mức đó/);
-  const canBang = tomTatKhungGia({giaGoc: 100, giaSan: 75, giaTran: 125, bienDo: 0.1});
-  assert.equal(canBang.hepHon, true);
+  assert.equal(hep.hepHon, false);
+  assert.match(hep.khung, /giảm tối đa 15% và tăng tối đa 15%/);
   const khongGioiHan = tomTatKhungGia({giaGoc: 100, giaSan: 70, giaTran: 150, bienDo: 1});
-  assert.match(khongGioiHan.tocDo, /Không giới hạn tốc độ/);
+  assert.match(khongGioiHan.tocDo, /một nửa quãng đường/);
   assert.equal(tomTatKhungGia({giaGoc: 0, giaSan: 1, giaTran: 2}), null);
   assert.equal(tomTatKhungGia({giaGoc: 100, giaSan: 120, giaTran: 150}), null);
 });

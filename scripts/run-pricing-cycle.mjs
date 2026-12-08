@@ -21,7 +21,7 @@
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createClient as createSupabaseClient} from '@supabase/supabase-js';
-import {computePriceProposal, fillRate, ruleFromQuyTacGia} from '../src/domain/pricingEngine.js';
+import {computePriceProposal, fillRate, gioDaMoBan, ruleFromQuyTacGia} from '../src/domain/pricingEngine.js';
 import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from '../src/domain/pricingServiceCore.js';
 import {layNguCanhDoanhThu} from '../src/domain/revenueGuard.js';
 
@@ -240,6 +240,7 @@ export function dauVaoEngine(row) {
     hoursRemaining: row.t_rem_gio,
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
+    hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
     hasPendingProposal: row.co_pending === true,
   };
 }

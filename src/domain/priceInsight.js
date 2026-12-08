@@ -4,7 +4,7 @@
  *
  * Mọi công thức dùng lại hàm của pricingEngine.js để con số hiển thị khớp đúng engine.
  */
-import {CUA_SO_TOC_DO_GIO, MAU_TOI_THIEU_DE_TANG_GIA, PRICING_DEFAULTS, deltaFill, deltaTime, deltaVelocity} from './pricingEngine.js';
+import {CUA_SO_TOC_DO_GIO, PRICING_DEFAULTS, buocVeMucTieu, giaTheoNhuCau, phanTichNhuCau, tocDoLamMuot} from './pricingEngine.js';
 
 export const MA_YEU_TO = Object.freeze({
   LAP_DAY: 'LAP_DAY',
@@ -18,7 +18,7 @@ const NHAN_YEU_TO = Object.freeze({
   THOI_GIAN: 'Thời gian còn lại',
 });
 
-/** Thang tối đa của thanh đóng góp: +30% là mức lớn nhất của Δr, thanh dài 100% tại đây. */
+/** Thang tối đa của thanh đóng góp: đóng góp từ 30% giá gốc trở lên thì thanh dài hết cỡ. */
 export const THANG_YEU_TO_TOI_DA = 0.3;
 
 const phanTram = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 1, minimumFractionDigits: 0});
@@ -47,40 +47,38 @@ function huongCua(delta) {
   return delta > 0 ? 'TANG' : 'GIAM';
 }
 
-function giaiThichLapDay(r, low, high) {
-  if (r < low) return `Mới lấp đầy ${dinhDangPhanTram(r)}, thấp hơn ngưỡng ${dinhDangPhanTram(low)}: vé còn nhiều nên kéo giá xuống.`;
+function giaiThichLapDay(r, low, high, tinHieu) {
+  if (tinHieu < 0) return `Mới lấp đầy ${dinhDangPhanTram(r)}, chậm hơn nhịp cần có ở giai đoạn này: vé còn nhiều nên kéo giá xuống.`;
   if (r > high) return `Đã lấp đầy ${dinhDangPhanTram(r)}, vượt ngưỡng ${dinhDangPhanTram(high)}: vé khan hiếm nên đẩy giá lên.`;
+  if (r < low) return `Mới lấp đầy ${dinhDangPhanTram(r)}, vẫn kịp nhịp của giai đoạn đầu mở bán nên chưa kéo giá xuống.`;
   return `Lấp đầy ${dinhDangPhanTram(r)}, nằm trong vùng cân bằng ${dinhDangPhanTram(low)} đến ${dinhDangPhanTram(high)}.`;
 }
 
-function giaiThichTocDo(u, soBanCuaSo = null, tran = false) {
+function giaiThichTocDo(u, soBanCuaSo, tinHieu) {
+  const mauNho = laSo(soBanCuaSo) && soBanCuaSo < 10 ? ` Mới có ${phanTram.format(soBanCuaSo)} vé trong ${CUA_SO_TOC_DO_GIO} giờ gần nhất nên ảnh hưởng được giảm bớt.` : '';
   if (Math.abs(u - 1) < 0.05) return 'Bán đúng tiến độ kỳ vọng.';
-  if (u <= 0) return 'Chưa bán được vé nào trong khoảng thời gian gần đây, chậm hơn dự tính.';
+  if (u < 1 && tinHieu === 0) return 'Mới mở bán nên chưa coi là bán chậm.';
+  if (u <= 0) return `Chưa bán được vé nào trong khoảng thời gian gần đây, chậm hơn dự tính.${mauNho}`;
   const lan = phanTram.format(u);
-  if (u > 1 && laSo(soBanCuaSo) && soBanCuaSo < MAU_TOI_THIEU_DE_TANG_GIA) {
-    return `Mới bán ${phanTram.format(soBanCuaSo)} vé trong ${CUA_SO_TOC_DO_GIO} giờ gần nhất, chưa đủ ${MAU_TOI_THIEU_DE_TANG_GIA} vé để coi là bán nhanh nên không dùng để tăng giá.`;
-  }
-  if (u > 1) {
-    return tran
-      ? `Bán nhanh gấp ${lan} lần kỳ vọng, đã đạt mức tăng tối đa của yếu tố này.`
-      : `Bán nhanh gấp ${lan} lần kỳ vọng.`;
-  }
-  return `Bán chỉ bằng ${lan} lần kỳ vọng, chậm hơn dự tính.`;
+  if (u > 1) return `Bán nhanh gấp ${lan} lần kỳ vọng.${mauNho}`;
+  return `Bán chỉ bằng ${lan} lần kỳ vọng, chậm hơn dự tính.${mauNho}`;
 }
 
-function giaiThichThoiGian(tRem, r, delta) {
+function giaiThichThoiGian(tRem, delta) {
   const gio = phanTram.format(tRem);
-  if (delta > 0) return `Còn ${gio} giờ và vé đã bán gần hết: phụ thu cận giờ.`;
-  if (delta < 0) return `Còn ${gio} giờ mà vé còn nhiều: giảm để thanh lý chỗ trống.`;
+  if (delta > 0) return `Còn ${gio} giờ và vé đã bán được nhiều: phụ thu cận giờ.`;
+  if (delta < 0) return `Còn ${gio} giờ mà vé còn nhiều: giảm để lấp chỗ trống.`;
   return `Còn ${gio} giờ, chưa tới mốc điều chỉnh theo thời gian.`;
 }
 
 /**
- * Tách giá đề xuất thành đóng góp của ba yếu tố (đã nhân trọng số), đúng theo bước 2-3 của thuật toán.
+ * Tách giá mục tiêu thành đóng góp của ba yếu tố (tỷ lệ so với giá gốc), dùng đúng hàm phanTichNhuCau của engine.
+ * Ba đóng góp cộng lại bằng mức chênh giữa giá mục tiêu và giá gốc. Thiếu khung giá (sàn/gốc/trần) thì không quy
+ * ra phần trăm được.
  *
- * @param {{r?: unknown, u?: unknown, tRem?: unknown, giaGoc?: unknown,
- *   nguongThap?: unknown, nguongCao?: unknown, trongSoLapDay?: unknown, trongSoTocDo?: unknown,
- *   trongSoThoiGian?: unknown}} input
+ * @param {{r?: unknown, u?: unknown, tRem?: unknown, tocDoThucTe?: unknown, tocDoKyVong?: unknown, gioDaMo?: unknown,
+ *   tongGioBan?: unknown, giaGoc?: unknown, giaSan?: unknown, giaTran?: unknown, nguongThap?: unknown,
+ *   nguongCao?: unknown, trongSoLapDay?: unknown, trongSoTocDo?: unknown, trongSoThoiGian?: unknown}} input
  * @returns {{
  *   yeuTo: Array<{ma: string, nhan: string, delta: number | null, huong: 'TANG'|'GIAM'|'GIU', giaiThich: string}>,
  *   tong: number | null, giaTho: number | null, duDuLieu: boolean}}
@@ -92,43 +90,49 @@ export function giaiThichYeuTo(input) {
   const tRem = soHoacNull(i.tRem);
   const low = soHoacNull(i.nguongThap) ?? PRICING_DEFAULTS.lowFill;
   const high = soHoacNull(i.nguongCao) ?? PRICING_DEFAULTS.highFill;
-  const wr = soHoacNull(i.trongSoLapDay) ?? PRICING_DEFAULTS.wFill;
-  const wv = soHoacNull(i.trongSoTocDo) ?? PRICING_DEFAULTS.wVelocity;
-  const wt = soHoacNull(i.trongSoThoiGian) ?? PRICING_DEFAULTS.wTime;
   const giaGoc = soHoacNull(i.giaGoc);
+  const giaSan = soHoacNull(i.giaSan);
+  const giaTran = soHoacNull(i.giaTran);
+  const thucTe = soHoacNull(i.tocDoThucTe);
+  const kyVong = soHoacNull(i.tocDoKyVong);
 
-  const yeuTo = [];
+  const coMau = thucTe !== null && kyVong !== null && thucTe >= 0 && kyVong > 0;
+  const nhuCau =
+    r === null || tRem === null
+      ? null
+      : phanTichNhuCau({
+          r,
+          uSmoothed: coMau ? tocDoLamMuot(thucTe, kyVong) : u,
+          hoursRemaining: tRem,
+          hoursSinceOpen: soHoacNull(i.gioDaMo),
+          saleHours: soHoacNull(i.tongGioBan),
+          lowFill: low,
+          highFill: high,
+          wFill: soHoacNull(i.trongSoLapDay) ?? PRICING_DEFAULTS.wFill,
+          wVelocity: soHoacNull(i.trongSoTocDo) ?? PRICING_DEFAULTS.wVelocity,
+          wTime: soHoacNull(i.trongSoThoiGian) ?? PRICING_DEFAULTS.wTime,
+        });
+  const coKhung = giaGoc !== null && giaGoc > 0 && giaSan !== null && giaTran !== null;
+  const giaTho = nhuCau && coKhung && u !== null ? giaTheoNhuCau(nhuCau.demandIndex, giaSan, giaGoc, giaTran) : null;
+  // Biên độ giá (tỷ lệ giá gốc) ứng với D = ±1 theo chiều của chỉ số nhu cầu hiện tại.
+  const nuaKhung = nhuCau && coKhung ? (nhuCau.demandIndex >= 0 ? giaTran - giaGoc : giaGoc - giaSan) / giaGoc : null;
 
-  if (r === null) {
-    yeuTo.push({ma: MA_YEU_TO.LAP_DAY, nhan: NHAN_YEU_TO.LAP_DAY, delta: null, huong: 'GIU', giaiThich: 'Thiếu dữ liệu mức lấp đầy.'});
-  } else {
-    const d = wr * deltaFill(r, low, high);
-    yeuTo.push({ma: MA_YEU_TO.LAP_DAY, nhan: NHAN_YEU_TO.LAP_DAY, delta: d, huong: huongCua(d), giaiThich: giaiThichLapDay(r, low, high)});
-  }
-
-  if (u === null) {
-    yeuTo.push({ma: MA_YEU_TO.TOC_DO, nhan: NHAN_YEU_TO.TOC_DO, delta: null, huong: 'GIU', giaiThich: 'Chưa có số liệu tốc độ bán.'});
-  } else {
-    const soBanCuaSo = soHoacNull(i.soBanCuaSo);
-    const thieuMau = u > 1 && soBanCuaSo !== null && soBanCuaSo < MAU_TOI_THIEU_DE_TANG_GIA;
-    const dTho = thieuMau ? 0 : deltaVelocity(u);
-    const d = wv * dTho;
-    const chamTran = !thieuMau && dTho >= 0.2 - 1e-9;
-    yeuTo.push({ma: MA_YEU_TO.TOC_DO, nhan: NHAN_YEU_TO.TOC_DO, delta: d, huong: huongCua(d), giaiThich: giaiThichTocDo(u, soBanCuaSo, chamTran)});
-  }
-
-  if (tRem === null || r === null) {
-    yeuTo.push({ma: MA_YEU_TO.THOI_GIAN, nhan: NHAN_YEU_TO.THOI_GIAN, delta: null, huong: 'GIU', giaiThich: 'Thiếu dữ liệu thời gian còn lại.'});
-  } else {
-    const raw = deltaTime(tRem, r);
-    const d = wt * raw;
-    yeuTo.push({ma: MA_YEU_TO.THOI_GIAN, nhan: NHAN_YEU_TO.THOI_GIAN, delta: d, huong: huongCua(d), giaiThich: giaiThichThoiGian(tRem, r, raw)});
-  }
+  const muc = (ma, coDuLieu, phan, thieu, giaiThich) => {
+    const delta = coDuLieu && nuaKhung !== null ? phan * nuaKhung : null;
+    return {ma, nhan: NHAN_YEU_TO[ma], delta, huong: huongCua(delta), giaiThich: coDuLieu ? giaiThich() : thieu};
+  };
+  const yeuTo = [
+    muc(MA_YEU_TO.LAP_DAY, nhuCau !== null, nhuCau?.contributions.fill, 'Thiếu dữ liệu mức lấp đầy.', () =>
+      giaiThichLapDay(r, low, high, nhuCau.fill)),
+    muc(MA_YEU_TO.TOC_DO, nhuCau !== null && u !== null, nhuCau?.contributions.velocity, 'Chưa có số liệu tốc độ bán.', () =>
+      giaiThichTocDo(u, coMau ? Math.round(thucTe * CUA_SO_TOC_DO_GIO) : null, nhuCau.velocity)),
+    muc(MA_YEU_TO.THOI_GIAN, nhuCau !== null, nhuCau?.contributions.time, 'Thiếu dữ liệu thời gian còn lại.', () =>
+      giaiThichThoiGian(tRem, nhuCau.time)),
+  ];
 
   const duDuLieu = yeuTo.every((y) => y.delta !== null);
   const tong = duDuLieu ? yeuTo.reduce((s, y) => s + y.delta, 0) : null;
-  const giaTho = tong !== null && giaGoc !== null ? giaGoc * (1 + tong) : null;
-  return {yeuTo, tong, giaTho, duDuLieu};
+  return {yeuTo, tong, giaTho: duDuLieu ? giaTho : null, duDuLieu};
 }
 
 /**
@@ -212,7 +216,7 @@ const tien = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
 const vnd = (x) => `${tien.format(Math.round(x))} đ`;
 
 /**
- * Bốn dòng giải thích đề xuất bằng ngôn ngữ BTC: giá đang bán → giá hệ thống muốn → giới hạn nào chặn →
+ * Bốn dòng giải thích đề xuất bằng ngôn ngữ BTC: giá đang bán → giá hệ thống muốn → vì sao chỉ đổi tới đó →
  * giá đề xuất lần này. Thay cho câu "Cộng ba yếu tố…" vốn dễ gây hiểu nhầm: -25% so với GIÁ GỐC (mục tiêu công
  * thức) khác với mức đổi so với GIÁ ĐANG BÁN (đề xuất bị giới hạn biên độ mỗi chu kỳ và sàn-trần chặn lại).
  *
@@ -248,41 +252,38 @@ export function kePhachDeXuatGia(p) {
   }
 
   const doi = (de - cur) / cur;
-  const cungMuc = muon !== null && Math.abs(de - muon) <= Math.max(1, muon * 0.002);
-  // Engine chạy theo thứ tự: giới hạn biên độ → làm tròn → chặn sàn/trần. Biên độ chỉ là lý do của giá đề xuất khi
-  // chính nó quyết định giá cuối; nếu sau biên độ giá vẫn thấp hơn sàn (hoặc cao hơn trần) thì sàn/trần mới là lý do,
-  // và nói "tối đa X%" khi mức đổi thực tế nhỏ hơn X% sẽ khiến BTC hiểu sai.
-  const sauBienDo =
-    muon !== null && bd !== null && bd > 0 ? Math.min(Math.max(muon, cur * (1 - bd)), cur * (1 + bd)) : muon;
-  const bienDoCham = muon !== null && bd !== null && bd > 0 && !cungMuc && (muon < cur * (1 - bd) - 1 || muon > cur * (1 + bd) + 1);
+  // Engine chạy theo thứ tự: đi một nửa quãng tới giá mục tiêu → giới hạn biên độ → làm tròn → chặn sàn/trần.
+  const buocDi = muon === null ? null : buocVeMucTieu(cur, muon, buoc ?? 0);
+  const bienDoCham = buocDi !== null && bd !== null && bd > 0 && Math.abs(buocDi - cur) > cur * bd + 1;
+  const sauBienDo = bienDoCham ? cur + Math.sign(buocDi - cur) * cur * bd : buocDi;
   const sanChanLanNay = sauBienDo !== null && san !== null && sauBienDo < san - 1;
   const tranChanLanNay = sauBienDo !== null && tran !== null && sauBienDo > tran + 1;
-  // Biên độ chỉ là lý do khi giá đề xuất thật sự nằm sát mức biên độ cho phép (chênh lệch tối đa một bước giá do làm tròn).
-  // Nếu đề xuất nhỏ hơn mức biên độ hiện tại cho phép mà không có sàn/trần nào chặn, đề xuất này được tính khi cấu hình
-  // còn khác (đề xuất không lưu lại tham số lúc tính) và không được nói "chỉ đổi tới" do biên độ.
   const dungSai = Math.max(buoc ?? 0, cur * 0.005, 1);
   const khongBiSanTran = !sanChanLanNay && !tranChanLanNay;
-  const khopBienDo = sauBienDo !== null && Math.abs(de - sauBienDo) <= dungSai;
+  const khop = sauBienDo !== null && Math.abs(de - sauBienDo) <= dungSai;
   // Đề xuất đi NGƯỢC hướng với giá hệ thống tính ra lúc này (vd. đề xuất giảm nhưng số liệu hiện tại muốn tăng):
-  // đề xuất được tạo khi số liệu hoặc cấu hình còn khác. Phải nói rõ thay vì dùng biên độ/sàn/trần để giải thích một mức giá
+  // đề xuất được tạo khi số liệu hoặc cấu hình còn khác. Phải nói rõ thay vì dùng giới hạn để giải thích một mức giá
   // mà chính phần "muốn giá về" đang mâu thuẫn.
   const nguocHuong =
     muon !== null && Math.abs(muon - cur) > dungSai && Math.abs(de - cur) > dungSai && (de - cur) * (muon - cur) < 0;
-  const chanBoiBienDo = !nguocHuong && bienDoCham && khongBiSanTran && khopBienDo;
-  const lechCauHinh = !nguocHuong && bienDoCham && khongBiSanTran && !khopBienDo && Math.abs(de - cur) < cur * bd - dungSai;
-  const chanBoiSan = !nguocHuong && muon !== null && san !== null && muon < san - 1;
-  const chanBoiTran = !nguocHuong && muon !== null && tran !== null && muon > tran + 1;
+  // Không khớp bước đi tính từ cấu hình hiện tại: đề xuất được tính khi số liệu/cấu hình còn khác.
+  const lechCauHinh = !nguocHuong && muon !== null && khongBiSanTran && !khop;
+  const chanBoiBienDo = !nguocHuong && bienDoCham && khongBiSanTran && khop;
+  const diDan = !nguocHuong && !bienDoCham && muon !== null && khongBiSanTran && khop && Math.abs(muon - de) > dungSai;
+  const chanBoiSan = !nguocHuong && sanChanLanNay;
+  const chanBoiTran = !nguocHuong && tranChanLanNay;
   const gioiHan = [];
   if (lechCauHinh) {
     gioiHan.push(
-      `Mức đổi lần này (${dinhDangPhanTram((de - cur) / cur, {dau: true})}) nhỏ hơn giới hạn hiện tại là tối đa ${dinhDangPhanTram(bd)} mỗi chu kỳ, vì đề xuất này được tính khi cấu hình còn khác. Cấu hình hiện tại sẽ áp dụng cho các đề xuất sau`,
+      `Mức đổi lần này (${dinhDangPhanTram(doi, {dau: true})}) khác mức tính theo số liệu và cấu hình hiện tại, vì đề xuất này được tạo khi chúng còn khác. Các đề xuất sau sẽ tính theo hiện tại`,
     );
   }
   if (chanBoiBienDo) {
     gioiHan.push(`Mỗi chu kỳ giá chỉ được đổi tối đa ${dinhDangPhanTram(bd)} so với giá đang bán, nên lần này chỉ đổi tới ${vnd(de)}`);
   }
-  if (chanBoiSan) gioiHan.push(`Giá sàn của khu là ${vnd(san)}, hệ thống không đề xuất thấp hơn nên giá không thể về tới ${vnd(muon)}`);
-  if (chanBoiTran) gioiHan.push(`Giá trần của khu là ${vnd(tran)}, hệ thống không đề xuất cao hơn nên giá không thể lên tới ${vnd(muon)}`);
+  if (diDan) gioiHan.push(`Giá được chỉnh từ từ, mỗi chu kỳ đi một nửa quãng đường tới mức hệ thống muốn, nên lần này đổi tới ${vnd(de)}`);
+  if (chanBoiSan) gioiHan.push(`Giá sàn của khu là ${vnd(san)}, hệ thống không đề xuất thấp hơn`);
+  if (chanBoiTran) gioiHan.push(`Giá trần của khu là ${vnd(tran)}, hệ thống không đề xuất cao hơn`);
   if (nguocHuong) {
     dong.push({
       ma: 'LECH_SO_LIEU',
@@ -300,11 +301,11 @@ export function kePhachDeXuatGia(p) {
   const doiText = Math.abs(doi) < 0.0005 ? 'giữ nguyên giá' : `${dinhDangPhanTram(doi, {dau: true})} so với giá đang bán`;
   const tiepTuc = lechCauHinh
     ? ' Các chu kỳ sau sẽ tính lại theo cấu hình hiện tại.'
-    : chanBoiBienDo && !chanBoiSan && !chanBoiTran
-    ? ' Nếu tình hình bán không đổi, các chu kỳ sau sẽ tiếp tục đổi theo hướng này.'
-    : chanBoiSan || chanBoiTran
-      ? ' Giá sẽ dừng ở giới hạn của khu.'
-      : '';
+    : chanBoiBienDo || diDan
+      ? ' Nếu tình hình bán không đổi, các chu kỳ sau sẽ tiếp tục đổi theo hướng này.'
+      : chanBoiSan || chanBoiTran
+        ? ' Giá sẽ dừng ở giới hạn của khu.'
+        : '';
   dong.push({ma: 'DE_XUAT', nhan: 'Đề xuất lần này', noiDung: `${vnd(de)} (${doiText}).${tiepTuc}`});
   return dong;
 }

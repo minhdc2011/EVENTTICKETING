@@ -63,8 +63,8 @@ export interface PricingInput {
    */
   actualVelocity?: unknown;
   targetVelocity?: unknown;
-  /** Số vé bán trong cửa sổ đo tốc độ (6 giờ); ít hơn 3 thì tốc độ bán không được dùng để tăng giá (MAU_TOC_DO_QUA_IT). */
-  windowSales?: unknown;
+  /** Số giờ từ lúc mở bán; thiếu thì coi như đã bán đủ lâu. */
+  hoursSinceOpen?: unknown;
   hasPendingProposal?: boolean;
 }
 
@@ -72,9 +72,17 @@ export interface PricingInput {
 export interface PricingIntermediate {
   fillRate: number | null;
   u: number | null;
+  /** Tỉ lệ tốc độ đã làm mượt, dùng để tính deltaVelocity. */
+  uSmoothed: number | null;
+  /** Ba tín hiệu trong [−1, 1]. */
   deltaFill: number | null;
   deltaVelocity: number | null;
   deltaTime: number | null;
+  /** Trọng số hiệu dụng của thời gian (wTime × độ gần giờ diễn). */
+  timeWeight: number | null;
+  /** Chỉ số nhu cầu D ∈ [−1, 1]. */
+  demandIndex: number | null;
+  /** rawPrice (giá mục tiêu, trong khung) so với giá gốc. */
   deltaTotal: number | null;
   rawPrice: number | null;
   boundedPrice: number | null;
@@ -95,9 +103,35 @@ export interface PriceProposalResult {
 
 export function ruleFromQuyTacGia(row: Record<string, unknown> | null | undefined): PricingRule;
 export function fillRate(totalSeats: unknown, soldSeats: unknown, heldSeats?: unknown): number | null;
-export function deltaFill(r: number, lowFill?: number, highFill?: number): number;
+export function deltaFill(r: number, lowFill?: number, highFill?: number, tienDo?: number): number;
+export function tocDoLamMuot(actualVelocity: number, targetVelocity: number): number;
 export function deltaVelocity(u: number): number;
-export function deltaTime(hoursRemaining: number, r: number): number;
-export function computePriceProposal(input: PricingInput | null | undefined): PriceProposalResult;
+export function doGanSuKien(hoursRemaining: number): number;
+export function deltaTime(r: number): number;
+export function phanTichNhuCau(input: {
+  r: number;
+  uSmoothed: number | null;
+  hoursRemaining: number;
+  hoursSinceOpen?: number | null;
+  saleHours?: number | null;
+  lowFill?: number;
+  highFill?: number;
+  wFill?: number;
+  wVelocity?: number;
+  wTime?: number;
+}): {
+  fill: number;
+  velocity: number;
+  time: number;
+  timeWeight: number;
+  demandIndex: number;
+  contributions: {fill: number; velocity: number; time: number};
+};
+export function giaTheoNhuCau(demandIndex: number, floor: number, basePrice: number, ceiling: number): number;
+export function buocVeMucTieu(currentPrice: number, targetPrice: number, step: number): number;
+export function gioDaMoBan(thoiGianMoBan: unknown, thoiDiemTinh: unknown): number | null;
+export function computePriceProposal(input: PricingInput): PriceProposalResult;
 export const CUA_SO_TOC_DO_GIO: 6;
-export const MAU_TOI_THIEU_DE_TANG_GIA: 3;
+export const HE_SO_MAU_N0: 3;
+export const HE_SO_BAM: 0.5;
+export const HE_SO_KHUECH_DAI: 1.3;

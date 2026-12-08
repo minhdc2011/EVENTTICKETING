@@ -8,7 +8,7 @@ export type HuongYeuTo = 'TANG' | 'GIAM' | 'GIU';
 export interface YeuToGia {
   ma: 'LAP_DAY' | 'TOC_DO' | 'THOI_GIAN';
   nhan: string;
-  /** Đóng góp đã nhân trọng số (0,13 = +13%); null khi thiếu dữ liệu. */
+  /** Đóng góp vào giá mục tiêu, tính theo giá gốc (0,13 = +13%); null khi thiếu dữ liệu. */
   delta: number | null;
   huong: HuongYeuTo;
   giaiThich: string;
@@ -18,9 +18,15 @@ export interface GiaiThichYeuToInput {
   r?: unknown;
   u?: unknown;
   tRem?: unknown;
-  /** Số vé bán trong cửa sổ đo tốc độ (6 giờ); ít hơn 3 thì Δv > 0 bị đưa về 0. */
-  soBanCuaSo?: unknown;
+  /** Vé/giờ lúc đề xuất; có cả hai thì tốc độ được làm mượt như engine, không thì dùng thẳng u. */
+  tocDoThucTe?: unknown;
+  tocDoKyVong?: unknown;
+  /** Giờ từ lúc mở bán tới lúc đề xuất và tổng giờ bán. */
+  gioDaMo?: unknown;
+  tongGioBan?: unknown;
   giaGoc?: unknown;
+  giaSan?: unknown;
+  giaTran?: unknown;
   nguongThap?: unknown;
   nguongCao?: unknown;
   trongSoLapDay?: unknown;

@@ -844,7 +844,7 @@ describe('kich ban qua engine', () => {
     const propNhanh = deXuatTuDong(simNhanh.state, 101, NOW);
     assert.equal(propNhanh.result.ketQua, 'DA_LUU');
     assert.ok(propNhanh.result.giaDeXuat > 1500000, `ban_nhanh giá ${propNhanh.result.giaDeXuat} phải > 1500000`);
-    assert.equal(propNhanh.result.giaDeXuat, 1800000);
+    assert.equal(propNhanh.result.giaDeXuat, 1740000);
 
     const simCham = moPhongNhuCau(base, 1, 'ban_cham', NOW);
     assert.equal(simCham.result.khuVuc[0].ghiMoi, 10);
@@ -852,15 +852,16 @@ describe('kich ban qua engine', () => {
     const propCham = deXuatTuDong(simCham.state, 101, NOW);
     assert.equal(propCham.result.ketQua, 'DA_LUU');
     assert.ok(propCham.result.giaDeXuat < 1500000, `ban_cham giá ${propCham.result.giaDeXuat} phải < 1500000`);
-    assert.equal(propCham.result.giaDeXuat, 1200000);
+    assert.equal(propCham.result.giaDeXuat, 1390000);
 
-    // ban_deu: 35 ghế rải đều trên (NOW-10h, NOW) => 21 ghế trong cửa sổ 6h, r=0.35 (Δr=0),
-    // u = 3.5 / (100/60) = 2.1 (Δv=+0.11), t_rem=60<=72 & r<0.40 (Δt=-0.12) => raw=1485000 => 1490000.
+    // ban_deu: 35 ghế rải đều trên (NOW-10h, NOW) => 21 ghế trong cửa sổ 6h, r=0.35 (dF=0),
+    // u* = (21+3)/(10+3) = 1,85 (dV=+0,44), còn 60 giờ và r<0,40, mới mở 10 giờ (g=-0,83) => D=-0,17;
+    // mục tiêu 1.449.161, đi nửa quãng => 1470000.
     const simDeu = moPhongNhuCau(base, 1, 'ban_deu', NOW);
     assert.equal(simDeu.result.khuVuc[0].ghiMoi, 35);
     const propDeu = deXuatTuDong(simDeu.state, 101, NOW);
     assert.equal(propDeu.result.ketQua, 'DA_LUU');
-    assert.equal(propDeu.result.giaDeXuat, 1490000);
+    assert.equal(propDeu.result.giaDeXuat, 1470000);
   });
 
   it('deXuatTuDong không tạo đề xuất khi suất không mở bán hoặc quy tắc tắt', () => {

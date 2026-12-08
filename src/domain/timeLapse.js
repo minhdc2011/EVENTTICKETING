@@ -78,7 +78,7 @@ export function chayTimeLapse(p) {
         hoursRemaining: Math.max(0, gioTong - d * 24),
         actualVelocity: banTrongNgay / 24,
         targetVelocity: tong / gioTong,
-        windowSales: banTrongNgay,
+        hoursSinceOpen: d * 24,
       });
       if (kq.shouldPropose && typeof kq.proposedPrice === 'number') {
         const pct = ((kq.proposedPrice - giaDuyet) / giaDuyet) * 100;

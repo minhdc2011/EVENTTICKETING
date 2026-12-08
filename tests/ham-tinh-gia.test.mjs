@@ -238,8 +238,9 @@ test('docMocDoiGia ghi nhận lần từ chối gần nhất theo khu; bỏ qua 
   assert.equal((await docMocDoiGia(mk(bang, true), [1])).size, 0, 'lỗi đọc thì không có quãng nghỉ, không ném');
 });
 
-test('dauVaoEngine chuyển số vé bán trong cửa sổ (so_ban_6h) sang windowSales để engine áp mẫu tối thiểu', async () => {
+test('dauVaoEngine tính số giờ đã mở bán từ mốc mở bán và thời điểm số liệu được đọc', async () => {
   const {dauVaoEngine} = await import('../supabase/functions/_shared/chuKyTinhGia.js');
-  const dau = dauVaoEngine({co_quy_tac: true, kich_hoat: true, gia_goc: 300000, gia_san: 210000, gia_tran: 450000, so_ban_6h: 2, v_actual: 2 / 6, v_target: 0.27});
-  assert.equal(dau.windowSales, 2);
+  const dau = dauVaoEngine({co_quy_tac: true, kich_hoat: true, gia_goc: 300000, gia_san: 210000, gia_tran: 450000, so_ban_6h: 2, v_actual: 2 / 6, v_target: 0.27, thoi_gian_mo_ban: '2026-11-30T00:00:00Z', thoi_diem_tinh: '2026-11-30T06:00:00Z'});
+  assert.equal(dau.hoursSinceOpen, 6);
+  assert.equal(dauVaoEngine({co_quy_tac: false}).hoursSinceOpen, null);
 });

@@ -77,7 +77,7 @@ test('bộ thông số không hợp lệ với khu thì có câu giải thích, 
 
 test('mô phỏng với thông số thử cho đường giá khác, vẫn trong sàn–trần của khu', () => {
   const luu = chay(LUU);
-  const thu = chay(taoQuyTacThu(LUU, {mau: null, truong: {bienDoPhanTram: '5'}}).quyTac);
+  const thu = chay(taoQuyTacThu(LUU, {mau: null, truong: {bienDoPhanTram: '1'}}).quyTac);
   assert.equal(luu.ok && thu.ok, true);
   assert.notDeepEqual(thu.ngay.map((d) => d.giaSauDeXuat), luu.ngay.map((d) => d.giaSauDeXuat));
   for (const d of thu.ngay) assert.ok(d.giaSauDeXuat >= 700_000 && d.giaSauDeXuat <= 1_500_000);
@@ -85,11 +85,11 @@ test('mô phỏng với thông số thử cho đường giá khác, vẫn trong 
 
 test('chỉ số ổn định: biên độ nhỏ hơn thì mỗi bước đổi nhỏ hơn và dao động không lớn hơn', () => {
   const nhanh = chay(LUU);
-  const cham = chay(taoQuyTacThu(LUU, {mau: null, truong: {bienDoPhanTram: '5'}}).quyTac);
+  const cham = chay(taoQuyTacThu(LUU, {mau: null, truong: {bienDoPhanTram: '1'}}).quyTac);
   const a = chiSoOnDinh(nhanh, LUU);
-  const b = chiSoOnDinh(cham, taoQuyTacThu(LUU, {mau: null, truong: {bienDoPhanTram: '5'}}).quyTac);
+  const b = chiSoOnDinh(cham, taoQuyTacThu(LUU, {mau: null, truong: {bienDoPhanTram: '1'}}).quyTac);
   // Làm tròn theo bước giá 10.000 đ có thể làm một bước vượt biên độ tới ~1% giá; đó là hành vi của engine (có cảnh báo).
-  assert.ok(b.buocLonNhatPhanTram <= 6, `bước lớn nhất ${b.buocLonNhatPhanTram}`);
+  assert.ok(b.buocLonNhatPhanTram <= 2, `bước lớn nhất ${b.buocLonNhatPhanTram}`);
   assert.ok(a.buocLonNhatPhanTram <= 21);
   assert.ok(b.buocLonNhatPhanTram <= a.buocLonNhatPhanTram);
   for (const k of ['soLanDoiGia', 'daoDongPhanTram', 'giaCuoi', 'ngayChamSan', 'ngayChamTran']) assert.equal(typeof a[k], 'number');
@@ -98,8 +98,9 @@ test('chỉ số ổn định: biên độ nhỏ hơn thì mỗi bước đổi 
 });
 
 test('chỉ số ổn định đếm đúng ngày chạm sàn khi bán chậm', () => {
-  const q = {...LUU, bienDo: 1, giaSan: 900_000}; // sàn −10% nằm trong vùng công thức muốn khi bán chậm
-  const kq = chay(q, 'cham');
+  // Bỏ tín hiệu lấp đầy và dùng khu lớn để bán chậm đẩy chỉ số nhu cầu xuống đúng −1 (giá mục tiêu = sàn).
+  const q = {...LUU, bienDo: 1, giaSan: 900_000, trongSoLapDay: 0};
+  const kq = chayTimeLapse({quyTac: q, nTotal: 40_000, gioMoBan: 24 * 20, kichBan: 'cham', soNgay: 60});
   const s = chiSoOnDinh(kq, q);
   assert.ok(s.ngayChamSan > 0, 'bán chậm với tốc độ 100% phải chạm sàn');
   assert.equal(s.ngayChamTran, 0);

@@ -28,30 +28,31 @@ Theo bản nháp `dp_schema_draft.sql.txt`, với các điều chỉnh bắt bu�
 4. Trạng thái `DE_XUAT_GIA.TrangThaiDuyet`: `PENDING`, `APPROVED`, `REJECTED`, `EXPIRED` (đề xuất bị PriceGuard chặn ghi `LoaiCanhBao` kèm audit, không áp dụng giá).
 5. RLS: thành viên tổ chức đọc được dữ liệu giá của sự kiện thuộc tổ chức mình; ghi trực tiếp vào bảng chỉ qua RPC (không có chính sách `FOR ALL` cho biên tập viên). Người ẩn danh và khán giả không đọc `QUY_TAC_GIA`, `DE_XUAT_GIA`, `NHAT_KY_GIA`.
 
-## 2. Dynamic Pricing: mô hình 5 bước (đã kiểm bằng chương trình)
+## 2. Dynamic Pricing: chỉ số nhu cầu ánh xạ vào khung giá (bản 08/12/2026)
 
 Đơn vị định giá: khu vực/hạng vé (`KHU_VUC`). Giá hiện hành: `KHU_VUC.GiaVeNiemYet`.
 
-Đầu vào mỗi chu kỳ, theo từng khu: `P0` (GiaGoc), `P_cur`, `P_min`/`P_max` (GiaSan/GiaTran), `S` (BuocNhayGia, mặc định 10.000), `Δ_max` (mặc định 0,20), `N_total` (TongSoGhe), `N_sold` (ghế `DA_BAN`), `N_hold` (vé đang giữ còn hạn), `v_actual` (vé/giờ trong cửa sổ 6 giờ gần nhất), `T_rem` (giờ còn lại đến giờ diễn), `v_target = N_total / tổng số giờ mở bán`.
+Đầu vào mỗi chu kỳ, theo từng khu: `P0` (GiaGoc), `P_cur`, `P_min`/`P_max` (GiaSan/GiaTran), `S` (BuocNhayGia, mặc định 10.000), `Δ_max` (mặc định 0,20), `N_total` (TongSoGhe), `N_sold` (ghế `DA_BAN`), `N_hold` (vé đang giữ còn hạn), `v_actual` (vé/giờ trong cửa sổ 6 giờ gần nhất), `T_rem` (giờ còn lại đến giờ diễn), `v_target = N_total / tổng số giờ mở bán`, `h` (số giờ đã mở bán).
 
-1. `r = clamp((N_sold + 0,5 × N_hold) / N_total, 0, 1)`; `u = v_actual / v_target`.
-2. `Δr`: nếu `r < 0,30` thì `−0,15 × (0,30 − r) / 0,30`; nếu `0,30 ≤ r ≤ 0,60` thì `0`; nếu `r > 0,60` thì `+0,30 × (r − 0,60) / 0,40`.
-   `Δv = clamp(0,10 × (u − 1,0), −0,10, +0,20)`.
-   `Δt`: `T_rem ≤ 72` và `r ≥ 0,70` → `+0,08`; `T_rem ≤ 72` và `r < 0,40` → `−0,12`; `72 < T_rem ≤ 168` và `r < 0,30` → `−0,05`; còn lại `0`.
-3. `Δ_total = wr×Δr + wv×Δv + wt×Δt` (mặc định cả ba trọng số 1,0); `P_raw = P0 × (1 + Δ_total)`.
-4. (a) `P_bounded = clamp(P_raw, P_cur×(1−Δ_max), P_cur×(1+Δ_max))`; (b) `P_rounded = round(P_bounded / S) × S`; (c) `P_propose = clamp(P_rounded, P_min, P_max)`. Chạm trần → cảnh báo `CHAM_GIA_TRAN`; chạm sàn → `CHAM_GIA_SAN`; còn lại `BINH_THUONG`.
-5. Deadband: chỉ tạo đề xuất `PENDING` khi `|P_propose − P_cur| ≥ S` **và** khu chưa có đề xuất `PENDING`. Đề xuất quá TTL (2 chu kỳ = 120 phút) chuyển `EXPIRED`.
+1. **Lấp đầy** `r = clamp((N_sold + 0,5 × N_hold) / N_total, 0, 1)`. Ngưỡng thấp hiệu dụng `L = L0 × (h / tổng giờ bán)` (`L0` = 0,30). `dF = −(L − r) / L0` khi `r < L`; `dF = (r − 0,60) / 0,40` khi `r > 0,60`; còn lại 0.
+2. **Tốc độ bán** `u* = (6 × v_actual + 3) / (6 × v_target + 3)` (3 vé "ảo" kéo mẫu nhỏ về 1); `dV = clamp(log2(u*) / 2, −1, 1)`.
+3. **Thời gian** độ gần giờ diễn `κ = clamp((168 − T_rem) / 96, 0, 1)`; `g = clamp((r − 0,55) / 0,15, −1, 1)`.
+4. **Khởi động** `ρ = clamp(h / 12, 0, 1)`; mọi tín hiệu âm (`dF`, `dV`, `g`) được nhân `ρ`.
+5. **Chỉ số nhu cầu** `D = clamp(1,3 × (wr×dF + wv×dV + wt×κ×g) / (wr + wv + wt×κ), −1, 1)`.
+6. **Giá mục tiêu** (luôn trong khung): `D ≥ 0` → `P0 + (P_max − P0) × D`; `D < 0` → `P0 + (P0 − P_min) × D`.
+7. **Bước đi** `P_cur + một nửa (mục tiêu − P_cur)`; khi khoảng cách ≥ `S` thì đi ít nhất `S`. Sau đó: giới hạn `±Δ_max × P_cur` → làm tròn theo `S` (vượt biên độ thì lùi vào trong; không có bội số nào trong biên độ thì giữ giá) → chặn `[P_min, P_max]`. Chạm trần → `CHAM_GIA_TRAN`; chạm sàn → `CHAM_GIA_SAN`; còn lại `BINH_THUONG`.
+8. **Deadband:** chỉ tạo đề xuất `PENDING` khi `|P_propose − P_cur| ≥ S` **và** khu chưa có đề xuất `PENDING`. Đề xuất quá TTL (120 phút) chuyển `EXPIRED`.
 
-Tham số mặc định (cột của `QUY_TAC_GIA`): `Δ_max` 20%, `S` 10.000đ, ngưỡng lấp đầy thấp/cao 30%/60%, trọng số 1,0/1,0/1,0, chu kỳ tính giá 60 phút (có chế độ chạy nhanh để demo; kích hoạt thêm khi tỷ lệ lấp đầy đổi ≥ 5%).
+Tham số cấu hình (cột của `QUY_TAC_GIA`): `Δ_max` 20%, `S` 10.000đ, ngưỡng lấp đầy 30%/60%, trọng số 1,0/1,0/1,0. Hằng số trong engine: cửa sổ 6 giờ, 3 vé "ảo", hệ số bám 0,5, khuếch đại 1,3, mốc thời gian 72/168 giờ.
 
-**Bốn ví dụ chuẩn (bắt buộc là test, khớp đến từng đồng):**
+**Bốn ví dụ chuẩn (là test trong `tests/pricing-engine.test.mjs`):**
 
 | # | Đầu vào | Kết quả trung gian | Kết quả |
 |---|---|---|---|
-| 1 | `N_total=200`, `P0=P_cur=1.500.000`, sàn/trần 1.200.000/2.000.000, `N_sold=150`, `N_hold=10`, `u=1,6`, `T_rem=96` | `r=0,775`, `Δr=+0,13125`, `Δv=+0,06`, `Δt=0`, `P_raw=1.786.875` | đề xuất **1.790.000** (+19,33%), `BINH_THUONG` |
-| 2 | `N_total=500`, `P0=1.000.000`, `P_cur=1.150.000`, sàn/trần 800.000/1.250.000, `N_sold=460`, `N_hold=20`, `u=3,2`, `T_rem=48` | `r=0,94`, `Δr=+0,255`, `Δv=+0,20`, `Δt=+0,08`, `P_raw=1.535.000`, sau biên độ `1.380.000` | đề xuất **1.250.000**, `CHAM_GIA_TRAN` |
-| 3 | `N_total=400`, `P0=600.000`, `P_cur=550.000`, sàn/trần 480.000/750.000, `N_sold=40`, `N_hold=0`, `u=0,2`, `T_rem=36` | `r=0,10`, `Δr=−0,10`, `Δv=−0,08`, `Δt=−0,12`, `P_raw=420.000`, sau biên độ `440.000` | đề xuất **480.000**, `CHAM_GIA_SAN` |
-| 4 | `N_total=300`, `P0=P_cur=800.000`, sàn/trần hợp lệ, `N_sold=135`, `N_hold=0`, `u=1,04`, `T_rem=120` | `r=0,45`, `Δr=0`, `Δv=+0,004`, `Δt=0`, `P_raw=803.200`, làm tròn `800.000` | **không tạo đề xuất** (chênh 0 < S) |
+| 1 | `N_total=200`, `P0=P_cur=1.500.000`, sàn/trần 1.200.000/2.000.000, `N_sold=150`, `N_hold=10`, `u*=1,6`, `T_rem=96` | `r=0,775`, `dF=0,44`, `dV=0,34`, `κ=0,75`, `D=0,72`, mục tiêu 1.860.815 | đề xuất **1.680.000** (+12%), `BINH_THUONG` |
+| 2 | `N_total=500`, `P0=1.000.000`, `P_cur=1.150.000`, sàn/trần 800.000/1.250.000, `N_sold=460`, `N_hold=20`, `u*=3,2`, `T_rem=48` | `r=0,94`, `D=1`, mục tiêu 1.250.000 | đề xuất **1.200.000** (nửa quãng tới trần) |
+| 3 | `N_total=400`, `P0=600.000`, `P_cur=490.000`, sàn/trần 480.000/750.000, `N_sold=40`, `u*=0,2`, `T_rem=36` | `r=0,10`, `D=−1`, mục tiêu 480.000 | đề xuất **480.000**, `CHAM_GIA_SAN` |
+| 4 | `N_total=300`, `P0=P_cur=800.000`, sàn/trần 600.000/1.000.000, `N_sold=135`, `u*=1,04`, `T_rem=200` | `r=0,45`, `D=0,018`, mục tiêu lệch dưới một bước | **không tạo đề xuất** |
 
 Kiến trúc triển khai (quyết định, đừng đổi nếu không báo cáo):
 - **Engine thuần** `src/domain/pricingEngine.js` (kèm `.d.ts`): hàm tính 5 bước, không I/O, có test hành vi cho 4 ví dụ và các biên (r=0, r=1, `N_total=0`, `v_target=0`, giá sàn=giá trần).
@@ -59,8 +60,7 @@ Kiến trúc triển khai (quyết định, đừng đổi nếu không báo cá
 - **PriceGuard phía máy chủ** (RPC): mọi đề xuất, **từ bất kỳ nguồn nào** (engine, client, mô-đun khác), phải qua kiểm tra: thuộc [sàn, trần]; biên độ ≤ `Δ_max`; chênh ≥ `S`; không có `PENDING` khác; vai trò hợp lệ. Vi phạm: không áp dụng, ghi audit, trả mã lỗi rõ (AC-T4-05.1).
 - **Một engine, hai cách gọi** (cùng module `pricingEngine.js`, cùng RPC): (1) nút **Chạy ngay** ở màn hình BTC chạy engine trong trình duyệt bằng phiên của BTC; (2) **chu kỳ tính giá** `scripts/run-pricing-cycle.mjs` (Node, supabase-js, đọc đúng hai biến môi trường `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY`; thiếu biến thì dừng với thông báo rõ, không có giá trị mặc định), có tham số `--su-kien <id>` và `--nhanh` (bỏ chờ chu kỳ để demo). Không dùng `pg_cron` trong Sprint 2 (không chạy được trong môi trường kiểm thử của nhóm).
 - **Cập nhật 01–03/12/2026 (bộ lập lịch phía máy chủ):** thay quyết định "không dùng pg_cron": `pg_cron` gọi Edge Function `tinh-gia` mỗi phút và ngay sau mỗi lần thanh toán thành công; cùng engine `pricingEngine.js`, lưu đề xuất qua `luu_de_xuat_gia`, tự duyệt qua `tu_duyet_he_thong` khi khu ở chế độ TU_DONG và mức đổi ≤ ngưỡng. Đổi cấu hình giá của khu thì đề xuất PENDING của khu bị hủy (`HUY_DO_DOI_CAU_HINH`) và tính lại ở chu kỳ sau. Sau khi BTC từ chối một đề xuất, khu nghỉ 15 phút (`TU_CHOI_NGHI_PHUT`) mới đề xuất lại.
-- **Làm tròn trong biên độ (03/12/2026):** bước làm tròn theo `S` không được đẩy giá vượt `Δ_max`; nếu vượt thì lùi về bội số của `S` gần nhất nằm trong biên độ (vd. giá 290.000 đ, `Δ_max` 20%, `S` 5.000: 348.000 đ làm tròn ra 345.000 đ, không phải 350.000 đ). Trước đó đề xuất vượt biên độ bị PriceGuard chặn lặp mỗi chu kỳ.
-- **Mẫu tối thiểu cho tốc độ bán (05/12/2026):** chỉ dùng `Δv > 0` để tăng giá khi cửa sổ 6 giờ gần nhất có ít nhất 3 vé được bán (`MAU_TOI_THIEU_DE_TANG_GIA`); ít hơn thì `Δv = 0` và engine trả cảnh báo `MAU_TOC_DO_QUA_IT`. Giảm giá vì bán chậm không bị giới hạn. Engine nhận số vé bán trong cửa sổ qua tham số `windowSales` (không truyền thì giữ hành vi cũ).
+- **Công thức đổi ngày 08/12/2026:** thay mô hình cộng phần trăm lên giá gốc (và quy tắc mẫu tối thiểu 3 vé) bằng mô hình ở trên. Lý do: giá thô không liên quan tới sàn/trần, tốc độ bán làm giá dao động mạnh, khu vừa mở bán bị đề xuất giảm giá, có bậc nhảy ở mốc 72 giờ.
 - **Demand Simulator:** chỉ chạy trên sự kiện có `CAU_HINH_SU_KIEN.TuyChonMoRong->>'moPhong' = 'true'`; kịch bản `ban_nhanh`, `ban_cham`, `ban_deu`; ghi ghế `DA_BAN` kèm `NgayCapNhatTrangThai` giả lập; `LyDoDeXuat` của đề xuất sinh từ dữ liệu mô phỏng phải bắt đầu bằng `[MÔ PHỎNG]` (BR-T4-02.9). Có bản chạy trong chế độ mock.
 - **Áp dụng giá:** một giao dịch duy nhất cập nhật `KHU_VUC.GiaVeNiemYet`, đổi `DE_XUAT_GIA` sang `APPROVED`, ghi `NHAT_KY_GIA` (khóa lạc quan: giá hiện hành phải còn bằng `GiaHienTai` của đề xuất, nếu không lỗi 40001 → giao diện hiện 409). Tham khảo `duyet_de_xuat_gia` trong bản nháp: `auth.uid()`, kiểm vai trò, TTL, khung sàn/trần.
 - **Giá chốt khi giữ chỗ:** `tao_giu_cho_theo_suat` ghi `CHI_TIET_GIU_CHO.DonGiaChot` = giá niêm yết hiện hành; giá mới chỉ áp dụng cho lần chọn sau thời điểm áp dụng (BR-T4-02.5).

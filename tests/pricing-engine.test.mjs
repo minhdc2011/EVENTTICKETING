@@ -7,6 +7,7 @@ import {
   deltaFill,
   deltaTime,
   deltaVelocity,
+  doGanSuKien,
   fillRate,
   ruleFromQuyTacGia,
 } from '../src/domain/pricingEngine.js';
@@ -17,7 +18,7 @@ const near = (actual, expected, label) =>
 const rule = (basePrice, floor, ceiling) => ({ basePrice, floor, ceiling });
 
 describe('ví dụ chuẩn', () => {
-  it('ví dụ 1: 1.790.000 BINH_THUONG', () => {
+  it('ví dụ 1: bán chạy, giá mục tiêu trong khung, đi nửa quãng → 1.680.000', () => {
     const res = computePriceProposal({
       rule: rule(1500000, 1200000, 2000000),
       currentPrice: 1500000,
@@ -27,18 +28,21 @@ describe('ví dụ chuẩn', () => {
       velocityRatio: 1.6,
       hoursRemaining: 96,
     });
+    const dV = Math.log2(1.6) / 2;
+    const D = (1.3 * (0.4375 + dV + 0.75 * 1)) / 2.75;
     near(res.intermediate.fillRate, 0.775, 'r');
-    near(res.intermediate.deltaFill, 0.13125, 'Δr');
-    near(res.intermediate.deltaVelocity, 0.06, 'Δv');
-    near(res.intermediate.deltaTime, 0, 'Δt');
-    near(res.intermediate.rawPrice, 1786875, 'raw');
-    assert.strictEqual(res.proposedPrice, 1790000);
+    near(res.intermediate.deltaFill, 0.4375, 'dF');
+    near(res.intermediate.deltaVelocity, dV, 'dV');
+    near(res.intermediate.deltaTime, 1, 'g');
+    near(res.intermediate.timeWeight, 0.75, 'kappa');
+    near(res.intermediate.demandIndex, D, 'D');
+    near(res.intermediate.rawPrice, 1500000 + 500000 * D, 'giá mục tiêu');
+    assert.strictEqual(res.proposedPrice, 1680000);
     assert.strictEqual(res.alertType, 'BINH_THUONG');
     assert.strictEqual(res.shouldPropose, true);
-    assert.ok(Math.abs(res.changeRatio - 0.1933) < 1e-4);
   });
 
-  it('ví dụ 2: 1.250.000 CHAM_GIA_TRAN', () => {
+  it('ví dụ 2: cháy vé sát giờ, mục tiêu đúng bằng trần, giá đi nửa quãng tới trần', () => {
     const res = computePriceProposal({
       rule: rule(1000000, 800000, 1250000),
       currentPrice: 1150000,
@@ -48,39 +52,31 @@ describe('ví dụ chuẩn', () => {
       velocityRatio: 3.2,
       hoursRemaining: 48,
     });
-    near(res.intermediate.fillRate, 0.94, 'r');
-    near(res.intermediate.deltaFill, 0.255, 'Δr');
-    near(res.intermediate.deltaVelocity, 0.2, 'Δv');
-    near(res.intermediate.deltaTime, 0.08, 'Δt');
-    near(res.intermediate.rawPrice, 1535000, 'raw');
-    near(res.intermediate.boundedPrice, 1380000, 'bounded');
-    assert.strictEqual(res.proposedPrice, 1250000);
-    assert.strictEqual(res.alertType, 'CHAM_GIA_TRAN');
+    near(res.intermediate.demandIndex, 1, 'D chặn ở 1');
+    near(res.intermediate.rawPrice, 1250000, 'mục tiêu = trần');
+    near(res.intermediate.boundedPrice, 1200000, 'nửa quãng');
+    assert.strictEqual(res.proposedPrice, 1200000);
     assert.strictEqual(res.shouldPropose, true);
   });
 
-  it('ví dụ 3: 480.000 CHAM_GIA_SAN', () => {
+  it('ví dụ 3: ế sát giờ, còn cách sàn một bước thì đi hết để CHAM_GIA_SAN', () => {
     const res = computePriceProposal({
       rule: rule(600000, 480000, 750000),
-      currentPrice: 550000,
+      currentPrice: 490000,
       totalSeats: 400,
       soldSeats: 40,
       heldSeats: 0,
       velocityRatio: 0.2,
       hoursRemaining: 36,
     });
-    near(res.intermediate.fillRate, 0.1, 'r');
-    near(res.intermediate.deltaFill, -0.1, 'Δr');
-    near(res.intermediate.deltaVelocity, -0.08, 'Δv');
-    near(res.intermediate.deltaTime, -0.12, 'Δt');
-    near(res.intermediate.rawPrice, 420000, 'raw');
-    near(res.intermediate.boundedPrice, 440000, 'bounded');
+    near(res.intermediate.demandIndex, -1, 'D chặn ở -1');
+    near(res.intermediate.rawPrice, 480000, 'mục tiêu = sàn');
     assert.strictEqual(res.proposedPrice, 480000);
     assert.strictEqual(res.alertType, 'CHAM_GIA_SAN');
     assert.strictEqual(res.shouldPropose, true);
   });
 
-  it('ví dụ 4: không tạo đề xuất (chênh 0 < S)', () => {
+  it('ví dụ 4: không tạo đề xuất (mục tiêu lệch giá gốc dưới nửa bước)', () => {
     const res = computePriceProposal({
       rule: rule(800000, 600000, 1000000),
       currentPrice: 800000,
@@ -88,17 +84,13 @@ describe('ví dụ chuẩn', () => {
       soldSeats: 135,
       heldSeats: 0,
       velocityRatio: 1.04,
-      hoursRemaining: 120,
+      hoursRemaining: 200,
     });
-    near(res.intermediate.fillRate, 0.45, 'r');
-    near(res.intermediate.deltaFill, 0, 'Δr');
-    near(res.intermediate.deltaVelocity, 0.004, 'Δv');
-    near(res.intermediate.deltaTime, 0, 'Δt');
-    near(res.intermediate.rawPrice, 803200, 'raw');
+    near(res.intermediate.deltaFill, 0, 'dF');
+    near(res.intermediate.deltaTime, 0, 'xa giờ diễn');
     assert.strictEqual(res.intermediate.roundedPrice, 800000);
     assert.strictEqual(res.shouldPropose, false);
     assert.deepStrictEqual(res.skipReasons, ['CHENH_LECH_DUOI_BUOC_NHAY']);
-    assert.strictEqual(res.alertType, 'BINH_THUONG');
   });
 });
 
@@ -135,23 +127,24 @@ describe('tỷ lệ lấp đầy và các hàm thành phần', () => {
     assert.strictEqual(fillRate(0, 10, 0), null);
     assert.strictEqual(fillRate(100, -1, 0), null);
 
-    near(deltaFill(0), -0.15, 'Δr tại r=0');
-    near(deltaFill(1), 0.3, 'Δr tại r=1');
+    near(deltaFill(0), -1, 'dF tại r=0');
+    near(deltaFill(1), 1, 'dF tại r=1');
   });
 
-  it('các mốc ngưỡng lấp đầy 0.30, 0.60 và ngưỡng tùy biến', () => {
-    near(deltaFill(0.299), -0.0005, 'dưới 0.30');
+  it('các mốc ngưỡng lấp đầy 0.30, 0.60, ngưỡng tùy biến và ngưỡng thấp tăng theo tiến độ bán', () => {
+    near(deltaFill(0.27), -0.1, 'dưới 0.30');
     assert.strictEqual(deltaFill(0.3), 0);
-    assert.strictEqual(deltaFill(0.301), 0);
-    assert.strictEqual(deltaFill(0.599), 0);
     assert.strictEqual(deltaFill(0.6), 0);
-    near(deltaFill(0.601), 0.00075, 'trên 0.60');
+    near(deltaFill(0.64), 0.1, 'trên 0.60');
 
-    // Ngưỡng tùy biến 0.20 / 0.80
-    near(deltaFill(0.1, 0.2, 0.8), -0.075, 'tùy biến dưới low');
-    assert.strictEqual(deltaFill(0.2, 0.2, 0.8), 0);
+    near(deltaFill(0.1, 0.2, 0.8), -0.5, 'tùy biến dưới low');
     assert.strictEqual(deltaFill(0.8, 0.2, 0.8), 0);
-    near(deltaFill(0.9, 0.2, 0.8), 0.15, 'tùy biến trên high');
+    near(deltaFill(0.9, 0.2, 0.8), 0.5, 'tùy biến trên high');
+
+    // Qua 10% thời gian bán thì chỉ cần 3% lấp đầy là kịp nhịp.
+    assert.strictEqual(deltaFill(0.1, 0.3, 0.6, 0.1), 0);
+    near(deltaFill(0, 0.3, 0.6, 0.1), -0.1, 'chưa bán vé nào ở 10% thời gian');
+    near(deltaFill(0, 0.3, 0.6, 1), -1, 'hết thời gian mà chưa bán');
   });
 
   it('trọng số và ngưỡng tùy biến trong computePriceProposal', () => {
@@ -173,39 +166,34 @@ describe('tỷ lệ lấp đầy và các hàm thành phần', () => {
       velocityRatio: 2,
       hoursRemaining: 48,
     });
-    near(res.intermediate.deltaFill, 0.15, 'Δr tùy biến');
-    near(res.intermediate.deltaVelocity, 0.1, 'Δv');
-    near(res.intermediate.deltaTime, 0.08, 'Δt');
-    near(res.intermediate.deltaTotal, 0.35, 'Δtotal có trọng số');
-    near(res.intermediate.rawPrice, 1350000, 'raw');
-    near(res.intermediate.boundedPrice, 1200000, 'bounded');
+    near(res.intermediate.deltaFill, 0.5, 'dF tùy biến');
+    near(res.intermediate.deltaVelocity, 0.5, 'dV');
+    near(res.intermediate.timeWeight, 0, 'wTime = 0');
+    near(res.intermediate.demandIndex, (1.3 * (2 * 0.5 + 0.5 * 0.5)) / 2.5, 'D là trung bình có trọng số');
+    near(res.intermediate.rawPrice, 1650000, 'giá mục tiêu');
+    near(res.intermediate.boundedPrice, 1200000, 'biên độ 20%');
     assert.strictEqual(res.proposedPrice, 1200000);
     assert.strictEqual(res.shouldPropose, true);
   });
 
-  it('các mốc thời gian T=72, 72.01, 168, 168.01', () => {
-    assert.strictEqual(deltaTime(72, 0.7), 0.08);
-    assert.strictEqual(deltaTime(72, 0.699), 0);
-    assert.strictEqual(deltaTime(72, 0.4), 0);
-    assert.strictEqual(deltaTime(72, 0.399), -0.12);
-
-    assert.strictEqual(deltaTime(72.01, 0.8), 0);
-    assert.strictEqual(deltaTime(72.01, 0.35), 0);
-    assert.strictEqual(deltaTime(72.01, 0.3), 0);
-    assert.strictEqual(deltaTime(72.01, 0.299), -0.05);
-
-    assert.strictEqual(deltaTime(168, 0.299), -0.05);
-    assert.strictEqual(deltaTime(168, 0.3), 0);
-
-    assert.strictEqual(deltaTime(168.01, 0.1), 0);
+  it('thời gian: liên tục từ 168 giờ đến 72 giờ, không còn bậc nhảy', () => {
+    assert.strictEqual(doGanSuKien(200), 0);
+    assert.strictEqual(doGanSuKien(168), 0);
+    near(doGanSuKien(120), 0.5, 'giữa quãng');
+    assert.strictEqual(doGanSuKien(72), 1);
+    assert.strictEqual(doGanSuKien(0), 1);
+    assert.strictEqual(deltaTime(0.4), -1);
+    near(deltaTime(0.55), 0, 'trung tính ở 55%');
+    near(deltaTime(0.7), 1, 'đủ 70%');
+    assert.ok(Math.abs(doGanSuKien(72) - doGanSuKien(72.01)) < 0.001);
   });
 
-  it('Δv clamp ở -0.10 và +0.20, hỗ trợ actualVelocity/targetVelocity', () => {
-    assert.strictEqual(deltaVelocity(0), -0.1);
-    assert.strictEqual(deltaVelocity(-1), -0.1);
+  it('dV đối xứng theo log, chặn ở ±1; actualVelocity/targetVelocity được làm mượt', () => {
+    assert.strictEqual(deltaVelocity(0), -1);
     assert.strictEqual(deltaVelocity(1), 0);
-    assert.strictEqual(deltaVelocity(3), 0.2);
-    assert.strictEqual(deltaVelocity(5), 0.2);
+    near(deltaVelocity(2), 0.5, 'gấp đôi');
+    near(deltaVelocity(0.5), -0.5, 'một nửa');
+    assert.strictEqual(deltaVelocity(9), 1);
 
     const res = computePriceProposal({
       rule: rule(1000000, 700000, 1500000),
@@ -218,8 +206,9 @@ describe('tỷ lệ lấp đầy và các hàm thành phần', () => {
       hoursRemaining: 100,
     });
     near(res.intermediate.u, 3, 'u từ actual/target');
-    near(res.intermediate.deltaVelocity, 0.2, 'Δv clamp +0.20');
-    assert.strictEqual(res.proposedPrice, 1200000);
+    near(res.intermediate.uSmoothed, 183 / 63, 'u làm mượt');
+    near(res.intermediate.deltaVelocity, Math.log2(183 / 63) / 2, 'dV');
+    assert.strictEqual(res.proposedPrice, 1060000);
   });
 });
 
@@ -258,8 +247,8 @@ describe('biên dữ liệu thiếu, vô hiệu và bất biến đầu vào', (
     assert.strictEqual(res.intermediate.u, null);
     assert.strictEqual(res.intermediate.deltaVelocity, 0);
     assert.ok(res.warnings.includes('KHONG_CO_TOC_DO_KY_VONG'));
-    near(res.intermediate.deltaFill, 0.225, 'Δr khi r=0.9');
-    assert.strictEqual(res.proposedPrice, 1200000);
+    near(res.intermediate.deltaFill, 0.75, 'dF khi r=0.9');
+    assert.strictEqual(res.proposedPrice, 1180000);
     assert.strictEqual(res.shouldPropose, true);
   });
 
@@ -286,7 +275,7 @@ describe('biên dữ liệu thiếu, vô hiệu và bất biến đầu vào', (
     }
   });
 
-  it('targetVelocity=0 với actualVelocity thiếu (null/undefined/"") → vẫn tính giá 1200000 và đề xuất', () => {
+  it('targetVelocity=0 với actualVelocity thiếu (null/undefined/"") → vẫn tính giá 1180000 và đề xuất', () => {
     for (const actualVelocity of [null, undefined, '']) {
       const res = computePriceProposal({
         rule: rule(1000000, 700000, 1500000),
@@ -302,7 +291,7 @@ describe('biên dữ liệu thiếu, vô hiệu và bất biến đầu vào', (
       assert.strictEqual(res.intermediate.u, null);
       assert.strictEqual(res.intermediate.deltaVelocity, 0);
       assert.ok(res.warnings.includes('KHONG_CO_TOC_DO_KY_VONG'));
-      assert.strictEqual(res.proposedPrice, 1200000);
+      assert.strictEqual(res.proposedPrice, 1180000);
       assert.strictEqual(res.shouldPropose, true);
     }
   });
@@ -502,10 +491,10 @@ describe('hồi quy dữ liệu tốc độ sai, tràn số và ràng buộc QUY
     assertAllNumbersFinite(res);
   });
 
-  it('tràn số trọng số (wFill=1e308 tại r=0.9) → TRAN_SO_KHI_TINH, rawPrice là null', () => {
+  it('tràn số tổng trọng số (wFill = wVelocity = 1e308) → TRAN_SO_KHI_TINH, rawPrice là null', () => {
     const res = computePriceProposal(
       baseInput({
-        rule: { ...rule(1000000, 700000, 1500000), wFill: 1e308 },
+        rule: { ...rule(1000000, 700000, 1500000), wFill: 1e308, wVelocity: 1e308 },
         soldSeats: 90,
         velocityRatio: 1,
       }),
@@ -513,12 +502,11 @@ describe('hồi quy dữ liệu tốc độ sai, tràn số và ràng buộc QUY
     assert.strictEqual(res.shouldPropose, false);
     assert.strictEqual(res.proposedPrice, null);
     assert.deepStrictEqual(res.skipReasons, ['TRAN_SO_KHI_TINH']);
-    assert.ok(Number.isFinite(res.intermediate.deltaTotal));
     assert.strictEqual(res.intermediate.rawPrice, null);
     assertAllNumbersFinite(res);
   });
 
-  it('tràn số rawPrice với giá lớn khoảng 1.5e308 (floor <= basePrice <= ceiling) → TRAN_SO_KHI_TINH', () => {
+  it('giá cực lớn khoảng 1.5e308: giá mục tiêu nằm trong khung nên không tràn số', () => {
     const res = computePriceProposal(
       baseInput({
         rule: rule(1.5e308, 1e308, 1.6e308),
@@ -527,10 +515,7 @@ describe('hồi quy dữ liệu tốc độ sai, tràn số và ràng buộc QUY
         velocityRatio: 1,
       }),
     );
-    assert.strictEqual(res.shouldPropose, false);
-    assert.strictEqual(res.proposedPrice, null);
-    assert.deepStrictEqual(res.skipReasons, ['TRAN_SO_KHI_TINH']);
-    assert.strictEqual(res.intermediate.rawPrice, null);
+    assert.ok(res.intermediate.rawPrice >= 1e308 && res.intermediate.rawPrice <= 1.6e308);
     assertAllNumbersFinite(res);
   });
 
@@ -549,7 +534,7 @@ describe('hồi quy dữ liệu tốc độ sai, tràn số và ràng buộc QUY
     }
   });
 
-  it('maxChange=1 hợp lệ (bounded có thể chạm 0) → vẫn tính và mọi số hữu hạn', () => {
+  it('maxChange=1 hợp lệ (trọng số lệch hẳn về lấp đầy) → vẫn tính và mọi số hữu hạn', () => {
     const res = computePriceProposal(
       baseInput({
         rule: { ...rule(1000000, 500000, 1500000), maxChange: 1, wFill: 10 },
@@ -557,8 +542,9 @@ describe('hồi quy dữ liệu tốc độ sai, tràn số và ràng buộc QUY
         velocityRatio: 1,
       }),
     );
-    near(res.intermediate.boundedPrice, 0, 'bounded');
-    assert.strictEqual(res.proposedPrice, 500000);
+    near(res.intermediate.demandIndex, -1, 'D');
+    near(res.intermediate.boundedPrice, 750000, 'nửa quãng tới sàn');
+    assert.strictEqual(res.proposedPrice, 750000);
     assert.strictEqual(res.shouldPropose, true);
     assert.deepStrictEqual(res.skipReasons, []);
     assertAllNumbersFinite(res);
@@ -590,7 +576,7 @@ describe('hồi quy dữ liệu tốc độ sai, tràn số và ràng buộc QUY
 });
 
 describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
-  it('sàn=trần: xét trần trước khi rounded ≥ trần, và CHAM_GIA_SAN khi rounded < sàn', () => {
+  it('sàn=trần: giá luôn bị kéo về đúng mức đó; cảnh báo theo phía của giá trước khi chặn khung', () => {
     const up = computePriceProposal({
       rule: rule(1000000, 1000000, 1000000),
       currentPrice: 900000,
@@ -601,7 +587,7 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       hoursRemaining: 48,
     });
     assert.strictEqual(up.proposedPrice, 1000000);
-    assert.strictEqual(up.alertType, 'CHAM_GIA_TRAN');
+    assert.strictEqual(up.alertType, 'CHAM_GIA_SAN');
     assert.strictEqual(up.outOfRangeClamped, true);
     assert.ok(up.warnings.includes('SAN_BANG_TRAN'));
 
@@ -630,7 +616,7 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       hoursRemaining: 36,
     });
     assert.strictEqual(down.proposedPrice, 1000000);
-    assert.strictEqual(down.alertType, 'CHAM_GIA_SAN');
+    assert.strictEqual(down.alertType, 'CHAM_GIA_TRAN');
     assert.strictEqual(down.outOfRangeClamped, true);
     assert.ok(down.warnings.includes('SAN_BANG_TRAN'));
   });
@@ -642,7 +628,7 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       totalSeats: 100,
       soldSeats: 50,
       velocityRatio: 1,
-      hoursRemaining: 100,
+      hoursRemaining: 200,
     });
     assert.strictEqual(same.proposedPrice, 1000000);
     assert.strictEqual(same.shouldPropose, false);
@@ -653,22 +639,22 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       currentPrice: 1000000,
       totalSeats: 100,
       soldSeats: 50,
-      velocityRatio: 1.1,
-      hoursRemaining: 100,
+      velocityRatio: 1.15,
+      hoursRemaining: 200,
     });
     assert.strictEqual(exactStep.proposedPrice, 1010000);
     assert.strictEqual(exactStep.shouldPropose, true);
     assert.deepStrictEqual(exactStep.skipReasons, []);
 
     const belowStep = computePriceProposal({
-      rule: rule(1000000, 800000, 1009999),
+      rule: rule(1000000, 800000, 1200000),
       currentPrice: 1000000,
       totalSeats: 100,
       soldSeats: 50,
-      velocityRatio: 1.1,
-      hoursRemaining: 100,
+      velocityRatio: 1.05,
+      hoursRemaining: 200,
     });
-    assert.strictEqual(belowStep.proposedPrice, 1009999);
+    assert.strictEqual(belowStep.proposedPrice, 1000000);
     assert.strictEqual(belowStep.shouldPropose, false);
     assert.deepStrictEqual(belowStep.skipReasons, ['CHENH_LECH_DUOI_BUOC_NHAY']);
 
@@ -681,7 +667,7 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       hoursRemaining: 48,
       hasPendingProposal: true,
     });
-    assert.strictEqual(pending.proposedPrice, 1200000);
+    assert.strictEqual(pending.proposedPrice, 1090000);
     assert.strictEqual(pending.shouldPropose, false);
     assert.deepStrictEqual(pending.skipReasons, ['DA_CO_DE_XUAT_PENDING']);
 
@@ -691,7 +677,7 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
       totalSeats: 100,
       soldSeats: 50,
       velocityRatio: 1,
-      hoursRemaining: 100,
+      hoursRemaining: 200,
       hasPendingProposal: true,
     });
     assert.strictEqual(bothSkips.shouldPropose, false);
@@ -740,48 +726,43 @@ describe('sàn=trần, deadband, PENDING và AC6 vượt biên độ', () => {
   });
 });
 
-describe('regression làm tròn tại ngưỡng S/2', () => {
+describe('ngưỡng một bước giá', () => {
   const thresholdInput = (overrides) => ({
     rule: rule(1000000, 700000, 1500000),
     currentPrice: 1000000,
     totalSeats: 100,
     soldSeats: 50,
-    hoursRemaining: 100,
+    hoursRemaining: 200,
     ...overrides,
   });
 
-  it('velocityRatio=1.049999996 dưới ngưỡng S/2 → roundedPrice=1000000, không đề xuất', () => {
-    const res = computePriceProposal(thresholdInput({ velocityRatio: 1.049999996 }));
-    near(res.intermediate.rawPrice, 1004999.9996, 'raw');
-    assert.strictEqual(res.intermediate.roundedPrice, 1000000);
-    assert.strictEqual(res.proposedPrice, 1000000);
-    assert.strictEqual(res.shouldPropose, false);
-    assert.ok(res.skipReasons.includes('CHENH_LECH_DUOI_BUOC_NHAY'));
+  // Xa giờ diễn, lấp đầy trung tính: mục tiêu = 1.000.000 + 162.500 × log2(u). Một bước giá là 10.000 đ.
+  it('mục tiêu cách giá đang bán chưa tới một bước → giữ giá, kể cả khi đã quá nửa bước', () => {
+    for (const velocityRatio of [1.0216, 1.042]) {
+      const res = computePriceProposal(thresholdInput({ velocityRatio }));
+      near(res.intermediate.rawPrice, 1000000 + 162500 * Math.log2(velocityRatio), 'raw');
+      assert.strictEqual(res.proposedPrice, 1000000);
+      assert.strictEqual(res.shouldPropose, false);
+      assert.ok(res.skipReasons.includes('CHENH_LECH_DUOI_BUOC_NHAY'));
+    }
   });
 
-  it('velocityRatio=1.050000004 trên ngưỡng S/2 → roundedPrice=1010000, đề xuất', () => {
-    const res = computePriceProposal(thresholdInput({ velocityRatio: 1.050000004 }));
-    near(res.intermediate.rawPrice, 1005000.0004, 'raw');
-    assert.strictEqual(res.intermediate.roundedPrice, 1010000);
+  it('mục tiêu cách từ một bước trở lên → đi đúng một bước', () => {
+    const res = computePriceProposal(thresholdInput({ velocityRatio: 1.044 }));
+    assert.ok(res.intermediate.rawPrice - 1000000 >= 10000);
     assert.strictEqual(res.proposedPrice, 1010000);
     assert.strictEqual(res.shouldPropose, true);
     assert.deepStrictEqual(res.skipReasons, []);
   });
 
-  it('lặp lại ngưỡng S/2 qua actualVelocity/targetVelocity (target=1)', () => {
-    const below = computePriceProposal(thresholdInput({ actualVelocity: 1.049999996, targetVelocity: 1 }));
-    near(below.intermediate.rawPrice, 1004999.9996, 'raw below');
-    assert.strictEqual(below.intermediate.roundedPrice, 1000000);
+  it('lặp lại ngưỡng một bước qua actualVelocity/targetVelocity (target=1)', () => {
+    const below = computePriceProposal(thresholdInput({ actualVelocity: 1.06, targetVelocity: 1 }));
     assert.strictEqual(below.proposedPrice, 1000000);
     assert.strictEqual(below.shouldPropose, false);
-    assert.ok(below.skipReasons.includes('CHENH_LECH_DUOI_BUOC_NHAY'));
 
-    const above = computePriceProposal(thresholdInput({ actualVelocity: 1.050000004, targetVelocity: 1 }));
-    near(above.intermediate.rawPrice, 1005000.0004, 'raw above');
-    assert.strictEqual(above.intermediate.roundedPrice, 1010000);
+    const above = computePriceProposal(thresholdInput({ actualVelocity: 1.07, targetVelocity: 1 }));
     assert.strictEqual(above.proposedPrice, 1010000);
     assert.strictEqual(above.shouldPropose, true);
-    assert.deepStrictEqual(above.skipReasons, []);
   });
 });
 
@@ -875,8 +856,8 @@ describe('làm tròn lùi vào trong biên độ (báo cáo nghiệm thu 01/12: 
   const rule = { basePrice: 300000, floor: 210000, ceiling: 450000, step: 5000, maxChange: 0.2 };
   const base = { rule, totalSeats: 20, heldSeats: 0, hoursRemaining: 57, targetVelocity: 20 / 72 };
 
-  it('290.000 đ, mua 10 vé: bounded 348.000 đ → 345.000 đ (+18,97%), không còn 350.000 đ (+20,69%)', () => {
-    const r = computePriceProposal({ ...base, currentPrice: 290000, soldSeats: 10, actualVelocity: 10 / 6 });
+  it('290.000 đ, mua 16 vé: bounded 348.000 đ → 345.000 đ (+18,97%), không còn 350.000 đ (+20,69%)', () => {
+    const r = computePriceProposal({ ...base, currentPrice: 290000, soldSeats: 16, actualVelocity: 10 / 6 });
     near(r.intermediate.boundedPrice, 348000, 'bounded');
     assert.strictEqual(r.proposedPrice, 345000);
     assert.ok(Math.abs(r.changeRatio) <= 0.2);
@@ -900,8 +881,8 @@ describe('làm tròn lùi vào trong biên độ (báo cáo nghiệm thu 01/12: 
     assert.ok(Math.abs(r.changeRatio) <= 0.2);
   });
 
-  it('ca không vượt biên độ giữ nguyên kết quả cũ: 300.000 đ, mua 10 vé → đúng 360.000 đ (+20%)', () => {
-    const r = computePriceProposal({ ...base, currentPrice: 300000, soldSeats: 10, actualVelocity: 10 / 6 });
+  it('đáy/đỉnh biên độ trùng bội số của S: 300.000 đ, mua 16 vé → đúng 360.000 đ (+20%)', () => {
+    const r = computePriceProposal({ ...base, currentPrice: 300000, soldSeats: 16, actualVelocity: 10 / 6 });
     assert.strictEqual(r.proposedPrice, 360000);
     assert.strictEqual(r.changeRatio, 0.2);
   });
@@ -922,38 +903,45 @@ describe('làm tròn lùi vào trong biên độ (báo cáo nghiệm thu 01/12: 
   });
 });
 
-
-describe('mẫu tối thiểu để tăng giá theo tốc độ bán (báo cáo nghiệm thu 01/12: vài vé đã làm u chạm trần)', () => {
+describe('mẫu nhỏ và giai đoạn mới mở bán (thay quy tắc mẫu tối thiểu 3 vé)', () => {
   const rule = { basePrice: 300000, floor: 210000, ceiling: 450000, step: 5000, maxChange: 0.2 };
   const base = { rule, currentPrice: 300000, totalSeats: 20, soldSeats: 2, heldSeats: 0, hoursRemaining: 600, targetVelocity: 20 / 72 };
 
-  it('bán 2 vé trong cửa sổ (u = 3,6): không dùng để tăng giá, Δv = 0 và có cảnh báo MAU_TOC_DO_QUA_IT', () => {
-    const r = computePriceProposal({ ...base, actualVelocity: 2 / 6, windowSales: 2 });
-    assert.strictEqual(r.intermediate.deltaVelocity, 0);
-    assert.ok(r.warnings.includes('MAU_TOC_DO_QUA_IT'));
-    near(r.intermediate.u, 1.2, 'u');
-  });
-
-  it('bán đúng 3 vé (đủ mẫu): Δv giữ nguyên như đặc tả, không cảnh báo', () => {
-    const r = computePriceProposal({ ...base, soldSeats: 3, actualVelocity: 3 / 6, windowSales: 3 });
-    assert.ok(r.intermediate.deltaVelocity > 0);
-    assert.ok(!r.warnings.includes('MAU_TOC_DO_QUA_IT'));
-  });
-
-  it('không truyền windowSales thì giữ hành vi cũ (tương thích ngược)', () => {
+  it('bán 2 vé (u = 1,2): tốc độ bị co về gần trung tính', () => {
     const r = computePriceProposal({ ...base, actualVelocity: 2 / 6 });
-    assert.ok(r.intermediate.deltaVelocity > 0);
-    assert.ok(!r.warnings.includes('MAU_TOC_DO_QUA_IT'));
+    near(r.intermediate.u, 1.2, 'u');
+    near(r.intermediate.uSmoothed, 5 / (20 / 12 + 3), 'u làm mượt');
+    assert.ok(r.intermediate.deltaVelocity < 0.06);
   });
 
-  it('chiều giảm không bị chặn bởi mẫu nhỏ: chưa bán vé nào vẫn Δv = −0,10', () => {
-    const r = computePriceProposal({ ...base, soldSeats: 0, actualVelocity: 0, windowSales: 0 });
-    near(r.intermediate.deltaVelocity, -0.1, 'dv');
-    assert.ok(!r.warnings.includes('MAU_TOC_DO_QUA_IT'));
+  it('mẫu lớn thì u làm mượt bám sát u thật', () => {
+    const r = computePriceProposal({ ...base, totalSeats: 20000, soldSeats: 600, targetVelocity: 100, actualVelocity: 200 });
+    assert.ok(Math.abs(r.intermediate.uSmoothed - 2) < 0.01);
   });
 
-  it('bán 2 vé nhưng chậm hơn kỳ vọng (u < 1): vẫn giảm theo công thức, mẫu nhỏ không đụng', () => {
-    const r = computePriceProposal({ ...base, targetVelocity: 5, actualVelocity: 2 / 6, windowSales: 2 });
-    assert.ok(r.intermediate.deltaVelocity < 0);
+  it('vừa mở bán chưa ai mua: không đề xuất giảm; sau 12 giờ mới tính đủ tín hiệu âm', () => {
+    const input = { ...base, soldSeats: 0, actualVelocity: 0 };
+    const moiMo = computePriceProposal({ ...input, hoursSinceOpen: 0 });
+    assert.strictEqual(moiMo.intermediate.demandIndex, 0);
+    assert.strictEqual(moiMo.shouldPropose, false);
+    const nuaChung = computePriceProposal({ ...input, hoursSinceOpen: 6 });
+    const du = computePriceProposal({ ...input, hoursSinceOpen: 12 });
+    assert.ok(nuaChung.intermediate.demandIndex < 0);
+    assert.ok(du.intermediate.demandIndex < nuaChung.intermediate.demandIndex);
+  });
+
+  it('thời gian bán dưới 7 ngày: tín hiệu thời gian âm cũng chờ khởi động', () => {
+    const r = computePriceProposal({ ...base, soldSeats: 0, actualVelocity: 0, hoursRemaining: 48, hoursSinceOpen: 0 });
+    assert.strictEqual(r.intermediate.demandIndex, 0);
+  });
+
+  it('bán đúng nhịp ở giai đoạn đầu thì giữ giá gốc, không bị coi là ế', () => {
+    // 1000 vé bán trong 720 giờ; sau 72 giờ (10%) đã bán 100 vé, đúng tốc độ kỳ vọng.
+    const r = computePriceProposal({
+      rule, currentPrice: 300000, totalSeats: 1000, soldSeats: 100, hoursRemaining: 648,
+      targetVelocity: 1000 / 720, actualVelocity: 1000 / 720, hoursSinceOpen: 72,
+    });
+    near(r.intermediate.rawPrice, 300000, 'mục tiêu = giá gốc');
+    assert.strictEqual(r.shouldPropose, false);
   });
 });
