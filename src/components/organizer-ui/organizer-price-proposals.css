@@ -203,6 +203,81 @@
   color: var(--org-text-secondary, #3d4756);
 }
 
+.org-proposal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--org-text-primary, #1f262d);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.org-proposal-summary p,
+.org-proposal-summary ul {
+  margin: 0;
+}
+
+.org-proposal-summary ul {
+  padding-left: 20px;
+}
+
+.org-proposal-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.org-proposal-summary-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.org-proposal-summary-price strong {
+  font-size: 24px;
+}
+
+.org-proposal-summary-old,
+.org-proposal-summary-note {
+  color: var(--org-text-secondary, #3d4756);
+}
+
+.org-proposal-summary-why {
+  font-weight: 700;
+}
+
+.org-proposal-summary-note {
+  font-size: 12px;
+}
+
+.org-proposal-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.org-proposal-details > summary::before {
+  content: '▸';
+}
+
+.org-proposal-details[open] > summary::before {
+  content: '▾';
+}
+
+.org-proposal-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .org-proposal-actions {
   display: flex;
   align-items: center;

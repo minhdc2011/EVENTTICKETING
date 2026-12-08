@@ -914,14 +914,15 @@ test('AC2 (React): Tab/Shift+Tab giữ focus trong dialog, Escape bị chặn kh
     const firstBtn = panelDialog.querySelector('.org-pp-back');
     assert.equal(dom.doc.activeElement, firstBtn);
 
-    // Shift+Tab từ phần tử đầu tiên của panel quay vòng về nút cuối cùng (nút Từ chối của card cuối).
-    const rejectBtn = panelDialog.querySelectorAll('button').find((b) => b.textContent.trim() === 'Từ chối');
+    // Shift+Tab từ phần tử đầu tiên của panel quay vòng về phần tử cuối cùng (mục "Xem chi tiết cách tính" của card cuối).
+    const lastSummary = panelDialog.querySelectorAll('summary').at(-1);
+    assert.equal(lastSummary.textContent.trim(), 'Xem chi tiết cách tính');
     const shiftTabEv = dom.pressKey(firstBtn, 'Tab', {shiftKey: true});
     assert.equal(shiftTabEv.defaultPrevented, true);
-    assert.equal(dom.doc.activeElement, rejectBtn);
+    assert.ok(dom.doc.activeElement === lastSummary);
 
-    // Tab từ nút cuối cùng quay vòng về nút đầu tiên của panel.
-    const tabWrapEv = dom.pressKey(rejectBtn, 'Tab');
+    // Tab từ phần tử cuối cùng quay vòng về nút đầu tiên của panel.
+    const tabWrapEv = dom.pressKey(lastSummary, 'Tab');
     assert.equal(tabWrapEv.defaultPrevented, true);
     assert.equal(dom.doc.activeElement, firstBtn);
 

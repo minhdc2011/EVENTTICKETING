@@ -41,7 +41,7 @@ import {
   IconSpinner,
 } from './OrganizerIcons';
 import {nhanCacSuatDien} from '../../domain/suatDienNhan.js';
-import {ProposalExplain} from './ProposalExplain';
+import {ProposalExplain, ProposalSummary} from './ProposalExplain';
 import './organizer-price-proposals.css';
 
 const defaultServices: PriceProposalServices = {
@@ -685,7 +685,7 @@ export function OrganizerPriceProposals({
                   </p>
                 </div>
                 <div className="org-proposal-warnings">
-                  {p.canhBao.map((w) => (
+                  {p.canhBao.filter((w) => w.nhan !== 'Bình thường').map((w) => (
                     <span
                       key={w.ma}
                       className={`org-proposal-tag ${
@@ -726,6 +726,55 @@ export function OrganizerPriceProposals({
                 </div>
               )}
 
+              <ProposalSummary
+                r={p.r}
+                u={p.u}
+                tRem={p.tRem}
+                tocDoThucTe={p.tocDoThucTe}
+                tocDoKyVong={p.tocDoKyVong}
+                thoiGianDeXuat={p.thoiGianDeXuat}
+                giaHienHanh={p.giaHienHanh}
+                giaDeXuat={p.giaDeXuat}
+                row={rows.find((x) => x.khu_vuc_id === p.khuVucId && x.suat_dien_id === p.suatDienId) ?? null}
+                giaCuText={p.hienThi.giaHienTai}
+                giaMoiText={p.hienThi.giaDeXuat}
+                phanTramText={p.hienThi.phanTramDoi}
+                hanText={p.hienThi.hetHan}
+              />
+
+              <div className="org-proposal-actions">
+                <button
+                  type="button"
+                  className="org-btn org-btn-primary"
+                  onClick={() => openActionDialog('approve', p)}
+                  disabled={submitting || !allowed}
+                >
+                  <IconCheck size={15} />
+                  <span>Duyệt</span>
+                </button>
+                <button
+                  type="button"
+                  className="org-btn org-btn-secondary"
+                  onClick={() => openActionDialog('approve_adjusted', p)}
+                  disabled={submitting || !allowed}
+                >
+                  <IconEdit size={15} />
+                  <span>Duyệt với giá điều chỉnh</span>
+                </button>
+                <button
+                  type="button"
+                  className="org-btn org-btn-secondary"
+                  onClick={() => openActionDialog('reject', p)}
+                  disabled={submitting || !allowed}
+                >
+                  <IconClose size={15} />
+                  <span>Từ chối</span>
+                </button>
+              </div>
+
+              <details className="org-proposal-details">
+                <summary>Xem chi tiết cách tính</summary>
+                <div className="org-proposal-details-body">
               <div className="org-proposal-price-grid">
                 <div className="org-proposal-stat">
                   <span className="org-proposal-stat-label">Giá lúc đề xuất</span>
@@ -798,7 +847,7 @@ export function OrganizerPriceProposals({
 
               {p.doanhThuDuKien && (
                 <p className="org-proposal-reason">
-                  <strong>Doanh thu dự kiến (RevenueGuard):</strong>{' '}
+                  <strong>Doanh thu ước đoán:</strong>{' '}
                   <span className="org-proposal-num">{p.doanhThuDuKien}</span>
                 </p>
               )}
@@ -814,36 +863,8 @@ export function OrganizerPriceProposals({
                 giaDeXuat={p.giaDeXuat}
                 row={rows.find((x) => x.khu_vuc_id === p.khuVucId && x.suat_dien_id === p.suatDienId) ?? null}
               />
-
-              <div className="org-proposal-actions">
-                <button
-                  type="button"
-                  className="org-btn org-btn-primary"
-                  onClick={() => openActionDialog('approve', p)}
-                  disabled={submitting || !allowed}
-                >
-                  <IconCheck size={15} />
-                  <span>Duyệt</span>
-                </button>
-                <button
-                  type="button"
-                  className="org-btn org-btn-secondary"
-                  onClick={() => openActionDialog('approve_adjusted', p)}
-                  disabled={submitting || !allowed}
-                >
-                  <IconEdit size={15} />
-                  <span>Duyệt với giá điều chỉnh</span>
-                </button>
-                <button
-                  type="button"
-                  className="org-btn org-btn-secondary"
-                  onClick={() => openActionDialog('reject', p)}
-                  disabled={submitting || !allowed}
-                >
-                  <IconClose size={15} />
-                  <span>Từ chối</span>
-                </button>
-              </div>
+                </div>
+              </details>
             </article>
           ))}
         </div>

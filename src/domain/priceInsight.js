@@ -121,9 +121,16 @@ export function giaiThichYeuTo(input) {
   // Biên độ giá (tỷ lệ giá gốc) ứng với D = ±1 theo chiều của chỉ số nhu cầu hiện tại.
   const nuaKhung = nhuCau && coKhung ? (nhuCau.demandIndex >= 0 ? giaTran - giaGoc : giaGoc - giaSan) / giaGoc : null;
 
+  const trongSo = {
+    [MA_YEU_TO.LAP_DAY]: soHoacNull(i.trongSoLapDay),
+    [MA_YEU_TO.TOC_DO]: soHoacNull(i.trongSoTocDo),
+    [MA_YEU_TO.THOI_GIAN]: soHoacNull(i.trongSoThoiGian),
+  };
   const muc = (ma, coDuLieu, phan, thieu, giaiThich) => {
     const delta = coDuLieu && nuaKhung !== null ? phan * nuaKhung : null;
-    return {ma, nhan: NHAN_YEU_TO[ma], delta, huong: huongCua(delta), giaiThich: coDuLieu ? giaiThich() : thieu};
+    // Trọng số 0: yếu tố không góp vào giá, không được viết như thể nó đang kéo giá.
+    const chu = trongSo[ma] === 0 ? 'Khu này đặt trọng số bằng 0 nên yếu tố này không ảnh hưởng tới giá.' : coDuLieu ? giaiThich() : thieu;
+    return {ma, nhan: NHAN_YEU_TO[ma], delta, huong: huongCua(delta), giaiThich: chu};
   };
   const yeuTo = [
     muc(MA_YEU_TO.LAP_DAY, nhuCau !== null, nhuCau?.contributions.fill, 'Thiếu dữ liệu mức lấp đầy.', () =>
