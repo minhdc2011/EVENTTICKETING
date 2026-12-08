@@ -23,8 +23,11 @@ Mô hình chỉ gắn cờ khi tấn công diễn ra **ngay lúc mở bán** (đ
    ```
    Cùng lúc, một người thật mua vé bình thường trên web: người này không bị gắn cờ.
 3. **Mở báo cáo** (kết quả `--bao-cao` hoặc RPC `bao_cao_chong_bot`): số lượt bị gắn cờ, lý do phổ biến, cụm tài khoản dùng chung phiên. Email luôn được che.
-4. **Chuyển sang `BAO_VE`**, chạy lại bot (xem lưu ý bên dưới): lượt giữ vượt giới hạn bị chặn bằng luật ("Không thể giữ ghế lúc này"); lượt rủi ro cao phải nhập OTP lúc thanh toán, bot không có hộp thư thật nên không qua được. Fan thật vẫn mua bình thường.
-5. **Giá không bị bot đẩy lên:** bot được loại khỏi số liệu tính giá khi sự kiện không ở `TAT`; khu có cầu bất thường thì hệ thống tự giữ giá.
+4. **Chuyển sang `BAO_VE`**, dọn rồi chạy lại bot **có thêm `--giu-lai`** (xem lưu ý bên dưới): lượt giữ vượt giới hạn bị chặn bằng luật ("Không thể giữ ghế lúc này"). Lượt rủi ro cao phải nhập OTP lúc thanh toán; script không thanh toán nên phần này không hiện trong demo, được chứng minh bằng pgTAP `huyen_chong_bot.sql` [13–15]. Fan thật vẫn mua bình thường.
+   ```
+   node scripts/demo-bot-tan-cong.mjs --su-kien <slug> --khu DEMO_STANDING --mo-ban-lai --giu-lai --bao-cao
+   ```
+5. **Giá không bị bot đẩy lên (Module B), làm trong 5 phút sau bước 4:** với `--giu-lai`, mỗi bot còn giữ 1 vé ở trạng thái ACTIVE. Tab Doanh thu → RevenueGuard → Tải lại: "Đang giữ" thô cao hơn sạch, khu bị bot dồn hiện "bất thường: giữ giá". Module B chỉ đếm lượt giữ ACTIVE, nên không có `--giu-lai` (bot giữ rồi hủy ngay) thì phần này không có gì để xem.
 
 ## Chạy lại
 

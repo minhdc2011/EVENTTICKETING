@@ -5,14 +5,16 @@
  *
  *   # 1) Tạo/đặt lại bot (cần khóa service role, chỉ đặt trong biến môi trường, không commit)
  *   SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
- *   node scripts/demo-bot-tan-cong.mjs --su-kien <slug> --khu <MA_KHU_DUNG> [--so-bot 8] [--so-vong 8] [--mo-ban-lai] [--bao-cao]
+ *   node scripts/demo-bot-tan-cong.mjs --su-kien <slug> --khu <MA_KHU_DUNG> [--so-bot 8] [--so-vong 8] [--mo-ban-lai] [--giu-lai] [--bao-cao]
  *
  *   # 2) Sau demo: xóa tài khoản bot
  *   node scripts/demo-bot-tan-cong.mjs --don-dep
  *
  * Bot dùng email bot01@eventticketing.test... (KHÔNG dùng @demo.vn vì @demo.vn được miễn OTP). Mật khẩu bot sinh ngẫu
  * nhiên mỗi lần chạy, không in ra, không lưu. --mo-ban-lai đặt lại mốc mở bán của sự kiện về "bây giờ" (mô hình chỉ gắn
- * cờ khi tấn công ngay lúc mở bán). --bao-cao đăng nhập BTC demo (mật khẩu từ src/config/demoAccounts.ts) để in báo cáo.
+ * cờ khi tấn công ngay lúc mở bán). --giu-lai: mỗi bot KHÔNG hủy lượt giữ thành công cuối cùng, để vé còn ở trạng thái
+ * ACTIVE (hết hạn sau khoảng 5 phút) — Module B chỉ đếm lượt giữ đang ACTIVE, nên cần cờ này để tab Doanh thu thấy
+ * "Đang giữ thô → sạch" và khu "cầu bất thường". --bao-cao đăng nhập BTC demo (mật khẩu từ src/config/demoAccounts.ts) để in báo cáo.
  * Chỉ chạy trên project demo/thử nghiệm.
  */
 import {createClient} from '@supabase/supabase-js';
@@ -61,6 +63,7 @@ const suKienSlug = arg('su-kien');
 const khu = arg('khu');
 const soBot = Math.min(20, Math.max(2, Number(arg('so-bot', '8'))));
 const soVong = Math.min(20, Math.max(1, Number(arg('so-vong', '8'))));
+const giuLai = co('giu-lai');
 if (!suKienSlug || !khu) { console.error('Cần --su-kien <slug> và --khu <mã khu đứng>'); process.exit(2); }
 
 const suKien = must(await admin.from('SU_KIEN').select('SuKienID').eq('Slug', suKienSlug).limit(1), 'tìm sự kiện');
@@ -92,10 +95,11 @@ for (let i = 1; i <= soBot; i += 1) {
   bot.push(email);
 }
 
-const bao = {suKienId, khu, soBot, soVong, giuDuoc: 0, biChan: 0, loiKhac: 0, lyDoBiChan: {}};
+const bao = {suKienId, khu, soBot, soVong, giuDuoc: 0, biChan: 0, loiKhac: 0, lyDoBiChan: {}, dangGiuLai: 0};
 for (const email of bot) {
   const client = createClient(url, anon, opts);
   must(await client.auth.signInWithPassword({email, password: matKhau}), `đăng nhập ${email}`);
+  let giuCuoi = null; // --giu-lai: lượt giữ thành công gần nhất, chưa hủy
   for (let v = 0; v < soVong; v += 1) {
     const {data, error} = await client.rpc('tao_giu_cho_theo_suat', {
       p_suat_dien_id: suatId,
@@ -115,9 +119,20 @@ for (const email of bot) {
     }
     bao.giuDuoc += 1;
     const holdId = data?.holdId ?? data?.giuChoId ?? data?.id;
-    // Giữ rồi bỏ ngay: đặc trưng "tỉ lệ giữ rồi bỏ" và "số lượt giữ 24h" của bot.
-    if (holdId) await client.rpc('huy_giu_cho', {p_giu_cho_id: holdId, p_phien_id: phien});
+    if (!holdId) continue;
+    // Giữ rồi bỏ: đặc trưng "tỉ lệ giữ rồi bỏ" và "số lượt giữ 24h" của bot. Với --giu-lai, lượt vừa giữ được để lại,
+    // lượt trước đó mới bị hủy, nên cuối vòng mỗi bot còn đúng một lượt ACTIVE (kể cả khi các vòng cuối bị BAO_VE chặn).
+    if (giuLai) {
+      if (giuCuoi) await client.rpc('huy_giu_cho', {p_giu_cho_id: giuCuoi, p_phien_id: phien});
+      giuCuoi = holdId;
+    } else {
+      await client.rpc('huy_giu_cho', {p_giu_cho_id: holdId, p_phien_id: phien});
+    }
   }
+  if (giuCuoi) bao.dangGiuLai += 1;
+}
+if (giuLai) {
+  bao.ghiChu = `${bao.dangGiuLai} vé đang bị bot giữ, hết hạn sau khoảng 5 phút: mở tab Doanh thu → RevenueGuard → Tải lại ngay.`;
 }
 
 if (co('bao-cao')) {
