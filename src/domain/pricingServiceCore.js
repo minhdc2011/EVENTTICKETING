@@ -390,6 +390,11 @@ export async function chayDinhGiaNgayLogic(io, suKienId) {
         theoKhu.push({...base, ketQua: 'BO_QUA', lyDoBoQua: ['SUAT_DIEN_KHONG_MO_BAN']});
         continue;
       }
+      // Xét hết vé trên số liệu gốc, trước khi chống bot loại bớt lượt giữ đáng ngờ khỏi cầu.
+      if (row.n_total > 0 && row.n_sold + row.n_hold >= row.n_total) {
+        theoKhu.push({...base, ketQua: 'BO_QUA', lyDoBoQua: ['HET_VE']});
+        continue;
+      }
       const ctx = nguCanh.get(row.khu_vuc_id) ?? null;
       const engine = ctx ? ketHopRevenueGuard(io.tinh(apDungCauSach(row, ctx)), ctx) : io.tinh(row);
       if (!engine.shouldPropose) {
@@ -510,6 +515,9 @@ export function chuanHoaLoiRpc(error) {
       ma: 'KHONG_CO_QUYEN',
       chiTiet: null,
     });
+  }
+  if (code === 'PT409' && rawMsg === 'KHU_HET_VE') {
+    return new PricingServiceError('Khu vực đã hết vé nên không đổi giá.', code, {status: 409, ma: 'KHU_HET_VE', chiTiet: null});
   }
   if (code === 'PT409' || code === '40001') {
     const ma = rawMsg !== '' ? rawMsg : 'XUNG_DOT';

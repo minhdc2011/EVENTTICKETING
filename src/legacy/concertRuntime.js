@@ -430,7 +430,7 @@ import {
         });
         document.querySelectorAll('#stadium-svg text.svg-zone-price[data-zone-code]').forEach(label => {
           const zone = ZONES[label.dataset.zoneCode];
-          if (zone) label.textContent = formatVND(zone.price);
+          if (zone) label.textContent = laKhuHetVe(label.dataset.zoneCode) ? 'Hết vé' : formatVND(zone.price);
         });
 
         document.querySelectorAll('#seats-wrapper > .zone-block[data-zone-code]').forEach(block => {
@@ -678,6 +678,13 @@ import {
         return seatsData.filter(seat => seat.zoneCode === zoneCode && seat.status === 'AVAILABLE' && !selectedSeatIds.has(seat.id)).length;
       }
 
+      // Hết vé thật (không tính ghế người xem đang chọn): ẩn giá của khu.
+      function laKhuHetVe(zoneCode) {
+        if (zoneCode in STANDING_CAPACITY) return STANDING_CAPACITY[zoneCode] <= 0;
+        const seats = seatsData.filter(seat => seat.zoneCode === zoneCode && seat.status !== 'BLOCKED');
+        return seats.length > 0 && !seats.some(seat => seat.status === 'AVAILABLE');
+      }
+
       function showSvgZoneTooltip(event) {
         const target = event.currentTarget;
         const tooltipEl = document.getElementById('svg-zone-tooltip');
@@ -695,11 +702,14 @@ import {
         const color = ZONE_VISUAL_COLORS[zoneCode] || zone?.color || '#d8ff3e';
         const available = getZoneAvailability(zoneCode);
         const availabilityText = available === 0 ? 'Hết vé' : `${available} chỗ`;
+        const priceRow = laKhuHetVe(zoneCode)
+          ? ''
+          : `<div class="svg-tooltip-meta"><span>Giá niêm yết</span><strong>${formatVND(zone?.price || Number(target.dataset.price))}</strong></div>`;
         tooltipEl.style.setProperty('--tooltip-color', color);
         tooltipEl.innerHTML = `
           <div class="svg-tooltip-kicker">${target.dataset.tier || 'Phân khu sân vận động'}</div>
           <div class="svg-tooltip-title">${zone?.name || target.dataset.name}</div>
-          <div class="svg-tooltip-meta"><span>Giá niêm yết</span><strong>${formatVND(zone?.price || Number(target.dataset.price))}</strong></div>
+          ${priceRow}
           <div class="svg-tooltip-meta"><span>Trạng thái</span><strong>${availabilityText}</strong></div>
         `;
       }

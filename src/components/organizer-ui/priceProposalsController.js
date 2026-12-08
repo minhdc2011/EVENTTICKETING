@@ -376,6 +376,15 @@ export function classifyProposalError(error) {
         message: `Đề xuất đã được xử lý trước đó${trangThai ? ` (trạng thái ${trangThai})` : ''}. Hãy tải lại danh sách để xem dữ liệu mới nhất.`,
       };
     }
+    if (ma === 'KHU_HET_VE') {
+      return {
+        status: 'conflict',
+        ma,
+        canReload: true,
+        trangThai: null,
+        message: 'Khu vực đã hết vé nên không thể đổi giá. Đề xuất sẽ tự hết hạn.',
+      };
+    }
     if (ma === 'GIA_DA_THAY_DOI') {
       return {
         status: 'conflict',
