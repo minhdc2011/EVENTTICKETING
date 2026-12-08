@@ -291,7 +291,7 @@ function overflow(warnings, partial) {
  * khi targetVelocity = 0/thiếu hoặc đã có velocityRatio), TRAN_SO_KHI_TINH (có giá trị
  * tính ra không hữu hạn), THIEU_DU_LIEU_TOC_DO (không có velocityRatio hợp lệ và thiếu
  * targetVelocity, hoặc targetVelocity > 0 mà thiếu actualVelocity; thiếu = null/undefined/'';
- * trả proposedPrice = null, intermediate chỉ có fillRate), KHONG_CO_GHE,
+ * trả proposedPrice = null, intermediate chỉ có fillRate), KHONG_CO_GHE, HET_VE,
  * QUY_TAC_KHONG_KICH_HOAT, CHENH_LECH_DUOI_BUOC_NHAY, DA_CO_DE_XUAT_PENDING.
  * targetVelocity = 0 là số hợp lệ, khác dữ liệu thiếu: chỉ cảnh báo, u = null, Δv = 0, vẫn tính giá.
  * Kết quả không chứa NaN/Infinity.
@@ -339,6 +339,10 @@ export function computePriceProposal(input) {
   if (Number.isFinite(total) && total <= 0) return skipped(['KHONG_CO_GHE']);
   const r = fillRate(input.totalSeats, input.soldSeats, input.heldSeats);
   if (r === null) return skipped(['DU_LIEU_KHONG_HOP_LE']);
+  // Hết ghế để mua (đã bán + đang giữ đủ sức chứa): giữ nguyên giá. Phải đếm đủ cả ghế đang giữ vì r chỉ tính một nửa.
+  if (toNum(input.soldSeats) + (toNum(input.heldSeats ?? 0)) >= total) {
+    return skipped(['HET_VE'], [], { ...EMPTY_INTERMEDIATE, fillRate: r });
+  }
 
   const warnings = [];
 

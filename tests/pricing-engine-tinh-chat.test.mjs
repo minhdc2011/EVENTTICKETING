@@ -51,7 +51,7 @@ test('bán nhiều hơn hoặc nhanh hơn không bao giờ làm giá mục tiêu
   for (let i = 0; i < SO_CA; i += 1) {
     const dv = trangThai();
     const goc = computePriceProposal(dv).intermediate.rawPrice;
-    const banThem = computePriceProposal({...dv, soldSeats: Math.min(dv.totalSeats, dv.soldSeats + Math.ceil(dv.totalSeats * 0.05))});
+    const banThem = computePriceProposal({...dv, soldSeats: Math.min(dv.totalSeats - 1, dv.soldSeats + Math.ceil(dv.totalSeats * 0.05))});
     const nhanhHon = computePriceProposal({...dv, actualVelocity: dv.actualVelocity + 1});
     assert.ok(banThem.intermediate.rawPrice >= goc - 1e-6, JSON.stringify(dv));
     assert.ok(nhanhHon.intermediate.rawPrice >= goc - 1e-6, JSON.stringify(dv));

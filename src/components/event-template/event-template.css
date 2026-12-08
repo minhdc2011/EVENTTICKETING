@@ -905,6 +905,10 @@
   transition: color 0.15s ease;
 }
 
+.et-tier-price--soldout {
+  color: #64748b;
+}
+
 .et-price-sync-status {
   margin: 8px 0 0;
   padding: 8px 12px;

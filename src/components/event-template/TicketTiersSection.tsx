@@ -105,7 +105,9 @@ export function TicketTiersSection({
             const isSoldOut = tier.available <= 0;
             const benefits = parseTierBenefits(tier.description);
             const accentColor = tier.color || '#f59e0b';
-            const chiBao = chiBaoBienDongGia({bienDong: priceChanges?.get(tier.id), giaHienHanh: tier.price, now});
+            const chiBao = isSoldOut
+              ? null
+              : chiBaoBienDongGia({bienDong: priceChanges?.get(tier.id), giaHienHanh: tier.price, now});
             const dongBan = saleCloseAt ? Date.parse(saleCloseAt) : NaN;
             const goiY = Number.isFinite(dongBan)
               ? goiYThoiDiemMua({
@@ -139,8 +141,14 @@ export function TicketTiersSection({
                   </div>
 
                   <div className="et-tier-price-row">
-                    <span className="et-tier-price et-num">{formatMoney(tier.price)}</span>
-                    <span className="et-tier-price-sub">/ vé</span>
+                    {isSoldOut ? (
+                      <span className="et-tier-price et-tier-price--soldout">Đã hết vé</span>
+                    ) : (
+                      <>
+                        <span className="et-tier-price et-num">{formatMoney(tier.price)}</span>
+                        <span className="et-tier-price-sub">/ vé</span>
+                      </>
+                    )}
                     {chiBao && (
                       <s className="et-tier-price-old et-num" aria-label={`Giá trước đó ${formatMoney(chiBao.giaCu)}`}>
                         {formatMoney(chiBao.giaCu)}

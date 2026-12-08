@@ -135,6 +135,7 @@ async function loadStoryModules() {
           khoiTaoDemoDinhGia,
           layDanhSachDeXuat,
           moPhongNhuCau,
+          datLaiSuKienThuNghiem,
           tuChoiDeXuatGia,
         } from './src/services/pricingService.ts';
         export {subscribeToPriceUpdates} from './src/services/priceRealtimeService.ts';
@@ -1171,6 +1172,9 @@ test('T4: ban_nhanh đề xuất tăng giá, kết thúc PENDING hợp lệ, r�
   const {svc} = await startDemoStory();
   const nguoiDung = svc.DEMO_NGUOI_DUNG;
 
+  // Đặt lại trước để các khu trống: "bán nhanh" cộng thêm 70% sức chứa, khu đã bán sẵn sẽ kín và giữ giá.
+  await svc.datLaiSuKienThuNghiem(DEMO_EVENT_ID, {nguoiDung});
+
   // --- ban_nhanh ---
   const fast = await svc.moPhongNhuCau(DEMO_EVENT_ID, 'ban_nhanh');
   assert.equal(fast.ketQua, 'DA_MO_PHONG');
@@ -1211,10 +1215,9 @@ test('T4: ban_nhanh đề xuất tăng giá, kết thúc PENDING hợp lệ, r�
 
   const run2 = await svc.chayDinhGiaNgay(DEMO_EVENT_ID);
   assert.equal(run2.theoKhu.length, 3);
-  // VIP vẫn lấp đầy 90% nên còn đề xuất; khu giữa lấp đầy 65% và chỉ chậm nhẹ, giá mục tiêu lệch chưa tới một bước giá
-  // nên giữ giá; khu Phổ thông ế hẳn trong 6 giờ qua nên giảm.
+  // Các khu chỉ lấp đầy 10% và không bán được trong 6 giờ qua nên cả ba đều có đề xuất mới.
   const luuLai = run2.theoKhu.filter((k) => k.ketQua === 'DA_LUU');
-  assert.equal(luuLai.length, 2);
+  assert.equal(luuLai.length, 3);
   const economyDown = run2.theoKhu.find((k) => k.khuVucId === ECONOMY_KHU_ID);
   assert.equal(economyDown.giaHienTai, ECONOMY_SEED_PRICE);
   assert.ok(
@@ -1228,7 +1231,7 @@ test('T4: ban_nhanh đề xuất tăng giá, kết thúc PENDING hợp lệ, r�
   const restoreNow = advanceDateNow(121 * 60_000);
   try {
     const expired = await svc.hetHanDeXuat(DEMO_EVENT_ID);
-    assert.equal(expired.soLuong, 2);
+    assert.equal(expired.soLuong, 3);
     assert.deepEqual(
       [...expired.deXuatHetHan].sort((a, b) => a - b),
       luuLai.map((z) => z.deXuatId).sort((a, b) => a - b),

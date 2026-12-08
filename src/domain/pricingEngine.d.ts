@@ -30,6 +30,7 @@ export type PricingSkipReason =
   | 'THIEU_DU_LIEU_TOC_DO'
   | 'TRAN_SO_KHI_TINH'
   | 'KHONG_CO_GHE'
+  | 'HET_VE'
   | 'QUY_TAC_KHONG_KICH_HOAT'
   | 'CHENH_LECH_DUOI_BUOC_NHAY'
   | 'DA_CO_DE_XUAT_PENDING'
