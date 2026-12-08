@@ -596,7 +596,14 @@ function taoRpcClient(client: SupabaseClient<Database>): RpcClientLike {
     if (fn === 'duyet_de_xuat_gia') {
       return client.rpc('duyet_de_xuat_gia', args as Database['public']['Functions']['duyet_de_xuat_gia']['Args']);
     }
-    return client.rpc('tu_choi_de_xuat_gia', args as Database['public']['Functions']['tu_choi_de_xuat_gia']['Args']);
+    if (fn === 'tu_choi_de_xuat_gia') {
+      return client.rpc('tu_choi_de_xuat_gia', args as Database['public']['Functions']['tu_choi_de_xuat_gia']['Args']);
+    }
+    if (fn === 'lay_nhip_ban') {
+      return (client as unknown as RpcNguLieu).rpc('lay_nhip_ban', args);
+    }
+    // Tên lạ phải báo lỗi: không được rơi vào một lệnh ghi.
+    return Promise.resolve({data: null, error: {message: `RPC không được hỗ trợ: ${fn}`}});
   }
 
   return {
