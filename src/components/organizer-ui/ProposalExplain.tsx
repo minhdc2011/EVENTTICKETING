@@ -3,6 +3,7 @@ import type {SoLieuDinhGiaRow} from '../../services/pricingService';
 import {THANG_YEU_TO_TOI_DA, dinhDangPhanTram, giaiThichYeuTo, kePhachDeXuatGia} from '../../domain/priceInsight.js';
 import type {YeuToGia} from '../../domain/priceInsight';
 import {gioDaMoBan} from '../../domain/pricingEngine.js';
+import {tomTatDeXuat} from '../../domain/proposalSummary.js';
 import {IconArrowDown, IconArrowUp} from './OrganizerIcons';
 
 export type ProposalExplainProps = {
@@ -37,31 +38,74 @@ function Thanh({yeuTo}: {yeuTo: YeuToGia}) {
   );
 }
 
+function yeuToCuaDeXuat({r, u, tRem, tocDoThucTe = null, tocDoKyVong = null, thoiGianDeXuat = null, row}: ProposalExplainProps) {
+  return giaiThichYeuTo({
+    r,
+    u,
+    tRem,
+    tocDoThucTe,
+    tocDoKyVong,
+    gioDaMo: gioDaMoBan(row?.thoi_gian_mo_ban, thoiGianDeXuat),
+    tongGioBan: row?.tong_gio_mo_ban,
+    duongCong: row?.duong_cong,
+    giaGoc: row?.gia_goc,
+    giaSan: row?.gia_san,
+    giaTran: row?.gia_tran,
+    nguongThap: row?.nguong_thap,
+    nguongCao: row?.nguong_cao,
+    trongSoLapDay: row?.trong_so_lap_day,
+    trongSoTocDo: row?.trong_so_toc_do,
+    trongSoThoiGian: row?.trong_so_thoi_gian,
+  });
+}
+
+/** Phần đầu thẻ đề xuất: tăng hay giảm, từ bao nhiêu sang bao nhiêu, vì sao, bằng lời thường. */
+export function ProposalSummary(props: ProposalExplainProps & {giaCuText: string; giaMoiText: string; phanTramText: string; hanText: string}) {
+  const tomTat = tomTatDeXuat({
+    giaHienHanh: props.giaHienHanh,
+    giaDeXuat: props.giaDeXuat,
+    yeuTo: yeuToCuaDeXuat(props).yeuTo,
+    r: props.r,
+    tocDoThucTe: props.tocDoThucTe ?? null,
+    tRem: props.tRem,
+  });
+  return (
+    <div className="org-proposal-summary" data-od-id="proposal-summary">
+      <p className="org-proposal-summary-title">
+        {tomTat?.huong === 'TANG' && <IconArrowUp size={16} />}
+        {tomTat?.huong === 'GIAM' && <IconArrowDown size={16} />}
+        <span>{tomTat?.tieuDe ?? 'Đề xuất giá'}</span>
+      </p>
+      <p className="org-proposal-summary-price org-proposal-num">
+        <span className="org-proposal-summary-old">{props.giaCuText}</span>
+        <span aria-label="đổi thành">→</span>
+        <strong>{props.giaMoiText}</strong>
+        <span className="org-proposal-summary-pct">({props.phanTramText})</span>
+      </p>
+      {tomTat && (
+        <>
+          <p className="org-proposal-summary-why">Vì sao?</p>
+          <ul>
+            {tomTat.lyDo.map((chu) => (
+              <li key={chu}>{chu}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="org-proposal-summary-note">
+        Mỗi lần chỉ đổi một phần rồi theo dõi người mua. Giá chỉ đổi khi được duyệt. Hạn xử lý: {props.hanText}.
+      </p>
+    </div>
+  );
+}
+
 /** Giải thích "vì sao đề xuất này" (đóng góp ba yếu tố) và tác động doanh thu nếu duyệt so với giữ giá. */
 export function ProposalExplain({
   r, u, tRem, tocDoThucTe = null, tocDoKyVong = null, thoiGianDeXuat = null, giaHienHanh, giaDeXuat, row,
 }: ProposalExplainProps) {
   const giaiThich = useMemo(
-    () =>
-      giaiThichYeuTo({
-        r,
-        u,
-        tRem,
-        tocDoThucTe,
-        tocDoKyVong,
-        gioDaMo: gioDaMoBan(row?.thoi_gian_mo_ban, thoiGianDeXuat),
-        tongGioBan: row?.tong_gio_mo_ban,
-        duongCong: row?.duong_cong,
-        giaGoc: row?.gia_goc,
-        giaSan: row?.gia_san,
-        giaTran: row?.gia_tran,
-        nguongThap: row?.nguong_thap,
-        nguongCao: row?.nguong_cao,
-        trongSoLapDay: row?.trong_so_lap_day,
-        trongSoTocDo: row?.trong_so_toc_do,
-        trongSoThoiGian: row?.trong_so_thoi_gian,
-      }),
-    [r, u, tRem, tocDoThucTe, tocDoKyVong, thoiGianDeXuat, row],
+    () => yeuToCuaDeXuat({r, u, tRem, tocDoThucTe, tocDoKyVong, thoiGianDeXuat, giaHienHanh, giaDeXuat, row}),
+    [r, u, tRem, tocDoThucTe, tocDoKyVong, thoiGianDeXuat, giaHienHanh, giaDeXuat, row],
   );
   const kePhach = useMemo(
     () =>
