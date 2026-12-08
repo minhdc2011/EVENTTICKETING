@@ -98,7 +98,7 @@ flowchart TD
   Q --> Z([Kết thúc])
 ```
 
-### 2.2 ACT-S2-02: Bộ lập lịch `tinh-gia`, Engine 5 bước, PriceGuard, Tự duyệt & Human-in-the-Loop
+### 2.2 ACT-S2-02: Bộ lập lịch `tinh-gia`, Pricing Engine, PriceGuard, Tự duyệt & Human-in-the-Loop
 
 ![Activity Diagram 02 — Dynamic Pricing & PriceGuard](./images/act_s2_02_dynamic_pricing_guard.png)
 
@@ -110,7 +110,7 @@ flowchart TD
   A --> B[RPC luu_quy_tac_gia & dat_che_do_duyet_gia -> UPSERT QUY_TAC_GIA + NHAT_KY_DINH_GIA]
   B --> C[pg_cron 1p hoặc trg_tinh_gia_sau_thanh_toan -> pg_net POST Edge Function tinh-gia]
   C --> D[RPC lay_so_lieu_dinh_gia đếm ghế ngồi + vé đứng CONVERTED & het_han_de_xuat_gia]
-  D --> E[PricingEngine 5 bước + apChuKy cooldown/warmup -> P_propose]
+  D --> E[RPC lay_nhip_ban + PricingEngine: chỉ số nhu cầu -> giá trong khung, apChuKy cooldown/warmup -> P_propose]
   E --> F[RPC luu_de_xuat_gia: PriceGuard kiểm tra NgayCapNhat & khung giá]
   F --> G{PriceGuard hợp lệ?}
   G -- Không --> H[Chặn lưu & ghi NHAT_KY_DINH_GIA CHAN_DE_XUAT]
