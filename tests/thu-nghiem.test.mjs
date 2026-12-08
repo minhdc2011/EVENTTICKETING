@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {datCheDoThuNghiem, datLaiSuKienThuNghiem, deXuatTuDong, moPhongNhuCau} from '../src/domain/mockPricing.js';
+import {datCheDoThuNghiem, datLaiSuKienThuNghiem, deXuatTuDong, duyetDeXuatGia, moPhongNhuCau} from '../src/domain/mockPricing.js';
 import {DEMO_KHU_IDS, DEMO_NGUOI_DUNG, DEMO_SU_KIEN_ID, khoiTaoDemoPricing} from '../src/domain/pricingMockDemo.js';
 
 const NOW = '2026-11-30T10:00:00.000Z';
@@ -69,4 +69,16 @@ test('đặt lại không đụng sự kiện khác và người lạ không đ�
   const kq = datLaiSuKienThuNghiem(khac, {suKienId: DEMO_SU_KIEN_ID, nguoiDung: owner}, NOW);
   assert.equal(kq.state.ghe.find((g) => g.GheID === 7001001).TrangThai, 'DA_BAN');
   assert.equal(datLaiSuKienThuNghiem(s, {suKienId: DEMO_SU_KIEN_ID, nguoiDung: nguoiLa}, NOW).result.loi.status, 403);
+});
+
+test('khu hết vé: đề xuất tạo trước đó không duyệt được, giá giữ nguyên', () => {
+  let s = banDau();
+  const dx = deXuatTuDong(s, VIP, NOW);
+  assert.equal(dx.result.ketQua, 'DA_LUU');
+  s = dx.state;
+  for (const g of s.ghe) if (g.KhuVucID === VIP) g.TrangThai = 'DA_BAN';
+  const kq = duyetDeXuatGia(s, {deXuatId: dx.result.deXuatId, hanhDong: 'DUYET', nguoiDung: owner}, NOW);
+  assert.equal(kq.result.ok, false);
+  assert.equal(kq.result.loi.ma, 'KHU_HET_VE');
+  assert.equal(kq.state.khuVuc[VIP].GiaVeNiemYet, s.khuVuc[VIP].GiaVeNiemYet);
 });

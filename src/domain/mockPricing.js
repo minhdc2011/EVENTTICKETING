@@ -835,6 +835,10 @@ function xuLyDeXuat(state, loai, input, now) {
     return loiDuyet(state, 422, 'NGOAI_KHUNG_GIA', { giaSan: qt.GiaSan, giaTran: qt.GiaTran });
   }
   if (giaMoi === giaCu) return loiDuyet(state, 422, 'GIA_KHONG_THAY_DOI');
+  const soLieu = soLieuKhuVuc(state, kvId, nowMs);
+  if (soLieu && soLieu.n_total > 0 && soLieu.n_sold + soLieu.n_hold >= soLieu.n_total) {
+    return loiDuyet(state, 409, 'KHU_HET_VE');
+  }
   const tyLe = roundScale(((giaMoi - giaCu) / giaCu) * 100, 2);
   if (Math.abs(tyLe) >= 10000) return loiDuyet(state, 422, 'TY_LE_THAY_DOI_VUOT_GIOI_HAN');
 
