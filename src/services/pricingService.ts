@@ -616,7 +616,9 @@ function taoRpcClient(client: SupabaseClient<Database>): RpcClientLike {
             .select(
               'DeXuatID,KhuVucID,QuyTacGiaID,TrangThaiDuyet,GiaHienTai,GiaDeXuat,GiaTinhToanTho,TyLeLapDay,TocDoBanThucTe,TocDoBanKyVong,SoGioConLai,LoaiCanhBao,CoCanhBaoVuotKhung,LyDoDeXuat,ThoiGianDeXuat,GhiChuDuyet,NguoiDuyetID,ThoiGianDuyet',
             )
-            .in(column, [...values]);
+            .in(column, [...values])
+            // Máy chủ chỉ trả tối đa 1000 dòng: lấy mới nhất trước để đề xuất đang chờ không bị cắt.
+            .order('DeXuatID', {ascending: false});
           return {data, error};
         },
       }),
