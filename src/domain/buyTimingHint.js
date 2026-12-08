@@ -2,12 +2,10 @@
  * Gợi ý "nên mua ngay hay có thể chờ" cho khán giả, dựa trên QUY TẮC ĐƠN GIẢN, không phải AI và không phải dự đoán.
  *
  * Chỉ dùng dữ liệu khán giả đã thấy: số vé còn lại, thời gian còn lại tới khi đóng bán và lần đổi giá gần nhất.
- * Áp lực giá lấy từ hai hàm của engine (Δ theo mức lấp đầy và Δ theo thời gian còn lại, ngưỡng mặc định), tức là
- * cùng logic mà Ban tổ chức thấy ở thẻ đề xuất, nhưng KHÔNG dùng tốc độ bán hay cấu hình riêng của khu (khán giả
- * không thấy các số đó). Vì vậy gợi ý nói "có xu hướng", không hứa kết quả.
+ * Áp lực giá là một quy tắc riêng, thô hơn công thức định giá: vé còn nhiều hay ít và còn bao lâu thì đóng bán.
+ * KHÔNG dùng tốc độ bán hay cấu hình riêng của khu (khán giả không thấy các số đó). Vì vậy gợi ý nói "có xu hướng",
+ * không hứa kết quả.
  */
-import {deltaFill, deltaTime} from './pricingEngine.js';
-
 const MS_GIO = 3_600_000;
 const NGUONG_TANG = 0.08;
 const NGUONG_GIAM = -0.05;
@@ -15,6 +13,13 @@ const CUA_SO_DOI_GIA_GIO = 24;
 const IT_VE = 10;
 
 const so = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+const apLucLapDay = (r) => (r < 0.3 ? (-0.15 * (0.3 - r)) / 0.3 : r > 0.6 ? (0.3 * (r - 0.6)) / 0.4 : 0);
+
+function apLucThoiGian(gio, r) {
+  if (gio <= 72) return r >= 0.7 ? 0.08 : r < 0.4 ? -0.12 : 0;
+  return gio <= 168 && r < 0.3 ? -0.05 : 0;
+}
 
 /**
  * @param {{tong: unknown, conLai: unknown, gioConLai: unknown, bienDong?: {giaCu: number, giaMoi: number, thoiGian: number} | null, now: number}} p
@@ -28,7 +33,7 @@ export function goiYThoiDiemMua({tong, conLai, gioConLai, bienDong = null, now})
   if (c === 0) return null;
 
   const daBan = (t - c) / t;
-  const apLuc = deltaFill(daBan) + deltaTime(h, daBan);
+  const apLuc = apLucLapDay(daBan) + apLucThoiGian(h, daBan);
   const lyDo = [];
 
   const phanTramConLai = Math.round((c / t) * 100);

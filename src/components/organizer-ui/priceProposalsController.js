@@ -11,7 +11,6 @@ import {
   runGuarded,
 } from './pricingPanelController.js';
 import {parseStrictNumber, roundScale} from './pricingFormLogic.js';
-import {CUA_SO_TOC_DO_GIO} from '../../domain/pricingEngine.js';
 
 export {
   createDialogFocusScope,
@@ -251,7 +250,8 @@ export function normalizeProposal(khu, dx, now = Date.now()) {
     r,
     u,
     tRem,
-    soBanCuaSo: isFiniteNumber(dx.tocDoThucTe) && dx.tocDoThucTe >= 0 ? Math.round(dx.tocDoThucTe * CUA_SO_TOC_DO_GIO) : null,
+    tocDoThucTe: isFiniteNumber(dx.tocDoThucTe) ? dx.tocDoThucTe : null,
+    tocDoKyVong: isFiniteNumber(dx.tocDoKyVong) ? dx.tocDoKyVong : null,
     khung,
     hetHanLuc: dx.hetHanLuc ?? null,
     daQuaHan,

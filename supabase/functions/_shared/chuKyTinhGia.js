@@ -5,7 +5,7 @@
  *
  * Module thuần: nhận `client` kiểu supabase-js (khóa service_role). Chạy được trong Deno (Edge Function) và Node (kiểm thử).
  */
-import {computePriceProposal, ruleFromQuyTacGia} from './pricingEngine.js';
+import {computePriceProposal, gioDaMoBan, ruleFromQuyTacGia} from './pricingEngine.js';
 import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from './pricingServiceCore.js';
 import {layNguCanhDoanhThu} from './revenueGuard.js';
 
@@ -50,7 +50,7 @@ export function dauVaoEngine(row) {
     hoursRemaining: row.t_rem_gio,
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
-    windowSales: row.so_ban_6h,
+    hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
     hasPendingProposal: row.co_pending === true,
   };
 }

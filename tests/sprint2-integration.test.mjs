@@ -1211,7 +1211,10 @@ test('T4: ban_nhanh đề xuất tăng giá, kết thúc PENDING hợp lệ, r�
 
   const run2 = await svc.chayDinhGiaNgay(DEMO_EVENT_ID);
   assert.equal(run2.theoKhu.length, 3);
-  for (const zone of run2.theoKhu) assertDaLuu(zone, `ban_cham, khu ${zone.khuVucId}`);
+  // VIP vẫn lấp đầy 90% nên còn đề xuất; khu giữa lấp đầy 65% và chỉ chậm nhẹ, giá mục tiêu lệch chưa tới một bước giá
+  // nên giữ giá; khu Phổ thông ế hẳn trong 6 giờ qua nên giảm.
+  const luuLai = run2.theoKhu.filter((k) => k.ketQua === 'DA_LUU');
+  assert.equal(luuLai.length, 2);
   const economyDown = run2.theoKhu.find((k) => k.khuVucId === ECONOMY_KHU_ID);
   assert.equal(economyDown.giaHienTai, ECONOMY_SEED_PRICE);
   assert.ok(
@@ -1225,10 +1228,10 @@ test('T4: ban_nhanh đề xuất tăng giá, kết thúc PENDING hợp lệ, r�
   const restoreNow = advanceDateNow(121 * 60_000);
   try {
     const expired = await svc.hetHanDeXuat(DEMO_EVENT_ID);
-    assert.equal(expired.soLuong, 3);
+    assert.equal(expired.soLuong, 2);
     assert.deepEqual(
       [...expired.deXuatHetHan].sort((a, b) => a - b),
-      run2.theoKhu.map((z) => z.deXuatId).sort((a, b) => a - b),
+      luuLai.map((z) => z.deXuatId).sort((a, b) => a - b),
     );
   } finally {
     restoreNow();

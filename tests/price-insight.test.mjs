@@ -12,30 +12,34 @@ import {
 
 const gan = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
+const KHUNG = {giaSan: 700_000, giaTran: 1_500_000};
+
 test('giaiThichYeuTo khớp ví dụ 1 trong tài liệu bài toán (VIP A)', () => {
-  const kq = giaiThichYeuTo({r: 0.775, u: 1.6, tRem: 96, giaGoc: 1_500_000});
+  const kq = giaiThichYeuTo({r: 0.775, u: 1.6, tRem: 96, giaGoc: 1_500_000, giaSan: 1_200_000, giaTran: 2_000_000});
   assert.equal(kq.duDuLieu, true);
-  gan(kq.yeuTo[0].delta, 0.13125);
-  gan(kq.yeuTo[1].delta, 0.06);
-  assert.equal(kq.yeuTo[2].delta, 0);
-  gan(kq.tong, 0.19125);
-  gan(kq.giaTho, 1_786_875, 1e-4);
-  assert.deepEqual(kq.yeuTo.map((y) => y.huong), ['TANG', 'TANG', 'GIU']);
+  const dV = Math.log2(1.6) / 2;
+  // Đóng góp = 1,3 × (trọng số × tín hiệu) / tổng trọng số 2,75 × nửa khung trên (500.000 / 1.500.000).
+  const quy = 1.3 / 2.75 / 3;
+  gan(kq.yeuTo[0].delta, quy * 0.4375);
+  gan(kq.yeuTo[1].delta, quy * dV);
+  gan(kq.yeuTo[2].delta, quy * 0.75);
+  gan(kq.giaTho, 1_500_000 * (1 + kq.tong), 1e-4);
+  assert.deepEqual(kq.yeuTo.map((y) => y.huong), ['TANG', 'TANG', 'TANG']);
 });
 
 test('giaiThichYeuTo: khu ế sát giờ giảm ở cả ba yếu tố', () => {
-  const kq = giaiThichYeuTo({r: 0.2, u: 0.4, tRem: 48, giaGoc: 1_000_000});
+  const kq = giaiThichYeuTo({r: 0.2, u: 0.4, tRem: 48, giaGoc: 1_000_000, ...KHUNG});
   assert.deepEqual(kq.yeuTo.map((y) => y.huong), ['GIAM', 'GIAM', 'GIAM']);
-  gan(kq.yeuTo[2].delta, -0.12);
   assert.ok(kq.tong < 0);
+  assert.ok(kq.giaTho >= KHUNG.giaSan);
 });
 
 test('giaiThichYeuTo nhân trọng số và dùng ngưỡng cấu hình', () => {
   const kq = giaiThichYeuTo({
-    r: 0.5, u: 1, tRem: 200, nguongThap: 0.4, nguongCao: 0.45, trongSoLapDay: 0.5,
+    r: 0.5, u: 1, tRem: 200, nguongThap: 0.4, nguongCao: 0.45, trongSoLapDay: 0.5, giaGoc: 1_000_000, ...KHUNG,
   });
-  // r=0,5 > ngưỡng cao 0,45: 0,30 * 0,05 / 0,55, nhân trọng số 0,5
-  gan(kq.yeuTo[0].delta, 0.5 * ((0.3 * 0.05) / 0.55));
+  // r=0,5 > ngưỡng cao 0,45: dF = 0,05 / 0,55; trọng số 0,5 trên tổng 1,5; nửa khung trên 50%.
+  gan(kq.yeuTo[0].delta, ((1.3 * 0.5 * (0.05 / 0.55)) / 1.5) * 0.5);
 });
 
 test('giaiThichYeuTo: u = 0 nói là chưa bán được vé, không viết "bằng 0 lần"', () => {
@@ -177,13 +181,14 @@ test('PriceTimelineChart: chưa đổi giá thì nói rõ và không có bảng'
 
 test('ProposalExplain: hiện đóng góp ba yếu tố và bốn bước từ giá đang bán đến giá đề xuất', async () => {
   const Explain = await loadComponent('src/components/organizer-ui/ProposalExplain.tsx', 'ProposalExplain');
-  const row = {gia_goc: 1_500_000, nguong_thap: 0.3, nguong_cao: 0.6, trong_so_lap_day: 1, trong_so_toc_do: 1, trong_so_thoi_gian: 1, n_total: 200, n_sold: 150, n_hold: 10};
+  const row = {gia_goc: 1_500_000, gia_san: 1_200_000, gia_tran: 2_000_000, nguong_thap: 0.3, nguong_cao: 0.6, trong_so_lap_day: 1, trong_so_toc_do: 1, trong_so_thoi_gian: 1, n_total: 200, n_sold: 150, n_hold: 10};
   const html = renderToStaticMarkup(
     React.createElement(Explain, {r: 0.775, u: 1.6, tRem: 96, giaHienHanh: 1_500_000, giaDeXuat: 1_790_000, row}),
   );
   assert.match(html, /Mức lấp đầy/);
-  assert.match(html, /\+13,1%/);
-  assert.match(html, /\+6%/);
+  assert.match(html, /\+6,9%/);
+  assert.match(html, /\+5,3%/);
+  assert.match(html, /\+11,8%/);
   assert.match(html, /Từ giá hiện tại đến giá đề xuất/);
   assert.match(html, /Giá đang bán/);
   assert.match(html, /Hệ thống muốn giá về/);
@@ -205,88 +210,79 @@ test('ProposalExplain: hết vé trống hoặc thiếu dòng số liệu vẫn 
   assert.match(thieu, /Vì sao hệ thống đề xuất giá này/);
 });
 
-test('kePhachDeXuatGia: giá thô -25% so với giá gốc nhưng đề xuất chỉ -5% vì biên độ mỗi chu kỳ', () => {
-  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 744.6, giaGoc: 1_800_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 1_800_000, giaDeXuat: 1_710_000, giaGoc: 1_800_000, bienDo: 0.05, giaSan: 1_260_000, giaTran: 2_070_000, giaiThich});
+const keDong = ({giaHienHanh, giaDeXuat, giaGoc, giaSan, giaTran, bienDo = 0.2, buocNhay, soLieu = {r: 0, u: 0, tRem: 742.6}}) =>
+  kePhachDeXuatGia({
+    giaHienHanh, giaDeXuat, giaGoc, bienDo, giaSan, giaTran, buocNhay,
+    giaiThich: giaiThichYeuTo({...soLieu, giaGoc, giaSan, giaTran, nguongThap: 0.3, nguongCao: 0.6}),
+  });
+const noiDung = (dong, ma) => dong.find((d) => d.ma === ma).noiDung;
+
+test('kePhachDeXuatGia: muốn về sàn nhưng biên độ mỗi chu kỳ chỉ cho đổi 5%', () => {
+  const dong = keDong({giaHienHanh: 1_800_000, giaDeXuat: 1_710_000, giaGoc: 1_800_000, bienDo: 0.05, giaSan: 1_260_000, giaTran: 2_070_000});
   assert.deepEqual(dong.map((d) => d.ma), ['DANG_BAN', 'MUON', 'GIOI_HAN', 'DE_XUAT']);
   assert.match(dong[0].noiDung, /1\.800\.000 đ/);
-  assert.match(dong[1].noiDung, /1\.350\.000 đ.*−25%.*so với giá gốc.*mức lấp đầy −15%.*tốc độ bán −10%/);
+  assert.match(dong[1].noiDung, /1\.260\.000 đ.*−30%.*so với giá gốc.*mức lấp đầy −15%.*tốc độ bán −15%/);
   assert.match(dong[2].noiDung, /tối đa 5% so với giá đang bán.*1\.710\.000 đ/);
   assert.match(dong[3].noiDung, /1\.710\.000 đ \(−5% so với giá đang bán\)\. Nếu tình hình bán không đổi, các chu kỳ sau sẽ tiếp tục/);
 });
 
-test('kePhachDeXuatGia: giá thô thấp hơn giá sàn thì nói rõ giá không thể về tới mức đó', () => {
-  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 744.6, giaGoc: 2_500_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 2_500_000, giaDeXuat: 2_380_000, giaGoc: 2_500_000, bienDo: 0.05, giaSan: 2_125_000, giaTran: 2_875_000, giaiThich});
-  assert.match(dong[1].noiDung, /1\.875\.000 đ/);
-  assert.match(dong[2].noiDung, /Giá sàn của khu là 2\.125\.000 đ.*không thể về tới 1\.875\.000 đ/);
-  assert.match(dong[3].noiDung, /Giá sẽ dừng ở giới hạn của khu/);
+test('kePhachDeXuatGia: trong biên độ thì nói rõ giá được chỉnh từ từ, một nửa quãng đường', () => {
+  const dong = keDong({
+    giaHienHanh: 1_000_000, giaDeXuat: 940_000, giaGoc: 1_000_000, giaSan: 700_000, giaTran: 1_500_000, buocNhay: 10_000,
+    soLieu: {r: 0.1, u: 1, tRem: 400},
+  });
+  assert.match(noiDung(dong, 'GIOI_HAN'), /một nửa quãng đường.*940\.000 đ/);
+  assert.match(noiDung(dong, 'DE_XUAT'), /các chu kỳ sau sẽ tiếp tục/);
 });
 
-test('kePhachDeXuatGia: đề xuất bằng giá thô thì không có giới hạn nào chặn; dữ liệu thiếu thì null', () => {
-  const giaiThich = giaiThichYeuTo({r: 0.1, u: 1, tRem: 400, giaGoc: 1_000_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 1_000_000, giaDeXuat: giaiThich.giaTho, giaGoc: 1_000_000, bienDo: 0.2, giaSan: 700_000, giaTran: 1_500_000, giaiThich});
-  assert.match(dong[2].noiDung, /Không có giới hạn nào chặn thêm/);
-  assert.equal(kePhachDeXuatGia({giaHienHanh: null, giaDeXuat: 1, giaiThich}), null);
+test('kePhachDeXuatGia: còn cách mục tiêu một bước thì không có giới hạn nào chặn; dữ liệu thiếu thì null', () => {
+  const dong = keDong({
+    giaHienHanh: 880_000, giaDeXuat: 870_000, giaGoc: 1_000_000, giaSan: 700_000, giaTran: 1_500_000, buocNhay: 10_000,
+    soLieu: {r: 0.1, u: 1, tRem: 400},
+  });
+  assert.match(noiDung(dong, 'GIOI_HAN'), /Không có giới hạn nào chặn thêm/);
+  assert.equal(kePhachDeXuatGia({giaHienHanh: null, giaDeXuat: 1}), null);
 });
 
-test('kePhachDeXuatGia: sàn quyết định giá cuối thì không được nói "tối đa X%" khi mức đổi thực tế nhỏ hơn X%', () => {
-  // Giá thô 487.500 đ; biên độ 20% cho phép xuống 520.000 đ nhưng sàn 620.000 đ nâng giá cuối lên 620.000 đ (−4,62%).
-  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 744.6, giaGoc: 650_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 650_000, giaDeXuat: 620_000, giaGoc: 650_000, bienDo: 0.2, giaSan: 620_000, giaTran: 800_000, giaiThich});
-  const gioiHan = dong.find((d) => d.ma === 'GIOI_HAN').noiDung;
-  assert.match(gioiHan, /Giá sàn của khu là 620\.000 đ/);
-  assert.doesNotMatch(gioiHan, /tối đa 20%/);
-  assert.match(dong.find((d) => d.ma === 'DE_XUAT').noiDung, /620\.000 đ \(−4,6% so với giá đang bán\)\. Giá sẽ dừng ở giới hạn của khu/);
+test('kePhachDeXuatGia: giá đang bán dưới sàn (BTC vừa nâng sàn) thì lý do là giá sàn', () => {
+  const dong = keDong({giaHienHanh: 2_000_000, giaDeXuat: 2_125_000, giaGoc: 2_500_000, giaSan: 2_125_000, giaTran: 2_875_000, buocNhay: 5_000});
+  assert.match(noiDung(dong, 'GIOI_HAN'), /Giá sàn của khu là 2\.125\.000 đ/);
+  assert.match(noiDung(dong, 'DE_XUAT'), /Giá sẽ dừng ở giới hạn của khu/);
 });
 
-test('kePhachDeXuatGia: biên độ vẫn là lý do khi nó quyết định giá cuối và sàn nằm xa hơn', () => {
-  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 744.6, giaGoc: 650_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 650_000, giaDeXuat: 520_000, giaGoc: 650_000, bienDo: 0.2, giaSan: 400_000, giaTran: 800_000, giaiThich});
-  assert.match(dong.find((d) => d.ma === 'GIOI_HAN').noiDung, /tối đa 20% so với giá đang bán.*520\.000 đ/);
+test('kePhachDeXuatGia: biên độ là lý do khi nó quyết định giá cuối và sàn nằm xa hơn', () => {
+  const dong = keDong({giaHienHanh: 650_000, giaDeXuat: 520_000, giaGoc: 650_000, giaSan: 300_000, giaTran: 800_000});
+  assert.match(noiDung(dong, 'GIOI_HAN'), /tối đa 20% so với giá đang bán.*520\.000 đ/);
 });
 
-test('kePhachDeXuatGia: đề xuất nhỏ hơn giới hạn hiện tại mà không có sàn/trần chặn thì nói rõ cấu hình đã khác, không nói "chỉ đổi tới" do biên độ', () => {
-  // Biên độ hiện tại 20% cho phép xuống 520.000 đ, sàn 455.000 đ không chạm, nhưng đề xuất chỉ 620.000 đ (−4,62%).
-  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 742.6, giaGoc: 650_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 650_000, giaDeXuat: 620_000, giaGoc: 650_000, bienDo: 0.2, giaSan: 455_000, giaTran: 975_000, buocNhay: 5_000, giaiThich});
-  const gioiHan = dong.find((d) => d.ma === 'GIOI_HAN').noiDung;
-  assert.match(gioiHan, /nhỏ hơn giới hạn hiện tại là tối đa 20% mỗi chu kỳ/);
-  assert.match(gioiHan, /tính khi cấu hình còn khác/);
-  assert.doesNotMatch(gioiHan, /nên lần này chỉ đổi tới/);
-  assert.match(dong.find((d) => d.ma === 'DE_XUAT').noiDung, /Các chu kỳ sau sẽ tính lại theo cấu hình hiện tại/);
+test('kePhachDeXuatGia: đề xuất khác mức tính theo số liệu hiện tại thì nói rõ, không đổ cho biên độ', () => {
+  const dong = keDong({giaHienHanh: 650_000, giaDeXuat: 620_000, giaGoc: 650_000, giaSan: 455_000, giaTran: 975_000, buocNhay: 5_000});
+  assert.match(noiDung(dong, 'GIOI_HAN'), /khác mức tính theo số liệu và cấu hình hiện tại/);
+  assert.doesNotMatch(noiDung(dong, 'GIOI_HAN'), /tối đa 20%/);
+  assert.match(noiDung(dong, 'DE_XUAT'), /Các chu kỳ sau sẽ tính lại theo cấu hình hiện tại/);
 });
 
 test('kePhachDeXuatGia: sai lệch do làm tròn theo bước giá không bị coi là cấu hình khác', () => {
-  // 20% của 650.000 là 130.000 → 520.000 đ; đề xuất 525.000 đ (làm tròn theo bước 25.000) vẫn là do biên độ.
-  const giaiThich = giaiThichYeuTo({r: 0, u: 0, tRem: 742.6, giaGoc: 650_000, nguongThap: 0.3, nguongCao: 0.6});
-  const dong = kePhachDeXuatGia({giaHienHanh: 650_000, giaDeXuat: 525_000, giaGoc: 650_000, bienDo: 0.2, giaSan: 455_000, giaTran: 975_000, buocNhay: 25_000, giaiThich});
-  const gioiHan = dong.find((d) => d.ma === 'GIOI_HAN').noiDung;
-  assert.match(gioiHan, /tối đa 20% so với giá đang bán.*525\.000 đ/);
-  assert.doesNotMatch(gioiHan, /cấu hình còn khác/);
+  const dong = keDong({giaHienHanh: 650_000, giaDeXuat: 525_000, giaGoc: 650_000, giaSan: 300_000, giaTran: 975_000, buocNhay: 25_000});
+  assert.match(noiDung(dong, 'GIOI_HAN'), /tối đa 20% so với giá đang bán.*525\.000 đ/);
+  assert.doesNotMatch(noiDung(dong, 'GIOI_HAN'), /cấu hình hiện tại/);
 });
 
 test('kePhachDeXuatGia: đề xuất giảm nhưng số liệu hiện tại muốn tăng thì báo lệch, không giải thích bằng biên độ', () => {
-  // r=1, u cao, còn nhiều thời gian: hệ thống muốn giá cao hơn giá gốc (khoảng +5%), trong khi đề xuất cũ là -20%.
-  const giaiThich = giaiThichYeuTo({r: 0.7, u: 0.5, tRem: 700, giaGoc: 300_000, nguongThap: 0.3, nguongCao: 0.6});
-  assert.ok(giaiThich.giaTho > 300_000, 'giá hệ thống muốn phải cao hơn giá đang bán');
-  const dong = kePhachDeXuatGia({giaHienHanh: 300_000, giaDeXuat: 240_000, giaGoc: 300_000, bienDo: 0.2, giaSan: 150_000, giaTran: 450_000, giaiThich});
+  const dong = keDong({
+    giaHienHanh: 300_000, giaDeXuat: 240_000, giaGoc: 300_000, giaSan: 150_000, giaTran: 450_000,
+    soLieu: {r: 0.9, u: 0.8, tRem: 700},
+  });
   assert.deepEqual(dong.map((d) => d.ma), ['DANG_BAN', 'MUON', 'LECH_SO_LIEU', 'DE_XUAT']);
   assert.match(dong[2].noiDung, /giảm giá.*cao hơn giá đang bán.*từ chối/);
 });
 
-test('giaiThichYeuTo: tốc độ bán chạm trần thì nói rõ; mẫu nhỏ (<3 vé) thì Δv = 0 và giải thích vì sao', () => {
-  const nhanh = giaiThichYeuTo({r: 0.2, u: 19.83, tRem: 600, giaGoc: 300000, soBanCuaSo: 12});
-  const tocDo = nhanh.yeuTo.find((y) => y.ma === 'TOC_DO');
-  assert.equal(tocDo.delta, 0.2);
-  assert.match(tocDo.giaiThich, /gấp 19,8 lần kỳ vọng, đã đạt mức tăng tối đa/);
+test('giaiThichYeuTo: mẫu nhỏ thì nói ảnh hưởng được giảm bớt; mới mở bán thì chưa coi là bán chậm', () => {
+  const it = giaiThichYeuTo({r: 0.2, u: 1.2, tRem: 600, giaGoc: 300_000, giaSan: 210_000, giaTran: 450_000, tocDoThucTe: 2 / 6, tocDoKyVong: 20 / 72});
+  assert.match(it.yeuTo[1].giaiThich, /Mới có 2 vé trong 6 giờ gần nhất nên ảnh hưởng được giảm bớt/);
 
-  const it = giaiThichYeuTo({r: 0.2, u: 3.6, tRem: 600, giaGoc: 300000, soBanCuaSo: 2});
-  const tocDoIt = it.yeuTo.find((y) => y.ma === 'TOC_DO');
-  assert.equal(tocDoIt.delta, 0);
-  assert.equal(tocDoIt.huong, 'GIU');
-  assert.match(tocDoIt.giaiThich, /Mới bán 2 vé trong 6 giờ gần nhất, chưa đủ 3 vé/);
-
-  const khongBiet = giaiThichYeuTo({r: 0.2, u: 3.6, tRem: 600, giaGoc: 300000});
-  assert.equal(khongBiet.yeuTo.find((y) => y.ma === 'TOC_DO').delta, 0.2, 'không có số vé trong cửa sổ thì giữ hành vi cũ');
+  const moiMo = giaiThichYeuTo({r: 0, u: 0, tRem: 600, giaGoc: 300_000, giaSan: 210_000, giaTran: 450_000, gioDaMo: 0, tongGioBan: 600});
+  assert.equal(moiMo.tong, 0);
+  assert.match(moiMo.yeuTo[1].giaiThich, /Mới mở bán nên chưa coi là bán chậm/);
+  assert.match(moiMo.yeuTo[0].giaiThich, /chưa kéo giá xuống/);
 });

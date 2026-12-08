@@ -2,6 +2,7 @@ import {useMemo} from 'react';
 import type {SoLieuDinhGiaRow} from '../../services/pricingService';
 import {THANG_YEU_TO_TOI_DA, dinhDangPhanTram, giaiThichYeuTo, kePhachDeXuatGia} from '../../domain/priceInsight.js';
 import type {YeuToGia} from '../../domain/priceInsight';
+import {gioDaMoBan} from '../../domain/pricingEngine.js';
 import {IconArrowDown, IconArrowUp} from './OrganizerIcons';
 
 export type ProposalExplainProps = {
@@ -11,8 +12,10 @@ export type ProposalExplainProps = {
   tRem: number | null;
   giaHienHanh: number | null;
   giaDeXuat: number | null;
-  /** Số vé bán trong cửa sổ đo tốc độ (6 giờ) lúc đề xuất; ít hơn 3 thì tốc độ bán không dùng để tăng giá. */
-  soBanCuaSo?: number | null;
+  /** Tốc độ bán thực tế, kỳ vọng (vé/giờ) và thời điểm lúc đề xuất được tạo. */
+  tocDoThucTe?: number | null;
+  tocDoKyVong?: number | null;
+  thoiGianDeXuat?: string | null;
   /** Dòng số liệu hiện tại của khu (ngưỡng, trọng số, số vé); thiếu thì dùng mặc định và bỏ phần doanh thu. */
   row: SoLieuDinhGiaRow | null;
 };
@@ -35,22 +38,29 @@ function Thanh({yeuTo}: {yeuTo: YeuToGia}) {
 }
 
 /** Giải thích "vì sao đề xuất này" (đóng góp ba yếu tố) và tác động doanh thu nếu duyệt so với giữ giá. */
-export function ProposalExplain({r, u, tRem, soBanCuaSo = null, giaHienHanh, giaDeXuat, row}: ProposalExplainProps) {
+export function ProposalExplain({
+  r, u, tRem, tocDoThucTe = null, tocDoKyVong = null, thoiGianDeXuat = null, giaHienHanh, giaDeXuat, row,
+}: ProposalExplainProps) {
   const giaiThich = useMemo(
     () =>
       giaiThichYeuTo({
         r,
         u,
         tRem,
-        soBanCuaSo,
+        tocDoThucTe,
+        tocDoKyVong,
+        gioDaMo: gioDaMoBan(row?.thoi_gian_mo_ban, thoiGianDeXuat),
+        tongGioBan: row?.tong_gio_mo_ban,
         giaGoc: row?.gia_goc,
+        giaSan: row?.gia_san,
+        giaTran: row?.gia_tran,
         nguongThap: row?.nguong_thap,
         nguongCao: row?.nguong_cao,
         trongSoLapDay: row?.trong_so_lap_day,
         trongSoTocDo: row?.trong_so_toc_do,
         trongSoThoiGian: row?.trong_so_thoi_gian,
       }),
-    [r, u, tRem, soBanCuaSo, row],
+    [r, u, tRem, tocDoThucTe, tocDoKyVong, thoiGianDeXuat, row],
   );
   const kePhach = useMemo(
     () =>

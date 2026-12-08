@@ -1,7 +1,10 @@
 /**
- * Engine định giá động thuần (Sprint 2, FR-T4-04), mô hình 5 bước theo
- * .multiagent/briefs/sprint2-spec.md mục 2. Không I/O, không đọc môi trường,
- * không sửa đầu vào. Dùng chung cho RPC, chế độ mock và script chu kỳ giá.
+ * Engine định giá động thuần (Sprint 2, FR-T4-04) theo .multiagent/briefs/sprint2-spec.md mục 2.
+ * Không I/O, không đọc môi trường, không sửa đầu vào. Dùng chung cho RPC, chế độ mock và script chu kỳ giá.
+ *
+ * Ý tưởng: ba tín hiệu (lấp đầy, tốc độ bán, thời gian) gộp thành chỉ số nhu cầu D ∈ [−1, 1], rồi ánh xạ vào
+ * khung của khu: D = −1 là giá sàn, D = 0 là giá gốc, D = +1 là giá trần. Mỗi chu kỳ giá chỉ đi một phần quãng
+ * đường từ giá đang bán tới giá mục tiêu.
  */
 
 export const PRICING_DEFAULTS = Object.freeze({
@@ -14,15 +17,20 @@ export const PRICING_DEFAULTS = Object.freeze({
   wTime: 1,
 });
 
-/** Cửa sổ đo tốc độ bán thực tế (giờ) và số vé tối thiểu trong cửa sổ để tốc độ bán được dùng để TĂNG giá. */
+/** Cửa sổ đo tốc độ bán thực tế (giờ). */
 export const CUA_SO_TOC_DO_GIO = 6;
-export const MAU_TOI_THIEU_DE_TANG_GIA = 3;
+/** Số vé "ảo" cộng vào cả thực tế lẫn kỳ vọng, kéo tỉ lệ tốc độ về 1 khi mẫu còn nhỏ. */
+export const HE_SO_MAU_N0 = 3;
+/** Mỗi chu kỳ đi được bao nhiêu phần quãng đường từ giá đang bán tới giá mục tiêu. */
+export const HE_SO_BAM = 0.5;
+/** Khuếch đại chỉ số nhu cầu để giá chạm được sàn/trần khi tín hiệu rất mạnh (lấp đầy 100% hiếm khi trùng tốc độ gấp 4). */
+export const HE_SO_KHUECH_DAI = 1.3;
 
 // Các mốc không có cột trong QUY_TAC_GIA: dùng hằng số của spec.
 const TIME_NEAR_HOURS = 72;
 const TIME_FAR_HOURS = 168;
-const TIME_NEAR_HIGH_FILL = 0.7;
-const TIME_NEAR_LOW_FILL = 0.4;
+const TIME_MID_FILL = 0.55;
+const TIME_HALF_BAND = 0.15;
 const EPS = 1e-9;
 const MAX_CHANGE_TOLERANCE = 1e-6;
 
@@ -82,35 +90,112 @@ export function fillRate(totalSeats, soldSeats, heldSeats = 0) {
   return clamp((sold + 0.5 * held) / total, 0, 1);
 }
 
-/** Δr theo ngưỡng cấu hình: r<low → -0,15·(low-r)/low; low≤r≤high → 0; r>high → +0,30·(r-high)/(1-high). */
-export function deltaFill(r, lowFill = PRICING_DEFAULTS.lowFill, highFill = PRICING_DEFAULTS.highFill) {
-  if (r < lowFill) return (-0.15 * (lowFill - r)) / lowFill;
-  if (r > highFill) return (0.3 * (r - highFill)) / (1 - highFill);
+/**
+ * Tín hiệu lấp đầy dF ∈ [−1, 1]. Ngưỡng thấp tăng dần theo tiến độ bán (tienDo = giờ đã mở bán / tổng giờ bán), để
+ * sự kiện bán đúng nhịp ở giai đoạn đầu không bị coi là ế. r > ngưỡng cao → dương, tối đa 1 khi hết vé.
+ */
+export function deltaFill(r, lowFill = PRICING_DEFAULTS.lowFill, highFill = PRICING_DEFAULTS.highFill, tienDo = 1) {
+  const lowNow = lowFill * clamp(tienDo, 0, 1);
+  if (r < lowNow) return -(lowNow - r) / lowFill;
+  if (r > highFill) return (r - highFill) / (1 - highFill);
   return 0;
 }
 
-/** Δv = clamp(0,10 × (u − 1), −0,10, +0,20). */
+/** Tỉ lệ tốc độ đã làm mượt u* = (A + n0) / (E + n0), A và E là số vé bán thực tế và kỳ vọng trong cửa sổ đo. */
+export function tocDoLamMuot(actualVelocity, targetVelocity) {
+  return (actualVelocity * CUA_SO_TOC_DO_GIO + HE_SO_MAU_N0) / (targetVelocity * CUA_SO_TOC_DO_GIO + HE_SO_MAU_N0);
+}
+
+/** Tín hiệu tốc độ dV = clamp(log2(u*) / 2, −1, 1): bán gấp đôi và bán một nửa lệch nhau như nhau. */
 export function deltaVelocity(u) {
-  return clamp(0.1 * (u - 1), -0.1, 0.2);
+  if (!(u > 0)) return -1;
+  return clamp(Math.log2(u) / 2, -1, 1);
 }
 
-/** Δt: T≤72 và r≥0,70 → +0,08; T≤72 và r<0,40 → −0,12; 72<T≤168 và r<0,30 → −0,05; còn lại 0. */
-export function deltaTime(hoursRemaining, r) {
-  if (hoursRemaining <= TIME_NEAR_HOURS) {
-    if (r >= TIME_NEAR_HIGH_FILL) return 0.08;
-    if (r < TIME_NEAR_LOW_FILL) return -0.12;
-    return 0;
-  }
-  if (hoursRemaining <= TIME_FAR_HOURS && r < 0.3) return -0.05;
-  return 0;
+/** Độ gần giờ diễn κ ∈ [0, 1]: 0 khi còn từ 168 giờ trở lên, 1 khi còn từ 72 giờ trở xuống, tuyến tính ở giữa. */
+export function doGanSuKien(hoursRemaining) {
+  return clamp((TIME_FAR_HOURS - hoursRemaining) / (TIME_FAR_HOURS - TIME_NEAR_HOURS), 0, 1);
+}
+
+/** Tín hiệu khi sát giờ ∈ [−1, 1]: −1 khi lấp đầy ≤ 40%, +1 khi ≥ 70%, liên tục ở giữa. */
+export function deltaTime(r) {
+  return clamp((r - TIME_MID_FILL) / TIME_HALF_BAND, -1, 1);
+}
+
+/**
+ * Gộp ba tín hiệu thành chỉ số nhu cầu. Là trung bình có trọng số (không phải tổng) nên hai tín hiệu cùng chiều không
+ * cộng dồn. Trọng số thời gian được nhân κ nên xa giờ diễn nó không làm loãng hai tín hiệu kia.
+ * Khi mới mở bán (ρ = giờ đã mở / 12 < 1) các tín hiệu ÂM được giảm theo ρ: chưa ai kịp mua không có nghĩa là ế.
+ * Thiếu hoursSinceOpen thì coi như đã bán đủ lâu (ρ = 1, ngưỡng thấp đầy đủ).
+ *
+ * @returns {{fill: number, velocity: number, time: number, timeWeight: number, demandIndex: number,
+ *   contributions: {fill: number, velocity: number, time: number}}} contributions cộng lại đúng bằng demandIndex
+ */
+export function phanTichNhuCau({r, uSmoothed, hoursRemaining, hoursSinceOpen = null, saleHours = null,
+  lowFill = PRICING_DEFAULTS.lowFill, highFill = PRICING_DEFAULTS.highFill,
+  wFill = PRICING_DEFAULTS.wFill, wVelocity = PRICING_DEFAULTS.wVelocity, wTime = PRICING_DEFAULTS.wTime}) {
+  const known = Number.isFinite(hoursSinceOpen);
+  const rho = known ? clamp(hoursSinceOpen / (2 * CUA_SO_TOC_DO_GIO), 0, 1) : 1;
+  const tienDo = known && saleHours > 0 ? clamp(hoursSinceOpen / saleHours, 0, 1) : 1;
+  const ramp = (d) => (d < 0 ? d * rho : d);
+
+  const fill = ramp(deltaFill(r, lowFill, highFill, tienDo));
+  const velocity = uSmoothed === null ? 0 : ramp(deltaVelocity(uSmoothed));
+  const kappa = doGanSuKien(hoursRemaining);
+  const time = kappa > 0 ? ramp(deltaTime(r)) : 0;
+  const timeWeight = wTime * kappa;
+
+  const weightSum = wFill + wVelocity + timeWeight;
+  // Tổng trọng số tràn số thì để NaN cho engine báo TRAN_SO_KHI_TINH thay vì lặng lẽ coi là nhu cầu trung tính.
+  const k = !Number.isFinite(weightSum) ? NaN : weightSum > 0 ? HE_SO_KHUECH_DAI / weightSum : 0;
+  const parts = {fill: k * wFill * fill, velocity: k * wVelocity * velocity, time: k * timeWeight * time};
+  const sum = parts.fill + parts.velocity + parts.time;
+  const demandIndex = clamp(sum, -1, 1);
+  const scale = sum !== 0 ? demandIndex / sum : 1;
+  return {
+    fill,
+    velocity,
+    time,
+    timeWeight,
+    demandIndex,
+    contributions: {fill: parts.fill * scale, velocity: parts.velocity * scale, time: parts.time * scale},
+  };
+}
+
+/** Giá mục tiêu trong khung: D = −1 → sàn, D = 0 → giá gốc, D = +1 → trần. */
+export function giaTheoNhuCau(demandIndex, floor, basePrice, ceiling) {
+  return demandIndex >= 0 ? basePrice + (ceiling - basePrice) * demandIndex : basePrice + (basePrice - floor) * demandIndex;
+}
+
+/**
+ * Quãng giá đi trong một chu kỳ: một nửa khoảng cách tới giá mục tiêu; khi khoảng cách từ một bước giá trở lên thì đi
+ * ít nhất một bước (nếu không, làm tròn sẽ giữ giá lại cách sàn đúng một bước). Khoảng cách dưới một bước thì không
+ * đổi giá, để nhiễu nhỏ của số liệu không làm giá rung qua lại.
+ */
+export function buocVeMucTieu(currentPrice, targetPrice, step) {
+  const gap = targetPrice - currentPrice;
+  const half = HE_SO_BAM * Math.abs(gap);
+  const dist = step > 0 && Math.abs(gap) >= step ? Math.max(half, step) : half;
+  return currentPrice + Math.sign(gap) * dist;
+}
+
+/** Số giờ từ lúc mở bán tới thời điểm tính (không âm); null nếu thiếu hoặc sai mốc thời gian. */
+export function gioDaMoBan(thoiGianMoBan, thoiDiemTinh) {
+  const mo = typeof thoiGianMoBan === 'number' ? thoiGianMoBan : Date.parse(String(thoiGianMoBan ?? ''));
+  const tinh = typeof thoiDiemTinh === 'number' ? thoiDiemTinh : Date.parse(String(thoiDiemTinh ?? ''));
+  if (!Number.isFinite(mo) || !Number.isFinite(tinh)) return null;
+  return Math.max(0, (tinh - mo) / 3_600_000);
 }
 
 const EMPTY_INTERMEDIATE = Object.freeze({
   fillRate: null,
   u: null,
+  uSmoothed: null,
   deltaFill: null,
   deltaVelocity: null,
   deltaTime: null,
+  timeWeight: null,
+  demandIndex: null,
   deltaTotal: null,
   rawPrice: null,
   boundedPrice: null,
@@ -143,7 +228,8 @@ function overflow(warnings, partial) {
 
 /**
  * Tính đề xuất giá cho một khu vực. Thứ tự cố định, không đảo để né PriceGuard:
- * r → Δr/Δv/Δt → raw → giới hạn biên độ → làm tròn theo S (lùi vào trong biên độ nếu làm tròn đẩy vượt) → chặn sàn/trần → deadband.
+ * r, u* → D → giá mục tiêu (rawPrice, luôn trong khung) → đi một nửa quãng từ giá đang bán → giới hạn biên độ →
+ * làm tròn theo S (lùi vào trong biên độ nếu làm tròn đẩy vượt, không có bội số nào thì giữ giá) → chặn sàn/trần → deadband.
  *
  * Quy tắc cảnh báo (kể cả sàn = trần): xét trần trước. roundedPrice ≥ ceiling →
  * CHAM_GIA_TRAN; ngược lại roundedPrice ≤ floor → CHAM_GIA_SAN; còn lại BINH_THUONG.
@@ -171,8 +257,10 @@ function overflow(warnings, partial) {
  * targetVelocity = 0 là số hợp lệ, khác dữ liệu thiếu: chỉ cảnh báo, u = null, Δv = 0, vẫn tính giá.
  * Kết quả không chứa NaN/Infinity.
  * Cảnh báo: KHONG_CO_TOC_DO_KY_VONG, KHONG_CO_SO_LIEU_TOC_DO, SAN_BANG_TRAN,
- * GIA_HIEN_HANH_NGOAI_KHUNG, VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN, MAU_TOC_DO_QUA_IT (Δv > 0 bị đưa về 0 vì cửa sổ đo
- * có ít hơn MAU_TOI_THIEU_DE_TANG_GIA vé; dùng tham số windowSales).
+ * GIA_HIEN_HANH_NGOAI_KHUNG, VUOT_BIEN_DO_SAU_LAM_TRON_HOAC_CHAN.
+ *
+ * velocityRatio (nếu có) được dùng thẳng làm u*; không thì u* làm mượt từ actualVelocity và targetVelocity.
+ * hoursSinceOpen (tùy chọn) là số giờ từ lúc mở bán; tổng giờ bán suy ra từ totalSeats / targetVelocity.
  *
  * @param {object} input
  */
@@ -240,42 +328,52 @@ export function computePriceProposal(input) {
     }
   }
 
-  const im = { ...EMPTY_INTERMEDIATE, fillRate: r, u };
-  const dr = deltaFill(r, lowFill, highFill);
-  // u === null ở đây chỉ còn xảy ra khi targetVelocity === 0 (hợp lệ): Δv = 0. Thiếu dữ liệu đã bị bỏ qua ở trên.
-  let dv = u === null ? 0 : deltaVelocity(u);
-  // Mẫu quá nhỏ: bán ít hơn MAU_TOI_THIEU_DE_TANG_GIA vé trong cửa sổ đo thì tốc độ bán không đủ tin cậy để TĂNG giá
-  // (khu nhỏ hoặc khoảng bán dài làm vài vé đã đẩy u lên mức trần). Giảm giá vì bán chậm không bị chặn. Chỉ áp dụng khi
-  // người gọi cho biết số vé bán trong cửa sổ (windowSales); không có thì giữ hành vi cũ.
-  const windowSales = pickOrNull(input.windowSales);
-  if (Number.isFinite(windowSales) && windowSales < MAU_TOI_THIEU_DE_TANG_GIA && dv > 0) {
-    dv = 0;
-    warnings.push('MAU_TOC_DO_QUA_IT');
+  // u === null ở đây chỉ còn xảy ra khi targetVelocity === 0 (hợp lệ): dV = 0. Thiếu dữ liệu đã bị bỏ qua ở trên.
+  let uSmoothed = u;
+  if (vrGiven === null && u !== null) {
+    uSmoothed = tocDoLamMuot(actual, target);
+    if (!Number.isFinite(uSmoothed)) return overflow(warnings, { fillRate: r, u });
   }
-  const dt = deltaTime(hours, r);
-  Object.assign(im, { deltaFill: dr, deltaVelocity: dv, deltaTime: dt });
-  const termFill = wFill * dr;
-  const termVelocity = wVelocity * dv;
-  const termTime = wTime * dt;
-  if (![termFill, termVelocity, termTime].every(Number.isFinite)) return overflow(warnings, im);
-  const deltaTotal = termFill + termVelocity + termTime;
-  im.deltaTotal = deltaTotal;
-  if (!Number.isFinite(deltaTotal)) return overflow(warnings, im);
+  const im = { ...EMPTY_INTERMEDIATE, fillRate: r, u, uSmoothed };
 
-  const rawPrice = p0 * (1 + deltaTotal);
+  const sinceOpen = pickOrNull(input.hoursSinceOpen);
+  const nhuCau = phanTichNhuCau({
+    r,
+    uSmoothed,
+    hoursRemaining: hours,
+    hoursSinceOpen: Number.isFinite(sinceOpen) ? Math.max(0, sinceOpen) : null,
+    saleHours: target > 0 ? toNum(input.totalSeats) / target : null,
+    lowFill,
+    highFill,
+    wFill,
+    wVelocity,
+    wTime,
+  });
+  Object.assign(im, {
+    deltaFill: nhuCau.fill,
+    deltaVelocity: nhuCau.velocity,
+    deltaTime: nhuCau.time,
+    timeWeight: nhuCau.timeWeight,
+    demandIndex: nhuCau.demandIndex,
+  });
+  if (!Number.isFinite(nhuCau.demandIndex)) return overflow(warnings, im);
+
+  const rawPrice = giaTheoNhuCau(nhuCau.demandIndex, floor, p0, ceiling);
   im.rawPrice = rawPrice;
-  if (!Number.isFinite(rawPrice)) return overflow(warnings, im);
-  const boundedPrice = clamp(rawPrice, pCur * (1 - maxChange), pCur * (1 + maxChange));
+  im.deltaTotal = rawPrice / p0 - 1;
+  if (!Number.isFinite(rawPrice) || !Number.isFinite(im.deltaTotal)) return overflow(warnings, im);
+  const bienTren = pCur * (1 + maxChange);
+  const bienDuoi = pCur * (1 - maxChange);
+  const boundedPrice = clamp(buocVeMucTieu(pCur, rawPrice, step), bienDuoi, bienTren);
   im.boundedPrice = boundedPrice;
   if (!Number.isFinite(boundedPrice)) return overflow(warnings, im);
   // Làm tròn theo S có thể đẩy giá vượt biên độ (vd. 290.000 đ, trần 348.000 đ, S = 5.000 → 350.000 đ = +20,69%) và PriceGuard
-  // sẽ chặn đề xuất đó lặp mỗi chu kỳ. Khi đó lùi về bội số của S gần nhất NẰM TRONG biên độ (345.000 đ). Ca không vượt biên độ
-  // giữ nguyên kết quả cũ; ca vượt do sàn/trần (bước chặn bên dưới) không bị đụng tới.
+  // sẽ chặn đề xuất đó lặp mỗi chu kỳ. Khi đó lùi về bội số của S gần nhất NẰM TRONG biên độ (345.000 đ). Biên độ hẹp hơn
+  // bước giá (không có bội số nào bên trong) thì giữ giá. Ca vượt do sàn/trần (bước chặn bên dưới) không bị đụng tới.
   let roundedPrice = Math.round(boundedPrice / step) * step;
-  const bienTren = pCur * (1 + maxChange);
-  const bienDuoi = pCur * (1 - maxChange);
   if (roundedPrice > bienTren + MAX_CHANGE_TOLERANCE) roundedPrice = Math.floor(bienTren / step + EPS) * step;
   else if (roundedPrice < bienDuoi - MAX_CHANGE_TOLERANCE) roundedPrice = Math.ceil(bienDuoi / step - EPS) * step;
+  if (roundedPrice > bienTren + MAX_CHANGE_TOLERANCE || roundedPrice < bienDuoi - MAX_CHANGE_TOLERANCE) roundedPrice = pCur;
   im.roundedPrice = roundedPrice;
   if (!Number.isFinite(roundedPrice)) return overflow(warnings, im);
   const proposedPrice = clamp(roundedPrice, floor, ceiling);

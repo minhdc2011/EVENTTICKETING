@@ -16,7 +16,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {runtimeConfig} from '../config/runtime';
 import type {Database} from '../types/database.types';
 import {requireSupabaseClient} from './supabaseClient';
-import {computePriceProposal, ruleFromQuyTacGia} from '../domain/pricingEngine.js';
+import {computePriceProposal, gioDaMoBan, ruleFromQuyTacGia} from '../domain/pricingEngine.js';
 import {layNguCanhDoanhThu} from '../domain/revenueGuard.js';
 import {gomBienDongTheoKhu, type BienDongCongKhai} from '../domain/priceChangeBadge.js';
 import type {
@@ -662,7 +662,7 @@ function dauVaoEngine(row: SoLieuDinhGiaRow): PricingInput {
     hoursRemaining: row.t_rem_gio,
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
-    windowSales: row.so_ban_6h,
+    hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
     hasPendingProposal: row.co_pending === true,
   };
 }

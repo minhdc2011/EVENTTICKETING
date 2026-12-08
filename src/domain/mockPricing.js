@@ -25,7 +25,7 @@
  *   quyTacGia {[khuVucId]: dòng QUY_TAC_GIA}, deXuatGia [dòng DE_XUAT_GIA], nhatKyDinhGia [dòng NHAT_KY_DINH_GIA]
  *   moPhongGhe [sổ ghi simulator], seq {quyTacGia, deXuatGia, nhatKyDinhGia, nhatKyGia}
  */
-import { computePriceProposal, fillRate, ruleFromQuyTacGia } from './pricingEngine.js';
+import { computePriceProposal, fillRate, gioDaMoBan, ruleFromQuyTacGia } from './pricingEngine.js';
 
 export const TTL_PHUT = 120;
 export const NHAN_MO_PHONG = 'MO_PHONG';
@@ -972,7 +972,7 @@ export function deXuatTuDong(state, khuVucId, now, lyDo) {
     hoursRemaining: row.t_rem_gio,
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
-    windowSales: row.so_ban_6h,
+    hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
     hasPendingProposal: row.co_pending,
   });
 
