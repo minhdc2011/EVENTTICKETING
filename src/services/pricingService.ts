@@ -18,6 +18,7 @@ import type {Database} from '../types/database.types';
 import {requireSupabaseClient} from './supabaseClient';
 import {computePriceProposal, gioDaMoBan, ruleFromQuyTacGia} from '../domain/pricingEngine.js';
 import {layNguCanhDoanhThu} from '../domain/revenueGuard.js';
+import {NHIP_MAC_DINH, docNhipBan, ganDuongCong, laMaNhip} from '../domain/duongCongBan.js';
 import {gomBienDongTheoKhu, type BienDongCongKhai} from '../domain/priceChangeBadge.js';
 import type {
   PriceProposalResult,
@@ -235,6 +236,8 @@ export type SoLieuDinhGiaRow = Omit<
   su_kien_id: number;
   /** Cờ mở bán do T2 tính theo khu/suất; null từ DB được coi là false (như COALESCE trong SQL). */
   dang_mo_ban: boolean;
+  /** Đường cong bán lũy kế (11 điểm) của sự kiện, dùng để tính tốc độ kỳ vọng. */
+  duong_cong?: number[];
 };
 
 export type SoLieuDinhGiaResult = DichVuMeta & {hang: SoLieuDinhGiaRow[]};
@@ -663,6 +666,7 @@ function dauVaoEngine(row: SoLieuDinhGiaRow): PricingInput {
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
     hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
+    salesCurve: row.duong_cong,
     hasPendingProposal: row.co_pending === true,
   };
 }
@@ -679,7 +683,7 @@ async function rpcSoLieu(client: SupabaseClient<Database>, suKienId: number): Pr
   const {data, error} = await client.rpc('lay_so_lieu_dinh_gia', {p_su_kien_id: suKienId});
   if (error) throw new PricingServiceError(error.message, error.code);
   if (!Array.isArray(data)) throw phanHoiKhongHopLe('lay_so_lieu_dinh_gia');
-  return data.map(thuHepHang);
+  return ganDuongCong(data.map(thuHepHang), await docNhipBan(client as unknown as RpcNguLieu, suKienId));
 }
 
 async function rpcHetHan(client: SupabaseClient<Database>, suKienId: number): Promise<HetHanThat> {
@@ -1585,4 +1589,37 @@ export async function layHoatDongSuKien(
   const {data, error} = await client.rpc('lay_hoat_dong_su_kien', {p_su_kien_id: suKienId, p_gioi_han: gioiHan});
   if (error) throw new PricingServiceError(error.message, error.code);
   return {...datMeta(null), suKienId, dong: Array.isArray(data) ? data : []};
+}
+
+export type NhipBanResult = DichVuMeta & {suKienId: number; nhip: string; soVeHoc: number};
+
+/** Nhịp mua vé BTC chọn cho sự kiện và số vé thật đã dùng để học (RPC lay_nhip_ban). */
+export async function layNhipBan(suKienId: number, opts: PricingServiceOptions = {}): Promise<NhipBanResult> {
+  kiemTraSuKienId(suKienId);
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const nhip = (phien.state as {nhipBan?: Record<number, string>}).nhipBan?.[suKienId] ?? NHIP_MAC_DINH;
+    return {...datMeta(phien.meta), suKienId, nhip, soVeHoc: 0};
+  }
+  const client = layClient(opts) as unknown as RpcNguLieu;
+  const {data, error} = await client.rpc('lay_nhip_ban', {p_su_kien_id: suKienId});
+  if (error) throw new PricingServiceError(error.message, error.code);
+  const d = (data ?? {}) as Record<string, unknown>;
+  const nhip = typeof d.nhip === 'string' && laMaNhip(d.nhip) ? d.nhip : NHIP_MAC_DINH;
+  return {...datMeta(null), suKienId, nhip, soVeHoc: Number(d.soVeHoc) || 0};
+}
+
+export async function luuNhipBan(suKienId: number, nhip: string, opts: PricingServiceOptions = {}): Promise<void> {
+  kiemTraSuKienId(suKienId);
+  if (!laMaNhip(nhip)) throw new PricingServiceError('NHIP_BAN_KHONG_HOP_LE', '22023');
+  if (dungMock(opts)) {
+    const phien = moPhien(opts);
+    const cu = phien.state as typeof phien.state & {nhipBan?: Record<number, string>};
+    const moi = {...cu, nhipBan: {...cu.nhipBan, [suKienId]: nhip}};
+    luuPhien(phien, moi);
+    return;
+  }
+  const client = layClient(opts) as unknown as RpcNguLieu;
+  const {error} = await client.rpc('luu_nhip_ban', {p_su_kien_id: suKienId, p_nhip: nhip});
+  if (error) throw new PricingServiceError(error.message, error.code);
 }

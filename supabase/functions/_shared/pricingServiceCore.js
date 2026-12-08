@@ -6,7 +6,8 @@
  *     thuộc đúng phiên bản quy tắc đã dùng để tính (đọc trước + sau metrics).
  */
 
-import {fillRate} from './pricingEngine.js';
+import {docNhipBan, ganDuongCong} from './duongCongBan.js';
+import {fillRate, gioDaMoBan, kyVongTheoDuongCong} from './pricingEngine.js';
 import {hetHanLuc, toMs} from './mockPricing.js';
 import {apDungCauSach, ketHopRevenueGuard} from './revenueGuard.js';
 
@@ -650,9 +651,10 @@ export function ghepDanhSachDeXuat(rowsSoLieu, rowsDeXuat, now = Date.now()) {
 
   for (const row of rowsSoLieu ?? []) {
     const r = fillRate(row.n_total, row.n_sold, row.n_hold);
+    const kyVong = kyVongTheoDuongCong(row.duong_cong, row.v_target, row.tong_gio_mo_ban, gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh));
     const u =
       laSo(row.v_actual) && row.v_actual >= 0 && laSo(row.v_target) && row.v_target > 0
-        ? row.v_actual / row.v_target
+        ? (kyVong.tocDo > 0 ? row.v_actual / kyVong.tocDo : 1)
         : null;
     const tRem = laSo(row.t_rem_gio) ? row.t_rem_gio : null;
     const quyTac =
@@ -801,6 +803,7 @@ export async function docDanhSachDeXuatThat(client, suKienId, now) {
 
   const khuIds = soLieu.map((r) => r.khu_vuc_id);
   if (khuIds.length === 0) return {suKienId, khuVuc: []};
+  const soLieuCoDuongCong = ganDuongCong(soLieu, await docNhipBan(client, suKienId));
 
   let resDeXuat;
   try {
@@ -822,7 +825,7 @@ export async function docDanhSachDeXuatThat(client, suKienId, now) {
         ? soLieu[0].thoi_diem_tinh
         : Date.now();
 
-  return {suKienId, khuVuc: ghepDanhSachDeXuat(soLieu, rawDeXuat, mocThoiGian)};
+  return {suKienId, khuVuc: ghepDanhSachDeXuat(soLieuCoDuongCong, rawDeXuat, mocThoiGian)};
 }
 
 export async function duyetDeXuatGiaThat(client, deXuatId, params = {}) {

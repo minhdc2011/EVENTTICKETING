@@ -6,6 +6,7 @@
  * Module thuần: nhận `client` kiểu supabase-js (khóa service_role). Chạy được trong Deno (Edge Function) và Node (kiểm thử).
  */
 import {computePriceProposal, gioDaMoBan, ruleFromQuyTacGia} from './pricingEngine.js';
+import {docNhipBan, ganDuongCong} from './duongCongBan.js';
 import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from './pricingServiceCore.js';
 import {layNguCanhDoanhThu} from './revenueGuard.js';
 
@@ -51,6 +52,7 @@ export function dauVaoEngine(row) {
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
     hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
+    salesCurve: row.duong_cong,
     hasPendingProposal: row.co_pending === true,
   };
 }
@@ -183,7 +185,7 @@ export async function chayChoSuKien(client, suKienId, {bayGio = Date.now()} = {}
         const {data, error} = await client.rpc('lay_so_lieu_dinh_gia', {p_su_kien_id: id});
         if (error) throw loiRpc('lay_so_lieu_dinh_gia', error);
         if (!Array.isArray(data)) throw new Error('lay_so_lieu_dinh_gia: phản hồi không phải mảng');
-        return data.map(chuanHoaDong);
+        return ganDuongCong(data.map(chuanHoaDong), await docNhipBan(client, id));
       },
       tinh: (row) => apChuKy(computePriceProposal(dauVaoEngine(row)), row, moc, tham, bayGio),
       // Module B (Huyền): cầu đã lọc + RevenueGuard; lỗi/chưa có migration → như Sprint 2.

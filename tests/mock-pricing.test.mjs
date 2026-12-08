@@ -852,16 +852,15 @@ describe('kich ban qua engine', () => {
     const propCham = deXuatTuDong(simCham.state, 101, NOW);
     assert.equal(propCham.result.ketQua, 'DA_LUU');
     assert.ok(propCham.result.giaDeXuat < 1500000, `ban_cham giá ${propCham.result.giaDeXuat} phải < 1500000`);
-    assert.equal(propCham.result.giaDeXuat, 1390000);
+    assert.equal(propCham.result.giaDeXuat, 1430000);
 
-    // ban_deu: 35 ghế rải đều trên (NOW-10h, NOW) => 21 ghế trong cửa sổ 6h, r=0.35 (dF=0),
-    // u* = (21+3)/(10+3) = 1,85 (dV=+0,44), còn 60 giờ và r<0,40, mới mở 10 giờ (g=-0,83) => D=-0,17;
-    // mục tiêu 1.449.161, đi nửa quãng => 1470000.
+    // ban_deu: 35 ghế rải đều trên (NOW-10h, NOW) => 21 ghế trong cửa sổ 6h, r=0,35 (dF=0). Theo nhịp mặc định, tới 1/6
+    // kỳ bán đáng lẽ mới bán khoảng 25% (13 vé trong 6 giờ qua): bán nhanh hơn nhịp (dV>0) và không bị coi là ế (g=0).
     const simDeu = moPhongNhuCau(base, 1, 'ban_deu', NOW);
     assert.equal(simDeu.result.khuVuc[0].ghiMoi, 35);
     const propDeu = deXuatTuDong(simDeu.state, 101, NOW);
     assert.equal(propDeu.result.ketQua, 'DA_LUU');
-    assert.equal(propDeu.result.giaDeXuat, 1470000);
+    assert.equal(propDeu.result.giaDeXuat, 1530000);
   });
 
   it('deXuatTuDong không tạo đề xuất khi suất không mở bán hoặc quy tắc tắt', () => {

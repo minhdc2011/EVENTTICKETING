@@ -6,13 +6,14 @@
  * Số vé bán theo KỊCH BẢN (số vé mỗi ngày), KHÔNG phụ thuộc giá: cả hai đường bán cùng số vé, nên chênh lệch doanh thu
  * chỉ là chênh lệch giá. Đây là minh họa, không phải dự báo nhu cầu. Thuần tính toán, không ghi dữ liệu.
  */
-import {computePriceProposal} from './pricingEngine.js';
+import {computePriceProposal, tienDoTheoDuongCong} from './pricingEngine.js';
+import {taoDuongCong} from './duongCongBan.js';
 
-/** `he` = bội số của "tốc độ cần để vừa hết vé đúng hạn". */
+/** `he` = bội số của "lượng vé đáng lẽ phải bán theo nhịp của sự kiện để vừa hết vé đúng hạn". */
 export const KICH_BAN_TIME_LAPSE = Object.freeze([
-  {ma: 'nhanh', nhan: 'Bán nhanh', moTa: 'Bán gấp 3 lần tốc độ cần để vừa hết vé đúng hạn', he: 3},
-  {ma: 'deu', nhan: 'Bán đều', moTa: 'Bán đúng tốc độ cần để vừa hết vé đúng hạn', he: 1},
-  {ma: 'cham', nhan: 'Bán chậm', moTa: 'Bán chỉ bằng một phần tư tốc độ cần thiết', he: 0.25},
+  {ma: 'nhanh', nhan: 'Bán nhanh', moTa: 'Bán gấp 3 lần nhịp cần để vừa hết vé đúng hạn', he: 3},
+  {ma: 'deu', nhan: 'Bán đúng nhịp', moTa: 'Bán đúng nhịp cần để vừa hết vé đúng hạn', he: 1},
+  {ma: 'cham', nhan: 'Bán chậm', moTa: 'Bán chỉ bằng một phần tư nhịp cần thiết', he: 0.25},
 ]);
 
 export const SO_NGAY_MAC_DINH = 14;
@@ -28,6 +29,7 @@ const so = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v ==
  * @param {unknown} p.gioMoBan tổng số giờ mở bán; thiếu thì dùng 14 ngày
  * @param {string} p.kichBan mã trong KICH_BAN_TIME_LAPSE
  * @param {number} p.soNgay chạy tới ngày này
+ * @param {number[]} [p.duongCong] đường cong bán của sự kiện; thiếu thì dùng nhịp mặc định
  * @param {{kieu: 'DUYET_TAT_CA'} | {kieu: 'TU_DUYET', nguongPhanTram: number}} [p.cheDo]
  */
 export function chayTimeLapse(p) {
@@ -55,13 +57,14 @@ export function chayTimeLapse(p) {
   };
   for (const k of Object.keys(rule)) if (rule[k] === undefined) delete rule[k];
 
+  const duongCong = Array.isArray(p.duongCong) ? p.duongCong : taoDuongCong(null);
   const ngay = [];
   let daBanTruoc = 0;
   let giaDuyet = goc;
   let doanhThuDuyet = 0;
   let doanhThuKhong = 0;
   for (let d = 1; d <= soNgay; d += 1) {
-    const daBan = Math.min(tong, Math.round((kb.he * tong * d) / soNgayBan));
+    const daBan = Math.min(tong, Math.round(kb.he * tong * tienDoTheoDuongCong(duongCong, d / soNgayBan)));
     const banTrongNgay = daBan - daBanTruoc;
     doanhThuDuyet += banTrongNgay * giaDuyet;
     doanhThuKhong += banTrongNgay * goc;
@@ -79,6 +82,7 @@ export function chayTimeLapse(p) {
         actualVelocity: banTrongNgay / 24,
         targetVelocity: tong / gioTong,
         hoursSinceOpen: d * 24,
+        salesCurve: duongCong,
       });
       if (kq.shouldPropose && typeof kq.proposedPrice === 'number') {
         const pct = ((kq.proposedPrice - giaDuyet) / giaDuyet) * 100;

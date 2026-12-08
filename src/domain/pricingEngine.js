@@ -117,9 +117,45 @@ export function doGanSuKien(hoursRemaining) {
   return clamp((TIME_FAR_HOURS - hoursRemaining) / (TIME_FAR_HOURS - TIME_NEAR_HOURS), 0, 1);
 }
 
-/** Tín hiệu khi sát giờ ∈ [−1, 1]: −1 khi lấp đầy ≤ 40%, +1 khi ≥ 70%, liên tục ở giữa. */
-export function deltaTime(r) {
-  return clamp((r - TIME_MID_FILL) / TIME_HALF_BAND, -1, 1);
+/**
+ * Tín hiệu khi sát giờ ∈ [−1, 1]. Trên mốc 55% thì dương, đủ +1 khi lấp đầy ≥ 70%. Chiều âm đo so với mức đáng lẽ phải
+ * đạt lúc này (55% × tienDo): sự kiện mà khách quen mua sát ngày không bị giảm giá chỉ vì chưa tới lượt họ mua.
+ * Hết khoảng mở bán (tienDo = 1) thì −1 khi lấp đầy ≤ 40%.
+ */
+export function deltaTime(r, tienDo = 1) {
+  if (r >= TIME_MID_FILL) return clamp((r - TIME_MID_FILL) / TIME_HALF_BAND, 0, 1);
+  return 0 - clamp((TIME_MID_FILL * clamp(tienDo, 0, 1) - r) / TIME_HALF_BAND, 0, 1);
+}
+
+/** Tỷ lệ lũy kế của đường cong (11 điểm cách đều từ 0 tới 1) tại phần thời gian tau, nội suy tuyến tính. */
+export function tienDoTheoDuongCong(duongCong, tau) {
+  const x = clamp(tau, 0, 1) * (duongCong.length - 1);
+  const i = Math.min(Math.floor(x), duongCong.length - 2);
+  return duongCong[i] + (duongCong[i + 1] - duongCong[i]) * (x - i);
+}
+
+const laDuongCong = (d) =>
+  Array.isArray(d) && d.length >= 2 && d[0] === 0 && d[d.length - 1] === 1 &&
+  d.every((v, i) => Number.isFinite(v) && (i === 0 || v >= d[i - 1] - EPS));
+
+/**
+ * Tốc độ bán kỳ vọng trong cửa sổ đo và tiến độ kỳ vọng tại thời điểm tính, theo đường cong bán.
+ * tocDoDeu = tổng vé / tổng giờ bán (v_target của CSDL). Thiếu đường cong, giờ đã mở hoặc tổng giờ bán thì giữ
+ * cách tính "bán đều".
+ *
+ * @returns {{tocDo: number | null, tienDo: number | null}}
+ */
+export function kyVongTheoDuongCong(duongCong, tocDoDeu, tongGioBan, gioDaMo) {
+  if (!laDuongCong(duongCong) || !(tocDoDeu > 0) || !(tongGioBan > 0) || !Number.isFinite(gioDaMo)) {
+    return {tocDo: tocDoDeu, tienDo: null};
+  }
+  const den = clamp(gioDaMo / tongGioBan, 0, 1);
+  const tu = clamp((gioDaMo - CUA_SO_TOC_DO_GIO) / tongGioBan, 0, 1);
+  const tienDo = tienDoTheoDuongCong(duongCong, den);
+  const phan = tienDo - tienDoTheoDuongCong(duongCong, tu);
+  // Đã quá giờ đóng bán một cửa sổ trở lên thì không còn kỳ vọng nào để so: dùng lại tốc độ đều.
+  const tocDo = den > tu ? (tocDoDeu * tongGioBan * phan) / CUA_SO_TOC_DO_GIO : tocDoDeu;
+  return {tocDo, tienDo};
 }
 
 /**
@@ -132,17 +168,20 @@ export function deltaTime(r) {
  *   contributions: {fill: number, velocity: number, time: number}}} contributions cộng lại đúng bằng demandIndex
  */
 export function phanTichNhuCau({r, uSmoothed, hoursRemaining, hoursSinceOpen = null, saleHours = null,
-  lowFill = PRICING_DEFAULTS.lowFill, highFill = PRICING_DEFAULTS.highFill,
+  expectedProgress = null, lowFill = PRICING_DEFAULTS.lowFill, highFill = PRICING_DEFAULTS.highFill,
   wFill = PRICING_DEFAULTS.wFill, wVelocity = PRICING_DEFAULTS.wVelocity, wTime = PRICING_DEFAULTS.wTime}) {
   const known = Number.isFinite(hoursSinceOpen);
   const rho = known ? clamp(hoursSinceOpen / (2 * CUA_SO_TOC_DO_GIO), 0, 1) : 1;
-  const tienDo = known && saleHours > 0 ? clamp(hoursSinceOpen / saleHours, 0, 1) : 1;
+  // Phần số vé đáng lẽ đã bán lúc này: theo đường cong nếu có, không thì theo phần thời gian đã trôi qua.
+  const tienDo = Number.isFinite(expectedProgress)
+    ? clamp(expectedProgress, 0, 1)
+    : known && saleHours > 0 ? clamp(hoursSinceOpen / saleHours, 0, 1) : 1;
   const ramp = (d) => (d < 0 ? d * rho : d);
 
   const fill = ramp(deltaFill(r, lowFill, highFill, tienDo));
   const velocity = uSmoothed === null ? 0 : ramp(deltaVelocity(uSmoothed));
   const kappa = doGanSuKien(hoursRemaining);
-  const time = kappa > 0 ? ramp(deltaTime(r)) : 0;
+  const time = kappa > 0 ? ramp(deltaTime(r, tienDo)) : 0;
   const timeWeight = wTime * kappa;
 
   const weightSum = wFill + wVelocity + timeWeight;
@@ -261,6 +300,7 @@ function overflow(warnings, partial) {
  *
  * velocityRatio (nếu có) được dùng thẳng làm u*; không thì u* làm mượt từ actualVelocity và targetVelocity.
  * hoursSinceOpen (tùy chọn) là số giờ từ lúc mở bán; tổng giờ bán suy ra từ totalSeats / targetVelocity.
+ * salesCurve (tùy chọn) là đường cong bán lũy kế (xem duongCongBan.js); u và u* so với tốc độ kỳ vọng theo đường cong.
  *
  * @param {object} input
  */
@@ -321,8 +361,16 @@ export function computePriceProposal(input) {
     warnings.push('KHONG_CO_TOC_DO_KY_VONG');
   } else if (actual === null) {
     return skipped(['THIEU_DU_LIEU_TOC_DO'], ['KHONG_CO_SO_LIEU_TOC_DO'], { ...EMPTY_INTERMEDIATE, fillRate: r });
-  } else {
-    u = actual / target;
+  }
+
+  const sinceOpenRaw = pickOrNull(input.hoursSinceOpen);
+  const sinceOpen = Number.isFinite(sinceOpenRaw) ? Math.max(0, sinceOpenRaw) : null;
+  const saleHours = target > 0 ? toNum(input.totalSeats) / target : null;
+  // Tốc độ kỳ vọng và tiến độ kỳ vọng theo đường cong bán (không có đường cong thì là "bán đều").
+  const kyVong = kyVongTheoDuongCong(input.salesCurve, target, saleHours, sinceOpen);
+
+  if (vrGiven === null && target > 0) {
+    u = kyVong.tocDo > 0 ? actual / kyVong.tocDo : 1;
     if (!Number.isFinite(u)) {
       return overflow(warnings, { fillRate: r });
     }
@@ -331,18 +379,18 @@ export function computePriceProposal(input) {
   // u === null ở đây chỉ còn xảy ra khi targetVelocity === 0 (hợp lệ): dV = 0. Thiếu dữ liệu đã bị bỏ qua ở trên.
   let uSmoothed = u;
   if (vrGiven === null && u !== null) {
-    uSmoothed = tocDoLamMuot(actual, target);
+    uSmoothed = tocDoLamMuot(actual, kyVong.tocDo);
     if (!Number.isFinite(uSmoothed)) return overflow(warnings, { fillRate: r, u });
   }
   const im = { ...EMPTY_INTERMEDIATE, fillRate: r, u, uSmoothed };
 
-  const sinceOpen = pickOrNull(input.hoursSinceOpen);
   const nhuCau = phanTichNhuCau({
     r,
     uSmoothed,
     hoursRemaining: hours,
-    hoursSinceOpen: Number.isFinite(sinceOpen) ? Math.max(0, sinceOpen) : null,
-    saleHours: target > 0 ? toNum(input.totalSeats) / target : null,
+    hoursSinceOpen: sinceOpen,
+    saleHours,
+    expectedProgress: kyVong.tienDo,
     lowFill,
     highFill,
     wFill,

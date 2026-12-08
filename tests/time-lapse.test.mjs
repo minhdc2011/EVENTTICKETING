@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {KICH_BAN_TIME_LAPSE, SO_NGAY_TOI_DA, chayTimeLapse} from '../src/domain/timeLapse.js';
 import {computePriceProposal} from '../src/domain/pricingEngine.js';
+import {taoDuongCong} from '../src/domain/duongCongBan.js';
 
 const QUY_TAC = {
   giaGoc: 500_000, giaSan: 350_000, giaTran: 750_000, buocNhay: 5000, bienDo: 0.2, nguongThap: 0.1, nguongCao: 0.5,
@@ -54,6 +55,7 @@ test('ngày đầu khớp đúng computePriceProposal (một engine)', () => {
     rule: {basePrice: 500000, floor: 350000, ceiling: 750000, step: 5000, maxChange: 0.2, lowFill: 0.1, highFill: 0.5, wFill: 1, wVelocity: 1, wTime: 1},
     currentPrice: 500000, totalSeats: 100, soldSeats: d1.daBan, heldSeats: 0, hoursRemaining: 14 * 24 - 24,
     actualVelocity: d1.banTrongNgay / 24, targetVelocity: 100 / (14 * 24),
+    hoursSinceOpen: 24, salesCurve: taoDuongCong(null),
   });
   assert.equal(d1.deXuat.gia, ref.proposedPrice);
   assert.equal(d1.giaSauDeXuat, ref.proposedPrice);

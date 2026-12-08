@@ -65,6 +65,8 @@ export interface PricingInput {
   targetVelocity?: unknown;
   /** Số giờ từ lúc mở bán; thiếu thì coi như đã bán đủ lâu. */
   hoursSinceOpen?: unknown;
+  /** Đường cong bán lũy kế (11 điểm từ 0 tới 1); thiếu thì coi vé bán đều. */
+  salesCurve?: readonly number[] | null;
   hasPendingProposal?: boolean;
 }
 
@@ -107,13 +109,21 @@ export function deltaFill(r: number, lowFill?: number, highFill?: number, tienDo
 export function tocDoLamMuot(actualVelocity: number, targetVelocity: number): number;
 export function deltaVelocity(u: number): number;
 export function doGanSuKien(hoursRemaining: number): number;
-export function deltaTime(r: number): number;
+export function deltaTime(r: number, tienDo?: number): number;
+export function tienDoTheoDuongCong(duongCong: readonly number[], tau: number): number;
+export function kyVongTheoDuongCong(
+  duongCong: unknown,
+  tocDoDeu: number | null,
+  tongGioBan: number | null,
+  gioDaMo: number | null,
+): {tocDo: number | null; tienDo: number | null};
 export function phanTichNhuCau(input: {
   r: number;
   uSmoothed: number | null;
   hoursRemaining: number;
   hoursSinceOpen?: number | null;
   saleHours?: number | null;
+  expectedProgress?: number | null;
   lowFill?: number;
   highFill?: number;
   wFill?: number;

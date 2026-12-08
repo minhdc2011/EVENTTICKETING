@@ -26,6 +26,7 @@
  *   moPhongGhe [sổ ghi simulator], seq {quyTacGia, deXuatGia, nhatKyDinhGia, nhatKyGia}
  */
 import { computePriceProposal, fillRate, gioDaMoBan, ruleFromQuyTacGia } from './pricingEngine.js';
+import {ganDuongCong} from './duongCongBan.js';
 
 export const TTL_PHUT = 120;
 export const NHAN_MO_PHONG = 'MO_PHONG';
@@ -266,7 +267,8 @@ export function laySoLieuDinhGia(state, suKienId, now) {
     if (row) rows.push(row);
   }
   rows.sort((a, b) => a.suat_dien_id - b.suat_dien_id || a.khu_vuc_id - b.khu_vuc_id);
-  return rows;
+  // Mô phỏng không có đơn hàng thật nên chỉ có nhịp BTC chọn.
+  return ganDuongCong(rows, {nhip: state.nhipBan?.[suKienId]});
 }
 
 // ---------------------------------------------------------------- audit & TTL
@@ -973,6 +975,7 @@ export function deXuatTuDong(state, khuVucId, now, lyDo) {
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
     hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
+    salesCurve: row.duong_cong,
     hasPendingProposal: row.co_pending,
   });
 
