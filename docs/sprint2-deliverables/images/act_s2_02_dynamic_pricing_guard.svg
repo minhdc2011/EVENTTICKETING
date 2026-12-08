@@ -57,7 +57,7 @@
 <rect x="520" y="386" width="440" height="80" rx="10" fill="#FFFFFF" stroke="#3E5258" stroke-width="1.8" filter="url(#sh)"/>
 <text x="740.0" y="414.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">5. Engine 5 bước + RevenueGuard (Module B)</text>
 <text x="740.0" y="430.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">computePriceProposal -&gt; apChuKy -&gt; RevenueGuard</text>
-<text x="740.0" y="446.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Nghi bot / chạm trần -&gt; HOLD &amp; ghi_nhat_ky_tu_giu_gia</text>
+<text x="740.0" y="446.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Tăng khi cầu bất thường / giảm lỗ -&gt; giữ giá</text>
 <rect x="1040" y="492" width="470" height="56" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" filter="url(#sh)"/>
 <text x="1275.0" y="516.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">6. RPC luu_de_xuat_gia() [PriceGuard]</text>
 <text x="1275.0" y="532.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Check QUY_TAC_GIA.NgayCapNhat &amp; [Pmin, Pmax]</text>
@@ -75,7 +75,7 @@
 <text x="740" y="759" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">|Δ%| &lt;= Nguong X%?</text>
 <rect x="1040" y="722" width="470" height="56" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" filter="url(#sh)"/>
 <text x="1275.0" y="738.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">8a. Tự duyệt: tu_duyet_he_thong() (Trừ khi</text>
-<text x="1275.0" y="754.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#065F46">trg_chong_bot_tam_dung_tu_duyet ép THU_CONG)</text>
+<text x="1275.0" y="754.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#065F46">lưới an toàn chặn tự duyệt giá TĂNG)</text>
 <text x="1275.0" y="770.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#065F46">-&gt; DE_XUAT_GIA = APPROVED</text>
 <rect x="60" y="720" width="390" height="68" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
 <text x="255.0" y="742.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">8b. Chờ BTC duyệt (THU_CONG / vượt X%)</text>

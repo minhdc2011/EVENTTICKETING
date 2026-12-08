@@ -24,8 +24,8 @@
 </defs>
 <rect x="0" y="0" width="1520" height="1060" fill="#F8FAFC"/>
 <rect x="0" y="0" width="1520" height="82" fill="#2A3342"/>
-<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">ACTIVITY DIAGRAM 01 — GIỮ CHỖ, HẠN MỨC MỖI ĐƠN (1..20) &amp; OTP THEO RỦI RO BOT</text>
-<text x="34" y="60" font-size="12.5" fill="#94A3B8">Luồng chuẩn PR #130–#137 + 20261204: Chọn 1–20 ghế/đơn -&gt; Trigger tốc độ &amp; chấm điểm Bot -&gt; Ép OTP theo rủi ro hoặc cấu hình -&gt; CONVERTED</text>
+<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">ACTIVITY DIAGRAM 01 — GIỮ CHỖ, HẠN MỨC MỖI TÀI KHOẢN (1..20) &amp; OTP THEO RỦI RO BOT</text>
+<text x="34" y="60" font-size="12.5" fill="#94A3B8">Chọn ghế trong hạn mức tài khoản -&gt; Trigger tốc độ &amp; chấm điểm Bot -&gt; Ép OTP theo rủi ro hoặc cấu hình -&gt; CONVERTED</text>
 <text x="1341.0" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
 <rect x="1357.0" y="20" width="129.0" height="24" rx="12" fill="#F59E0B"/>
 <text x="1421.5" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Activity S2-01</text>
@@ -40,15 +40,15 @@
 <text x="1230.0" y="124" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">SWIMLANE 3: SUPABASE AUTH & POSTGRESQL RPC</text>
 <circle cx="250" cy="170" r="12" fill="#1E293B"/>
 <rect x="90" y="206" width="320" height="54" rx="10" fill="#FFFFFF" stroke="#EC1C69" stroke-width="1.8" filter="url(#sh)"/>
-<text x="250.0" y="229.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">1. Xem sơ đồ &amp; Chọn 1–20 ghế/đơn</text>
-<text x="250.0" y="245.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">(Theo SoVeToiDaMoiDon; không cộng dồn đa đơn)</text>
+<text x="250.0" y="229.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">1. Xem sơ đồ &amp; Chọn ghế (tối đa 20)</text>
+<text x="250.0" y="245.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">(Cộng dồn theo tài khoản trong sự kiện)</text>
 <rect x="520" y="206" width="400" height="54" rx="10" fill="#FFFFFF" stroke="#5050CC" stroke-width="1.8" filter="url(#sh)"/>
 <text x="720.0" y="229.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">2. Kiểm tra phiên đăng nhập</text>
 <text x="720.0" y="245.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Chưa login -&gt; Mở BuyerAuthModal</text>
 <rect x="1020" y="206" width="420" height="68" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" filter="url(#sh)"/>
 <text x="1230.0" y="228.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">3. RPC tao_giu_cho_theo_suat()</text>
-<text x="1230.0" y="244.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">trg_chong_bot_toc_do_giu_cho (42501)</text>
-<text x="1230.0" y="260.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Check đơn hiện tại &lt;= SoVeToiDaMoiDon (1..20)</text>
+<text x="1230.0" y="244.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">trg_chong_bot_toc_do_giu_cho (chế độ BAO_VE)</text>
+<text x="1230.0" y="260.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1E293B">Đang giữ + đã mua &lt;= SoVeToiDaMoiDon (1..20)</text>
 <polygon points="1230,298 1360,336 1230,374 1100,336" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" filter="url(#sh)"/>
 <text x="1230" y="333" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">Đủ ghế &amp;</text>
 <text x="1230" y="347" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">Hợp lệ?</text>

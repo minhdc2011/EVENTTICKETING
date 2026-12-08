@@ -19,7 +19,7 @@
 <rect x="0" y="0" width="2210" height="2345" fill="#F8FAFC"/>
 <rect x="24" y="18" width="2162" height="122" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
 <text x="44" y="54" font-size="20.5" font-weight="700" fill="#1B4F72">EVENTTICKETING — SƠ ĐỒ LỚP B-C-E TRỌNG TÂM SPRINT 2</text>
-<text x="44" y="80" font-size="13" fill="#475569">40 lớp Sprint 2 (9 Boundary, 13 Control, 17 Entity + 1 Infra CAU_HINH_LICH_TINH_GIA — 56 migrations PR #110–#140)</text>
+<text x="44" y="80" font-size="13" fill="#475569">40 lớp Sprint 2 (9 Boundary, 13 Control, 17 Entity + 1 Infra CAU_HINH_LICH_TINH_GIA — PR #110–#140)</text>
 <text x="44" y="106" font-size="12" fill="#64748B">Đường nét đứt (..▶): Giao tiếp B→C→E   |   Đường nét liền (▶): Quan hệ Entity + Bội số (1, 0..N)   |   Đường cam: Luồng Sprint 2</text>
 <rect x="75" y="154" width="310" height="32" rx="5" fill="#2B8A8E" opacity="0.95"/>
 <text x="230.0" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">CỘT 1: «Boundary» (Giao diện UI)</text>
@@ -148,11 +148,6 @@
 <polyline points="910.0,1908.0 948.0,1908.0 948.0,1321.0 1662.0,1321.0 1662.0,2186.0 1725.0,2186.0" fill="none" stroke="#B45309" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-dep-s2)"/>
 <polyline points="910.0,1964.0 956.0,1964.0 956.0,1127.0 1155.0,1127.0" fill="none" stroke="#B45309" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-dep-s2)"/>
 <polyline points="910.0,1305.0 934.0,1305.0 934.0,2063.0 910.0,2063.0" fill="none" stroke="#B45309" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-dep-s2)"/>
-<polyline points="2060.0,844.0 2112.0,844.0 2112.0,2022.0 2060.0,2022.0" fill="none" stroke="#B45309" stroke-width="1.5"  marker-end="url(#arrow-assoc-s2)"/>
-<rect x="2072" y="831.0" width="13" height="13" rx="2" fill="#F8FAFC" opacity="0.9"/>
-<text x="2074" y="841.0" font-size="10.5" font-weight="700" fill="#B45309">1</text>
-<rect x="2070" y="2009.0" width="34" height="13" rx="2" fill="#F8FAFC" opacity="0.9"/>
-<text x="2072" y="2019.0" font-size="10.5" font-weight="700" fill="#B45309">0..N</text>
 <polyline points="1480.0,314.0 1670.0,314.0 1670.0,1913.0 1725.0,1913.0" fill="none" stroke="#B45309" stroke-width="1.5"  marker-end="url(#arrow-assoc-s2)"/>
 <rect x="1492" y="301.0" width="13" height="13" rx="2" fill="#F8FAFC" opacity="0.9"/>
 <text x="1494" y="311.0" font-size="10.5" font-weight="700" fill="#B45309">1</text>
@@ -252,7 +247,7 @@
 <line x1="75" y1="1566" x2="385" y2="1566" stroke="#0F172A" stroke-width="1.2"/>
 <text x="85" y="1582" font-size="11" font-weight="700" fill="#FDE68A">[S2] +renderAntiBotConfigForm()</text>
 <text x="85" y="1599" font-size="11" font-weight="700" fill="#FDE68A">[S2] +renderRiskScoresAndFlags()</text>
-<text x="85" y="1616" font-size="11" font-weight="700" fill="#FDE68A">[S2] +showAutoPauseAlert()</text>
+<text x="85" y="1616" font-size="11" font-weight="700" fill="#FDE68A">[S2] +showAutoApproveBlock()</text>
 <rect x="75" y="1667" width="310" height="127" rx="3" fill="#2B8A8E" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
 <rect x="76" y="1668" width="308" height="45" rx="2" fill="#237377"/>
 <text x="85" y="1684" font-size="10.5" fill="#E2E8F0">&lt;&lt;Boundary&gt;&gt;</text>
@@ -363,7 +358,7 @@
 <line x1="585" y1="1549" x2="910" y2="1549" stroke="#0F172A" stroke-width="1.2"/>
 <text x="595" y="1565" font-size="11" font-weight="700" fill="#FDE68A">[S2] +saveAntiBotConfig(luu_cau_hinh)</text>
 <text x="595" y="1582" font-size="11" font-weight="700" fill="#FDE68A">[S2] +loadAntiBotReport(bao_cao)</text>
-<text x="595" y="1599" font-size="11" font-weight="700" fill="#FDE68A">[S2] +mapHoldRateLimitError(42501)</text>
+<text x="595" y="1599" font-size="11" font-weight="700" fill="#FDE68A">[S2] +mapHoldRateLimitError(P0001)</text>
 <rect x="585" y="1640" width="325" height="127" rx="3" fill="#3E5258" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
 <rect x="586" y="1641" width="323" height="45" rx="2" fill="#324348"/>
 <text x="595" y="1657" font-size="10.5" fill="#E2E8F0">&lt;&lt;Control&gt;&gt;</text>
@@ -404,7 +399,7 @@
 <text x="1443.25" y="244.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">S3 + S2</text>
 <text x="1317.5" y="265" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">GiuCho</text>
 <line x1="1155" y1="274" x2="1480" y2="274" stroke="#0F172A" stroke-width="1.2"/>
-<text x="1165" y="290" font-size="11" font-weight="400" fill="#F8FAFC">+int giuChoId (PK)</text>
+<text x="1165" y="290" font-size="11" font-weight="400" fill="#F8FAFC">+uuid giuChoId (PK)</text>
 <text x="1165" y="307" font-size="11" font-weight="400" fill="#F8FAFC">+uuid nguoiDungId</text>
 <text x="1165" y="324" font-size="11" font-weight="400" fill="#F8FAFC">+string trangThai (CONVERTED)</text>
 <text x="1165" y="341" font-size="11" font-weight="700" fill="#FDE68A">[S2] +boolean daGiaHan</text>
@@ -418,7 +413,7 @@
 <text x="1443.25" y="442.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">S3 + S2</text>
 <text x="1317.5" y="463" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">ChiTietGiuCho</text>
 <line x1="1155" y1="472" x2="1480" y2="472" stroke="#0F172A" stroke-width="1.2"/>
-<text x="1165" y="488" font-size="11" font-weight="400" fill="#F8FAFC">+int chiTietGiuChoId (PK)</text>
+<text x="1165" y="488" font-size="11" font-weight="400" fill="#F8FAFC">+bigint id (PK)</text>
 <text x="1165" y="505" font-size="11" font-weight="400" fill="#F8FAFC">+int giuChoId / khuVucId / gheId</text>
 <text x="1165" y="522" font-size="11" font-weight="400" fill="#F8FAFC">+string maVe</text>
 <text x="1165" y="539" font-size="11" font-weight="700" fill="#FDE68A">[S2] +decimal donGiaChot</text>
@@ -497,7 +492,7 @@
 <text x="1892.5" y="446" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">CauHinhDemo (Tech)</text>
 <line x1="1725" y1="455" x2="2060" y2="455" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="471" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text khoa (PK)</text>
-<text x="1735" y="488" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text giaTriHash (SHA-256)</text>
+<text x="1735" y="488" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text giaTri (SHA-256)</text>
 <line x1="1725" y1="501" x2="2060" y2="501" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="517" font-size="11" font-weight="700" fill="#FDE68A">[S2] +verifyDemoCode()</text>
 <rect x="1725" y="556" width="335" height="121" rx="3" fill="#709D84" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
@@ -507,8 +502,8 @@
 <text x="2007.0" y="572.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#111827">Sprint 2 NEW</text>
 <text x="1892.5" y="593" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">CauHinhLichTinhGia (Infra)</text>
 <line x1="1725" y1="602" x2="2060" y2="602" stroke="#0F172A" stroke-width="1.2"/>
-<text x="1735" y="618" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int id (PK=1)</text>
-<text x="1735" y="635" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text supabaseUrl / secretKey</text>
+<text x="1735" y="618" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text khoa (PK)</text>
+<text x="1735" y="635" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text giaTri</text>
 <line x1="1725" y1="648" x2="2060" y2="648" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="664" font-size="11" font-weight="700" fill="#FDE68A">[S2] +goiHamTinhGia(pg_cron/net)</text>
 <rect x="1725" y="703" width="335" height="155" rx="3" fill="#709D84" stroke="#F59E0B" stroke-width="2.4"  filter="url(#card-shadow)"/>
@@ -519,7 +514,7 @@
 <text x="1892.5" y="740" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">KhuVuc</text>
 <line x1="1725" y1="749" x2="2060" y2="749" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="765" font-size="11" font-weight="400" fill="#F8FAFC">+int khuVucId (PK)</text>
-<text x="1735" y="782" font-size="11" font-weight="700" fill="#FDE68A">[S2] +decimal giaGoc</text>
+<text x="1735" y="782" font-size="11" font-weight="700" fill="#FDE68A">[S2] giá gốc: xem QuyTacGia</text>
 <text x="1735" y="799" font-size="11" font-weight="400" fill="#F8FAFC">+decimal giaVeNiemYet</text>
 <text x="1735" y="816" font-size="11" font-weight="400" fill="#F8FAFC">+int tongSoVe / soVeDaBan</text>
 <line x1="1725" y1="829" x2="2060" y2="829" stroke="#0F172A" stroke-width="1.2"/>
@@ -574,7 +569,7 @@
 <line x1="1725" y1="1507" x2="2060" y2="1507" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="1523" font-size="11" font-weight="700" fill="#FDE68A">[S2] +bigint moHinhId (PK)</text>
 <text x="1735" y="1540" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text maMoHinh / phienBan</text>
-<text x="1735" y="1557" font-size="11" font-weight="700" fill="#FDE68A">[S2] +jsonb thamSoJson</text>
+<text x="1735" y="1557" font-size="11" font-weight="700" fill="#FDE68A">[S2] +jsonb trongSo / num nguongCanhBao</text>
 <line x1="1725" y1="1570" x2="2060" y2="1570" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="1586" font-size="11" font-weight="700" fill="#FDE68A">[S2] +getActiveModel()</text>
 <rect x="1725" y="1625" width="335" height="138" rx="3" fill="#709D84" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
@@ -585,8 +580,8 @@
 <text x="1892.5" y="1662" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">CauHinhChongBot (1-1)</text>
 <line x1="1725" y1="1671" x2="2060" y2="1671" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="1687" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int suKienId (PK=FK)</text>
-<text x="1735" y="1704" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int gioiHanGiuChoMoiPhut</text>
-<text x="1735" y="1721" font-size="11" font-weight="700" fill="#FDE68A">[S2] +num nguongOTP / nguongTuDuyet</text>
+<text x="1735" y="1704" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int soLuotGiuToiDa10Phut</text>
+<text x="1735" y="1721" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text cheDo (TAT|GIAM_SAT|BAO_VE)</text>
 <line x1="1725" y1="1734" x2="2060" y2="1734" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="1750" font-size="11" font-weight="700" fill="#FDE68A">[S2] +luuCauHinhChongBot()</text>
 <rect x="1725" y="1789" width="335" height="138" rx="3" fill="#709D84" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
@@ -596,9 +591,9 @@
 <text x="2007.0" y="1805.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#111827">Sprint 2 NEW</text>
 <text x="1892.5" y="1826" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">DiemRuiRoGiuCho</text>
 <line x1="1725" y1="1835" x2="2060" y2="1835" stroke="#0F172A" stroke-width="1.2"/>
-<text x="1735" y="1851" font-size="11" font-weight="700" fill="#FDE68A">[S2] +bigint diemRuiRoId (PK)</text>
-<text x="1735" y="1868" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int giuChoId / suKienId (FK)</text>
-<text x="1735" y="1885" font-size="11" font-weight="700" fill="#FDE68A">[S2] +num diemRuiRo / bool coBot</text>
+<text x="1735" y="1851" font-size="11" font-weight="700" fill="#FDE68A">[S2] +uuid giuChoId (PK=FK)</text>
+<text x="1735" y="1868" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int suKienId (FK)</text>
+<text x="1735" y="1885" font-size="11" font-weight="700" fill="#FDE68A">[S2] +num diem / bool vuotNguong</text>
 <line x1="1725" y1="1898" x2="2060" y2="1898" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="1914" font-size="11" font-weight="700" fill="#FDE68A">[S2] +scoreHoldRisk()</text>
 <rect x="1725" y="1953" width="335" height="138" rx="3" fill="#709D84" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
@@ -608,9 +603,9 @@
 <text x="2007.0" y="1969.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#111827">Sprint 2 NEW</text>
 <text x="1892.5" y="1990" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">GiaThamChieu (Module A)</text>
 <line x1="1725" y1="1999" x2="2060" y2="1999" stroke="#0F172A" stroke-width="1.2"/>
-<text x="1735" y="2015" font-size="11" font-weight="700" fill="#FDE68A">[S2] +bigint giaThamChieuId (PK)</text>
-<text x="1735" y="2032" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int suKienId / khuVucId</text>
-<text x="1735" y="2049" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text tenDoiThu / num gia</text>
+<text x="1735" y="2015" font-size="11" font-weight="700" fill="#FDE68A">[S2] +bigint thamChieuId (PK)</text>
+<text x="1735" y="2032" font-size="11" font-weight="700" fill="#FDE68A">[S2] +uuid toChucId (FK)</text>
+<text x="1735" y="2049" font-size="11" font-weight="700" fill="#FDE68A">[S2] +text tenSuKien / num giaVe</text>
 <line x1="1725" y1="2062" x2="2060" y2="2062" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="2078" font-size="11" font-weight="700" fill="#FDE68A">[S2] +tinhGiaThamChieu()</text>
 <rect x="1725" y="2117" width="335" height="138" rx="3" fill="#709D84" stroke="#FBBF24" stroke-width="2.8" stroke-dasharray="7,3" filter="url(#card-shadow)"/>
@@ -620,9 +615,9 @@
 <text x="2007.0" y="2133.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#111827">Sprint 2 NEW</text>
 <text x="1892.5" y="2154" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">KeHoachDoanhThu (1-1)</text>
 <line x1="1725" y1="2163" x2="2060" y2="2163" stroke="#0F172A" stroke-width="1.2"/>
-<text x="1735" y="2179" font-size="11" font-weight="700" fill="#FDE68A">[S2] +bigint keHoachId (PK)</text>
-<text x="1735" y="2196" font-size="11" font-weight="700" fill="#FDE68A">[S2] +int suKienId (UK FK)</text>
-<text x="1735" y="2213" font-size="11" font-weight="700" fill="#FDE68A">[S2] +num mucTieu / bienDoToiDa</text>
+<text x="1735" y="2179" font-size="11" font-weight="700" fill="#FDE68A">[S2] +bigint suatDienId (PK=FK)</text>
+<text x="1735" y="2196" font-size="11" font-weight="700" fill="#FDE68A">[S2] +num chiPhiCoDinh</text>
+<text x="1735" y="2213" font-size="11" font-weight="700" fill="#FDE68A">[S2] +num loiNhuanMucTieu</text>
 <line x1="1725" y1="2226" x2="2060" y2="2226" stroke="#0F172A" stroke-width="1.2"/>
 <text x="1735" y="2242" font-size="11" font-weight="700" fill="#FDE68A">[S2] +tinhKichBanDoanhThu()</text>
 </svg>

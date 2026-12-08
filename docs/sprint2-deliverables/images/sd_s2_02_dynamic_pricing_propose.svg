@@ -79,12 +79,9 @@
 <line x1="146.0" y1="385.0" x2="716.8" y2="385.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="168.5" y="372.0" width="525.8" height="26" rx="13" fill="#B45309"/>
 <text x="431.4" y="389.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Xem Tổng quan bán vé (OrganizerPriceOverview -&gt; buildPriceOverviewSummary)</text>
-<line x1="146.0" y1="428.0" x2="716.8" y2="428.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
-<rect x="322.59999999999997" y="415.0" width="217.6" height="26" rx="13" fill="#B45309"/>
-<text x="431.4" y="432.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Bấm Tính đề xuất giá khu vực</text>
-<line x1="739.8" y1="471.0" x2="1210.1" y2="471.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
-<rect x="866.15" y="458.0" width="217.6" height="26" rx="13" fill="#B45309"/>
-<text x="974.9499999999999" y="475.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">loadPricingMetrics(khuVucId)</text>
+<rect x="300" y="414" width="900" height="72" rx="6" fill="#FEF3C7" stroke="#B45309" stroke-width="1.5"/>
+<text x="750" y="444" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">Máy chủ tự tính: Edge Function tinh-gia chạy mỗi phút và sau mỗi thanh toán (xem SD-S2-05)</text>
+<text x="750" y="468" text-anchor="middle" font-size="12" fill="#7C2D12">BTC không bấm nút tính giá; chỉ cấu hình quy tắc và xem đề xuất</text>
 <line x1="1233.1" y1="514.0" x2="2106.7999999999997" y2="514.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1430.4999999999998" y="501.0" width="478.90000000000003" height="26" rx="13" fill="#B45309"/>
 <text x="1669.9499999999998" y="518.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC lay_so_lieu_dinh_gia() [Vé ngồi GHE + Vé đứng CHI_TIET_GIU_CHO]</text>
@@ -96,7 +93,7 @@
 <text x="1418.0" y="604.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">computePriceProposal(rule, metrics) [5 bước]</text>
 <polyline points="1625.8999999999999,643.0 1662.8999999999999,643.0 1662.8999999999999,671.0 1625.8999999999999,671.0" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1670.8999999999999" y="644.0" width="411.90000000000003" height="26" rx="13" fill="#B45309"/>
-<text x="1876.85" y="661.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">P_raw -&gt; Giới hạn DeltaMax -&gt; Bước S -&gt; Clamp -&gt; Deadband</text>
+<text x="1876.85" y="661.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">D -&gt; P_raw -&gt; nửa quãng -&gt; ±20% -&gt; bước S -&gt; kẹp -&gt; deadband</text>
 <line x1="1603.8999999999999" y1="701.0" x2="1234.1" y2="701.0" stroke="#B45309" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#sd-ret-s2)"/>
 <rect x="1266.65" y="688.0" width="304.7" height="26" rx="13" fill="#92400E"/>
 <text x="1419.0" y="705.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">P_propose, CoCanhBaoVuotKhung, LyDoDeXuat</text>
