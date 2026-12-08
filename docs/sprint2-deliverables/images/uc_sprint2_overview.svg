@@ -24,7 +24,7 @@
 </defs>
 <rect x="0" y="0" width="1780" height="1200" fill="#F8FAFC"/>
 <rect x="0" y="0" width="1780" height="82" fill="#2A3342"/>
-<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">SƠ ĐỒ USE CASE SPRINT 2 (HÌNH II.4) — 18 USE CASE &amp; 3 TÁC NHÂN</text>
+<text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">SƠ ĐỒ USE CASE SPRINT 2 — 18 USE CASE &amp; 3 TÁC NHÂN</text>
 <text x="34" y="60" font-size="12.5" fill="#94A3B8">10 UC nền tảng + 6 UC nâng cấp (UC-T4-06..11) + 2 UC mới (UC-T2-04 Anti-Bot AI &amp; UC-BTC-08 Chống bot / Doanh thu PR #130–#140)</text>
 <text x="1563.5" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
 <rect x="1579.5" y="20" width="166.5" height="24" rx="12" fill="#F59E0B"/>
@@ -62,7 +62,7 @@
 <text x="415" y="252" text-anchor="middle" font-size="11.8" font-weight="600" fill="#1E293B">Giữ chỗ &amp; Xác minh OTP thanh toán</text>
 <ellipse cx="415" cy="365" rx="174" ry="33" fill="#FFFFFF" stroke="#DB2777" stroke-width="2" filter="url(#sh)"/>
 <text x="415" y="360" text-anchor="middle" font-size="10.8" font-weight="700" fill="#DB2777">UC-T2-02</text>
-<text x="415" y="377" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1E293B">Kiểm soát giới hạn vé mỗi đơn (1..20)</text>
+<text x="415" y="377" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1E293B">Giới hạn vé mỗi tài khoản (1..20)</text>
 <ellipse cx="540" cy="475" rx="152" ry="30" fill="#FFF1F2" stroke="#BE185D" stroke-width="2" filter="url(#sh)"/>
 <text x="540" y="470" text-anchor="middle" font-size="10.8" font-weight="700" fill="#BE185D">Extend (+5p)</text>
 <text x="540" y="487" text-anchor="middle" font-size="11.8" font-weight="600" fill="#1E293B">Gia hạn giữ chỗ 1 lần / Mã Demo</text>

@@ -19,7 +19,7 @@
 <rect x="0" y="0" width="2517" height="1118" fill="#F7F8FA"/>
 <rect x="0" y="0" width="2517" height="84.0" fill="#2A3342"/>
 <text x="36" y="38" font-size="20.5" font-weight="700" fill="#FFFFFF">SD-S2-06: Anti-Bot AI Chấm điểm Rủi ro, Ép OTP &amp; RevenueGuard Hold</text>
-<text x="36" y="57" font-size="12" fill="#94A3B8">UC-T2-04, UC-BTC-08 (PR #130–#140 + 20261204) — Trigger tốc độ, Chấm điểm Bot, Ép OTP &amp; Tạm dừng tự duyệt</text>
+<text x="36" y="57" font-size="12" fill="#94A3B8">UC-T2-04, UC-BTC-08 — Trigger tốc độ, Chấm điểm Bot, Ép OTP &amp; Chặn tự duyệt giá tăng</text>
 <text x="2353.0" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
 <rect x="2369.0" y="20" width="112.0" height="24" rx="12" fill="#F59E0B"/>
 <text x="2425.0" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Sprint 2 NEW</text>
@@ -78,19 +78,19 @@
 <text x="1942.1000000000001" y="100.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">:PostgreSQL (Triggers)</text>
 <line x1="381.0" y1="219.0" x2="837.9000000000001" y2="219.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="403.5" y="206.0" width="411.90000000000003" height="26" rx="13" fill="#B45309"/>
-<text x="609.45" y="223.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Thiết lập giới hạn tốc độ, ngưỡng OTP, mục tiêu doanh thu</text>
+<text x="609.45" y="223.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Thiết lập chế độ chống bot, lượt giữ tối đa, chi phí &amp; lợi nhuận</text>
 <line x1="860.9000000000001" y1="262.0" x2="1930.1000000000001" y2="262.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1122.55" y="249.0" width="545.9" height="26" rx="13" fill="#B45309"/>
 <text x="1395.5" y="266.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC luu_cau_hinh_chong_bot(), them_gia_tham_chieu(), luu_ke_hoach_doanh_thu()</text>
 <line x1="146.0" y1="403.0" x2="1072.9" y2="403.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="447.05000000000007" y="390.0" width="324.8" height="26" rx="13" fill="#B45309"/>
-<text x="609.45" y="407.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">tao_giu_cho_theo_suat(suatDienId, 1..20 ghe)</text>
+<text x="609.45" y="407.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">tao_giu_cho_theo_suat(suatDienId, ghe)</text>
 <line x1="1095.9" y1="446.0" x2="1930.1000000000001" y2="446.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1307.05" y="433.0" width="411.90000000000003" height="26" rx="13" fill="#B45309"/>
-<text x="1513.0" y="450.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Trigger trg_chong_bot_toc_do_giu_cho kiểm tra mật độ/phút</text>
+<text x="1513.0" y="450.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Trigger tốc độ (BAO_VE): đếm lượt giữ trong 10 phút</text>
 <line x1="1931.1000000000001" y1="489.0" x2="1096.9" y2="489.0" stroke="#B45309" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#sd-ret-s2)"/>
 <rect x="1291.3" y="476.0" width="445.40000000000003" height="26" rx="13" fill="#92400E"/>
-<text x="1514.0" y="493.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Vượt ngưỡng -&gt; 42501 (GIU_CHO_QUA_NHANH) -&gt; HoldRateLimitError</text>
+<text x="1514.0" y="493.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Vượt ngưỡng -&gt; P0001 (GIU_CHO_QUA_NHANH) -&gt; HoldRateLimitError</text>
 <polyline points="1953.1000000000001,588.0 1990.1000000000001,588.0 1990.1000000000001,616.0 1953.1000000000001,616.0" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1998.1000000000001" y="589.0" width="485.6" height="26" rx="13" fill="#B45309"/>
 <text x="2240.9" y="606.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">trg_chong_bot_cham_diem đọc MO_HINH_AI -&gt; INSERT DIEM_RUI_RO_GIU_CHO</text>
@@ -102,13 +102,13 @@
 <text x="1641.3500000000001" y="791.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC chi_so_doanh_thu() tách cầu sạch vs phiên nghi Bot</text>
 <polyline points="1352.6000000000001,830.0 1389.6000000000001,830.0 1389.6000000000001,858.0 1352.6000000000001,858.0" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1397.6000000000001" y="831.0" width="438.7" height="26" rx="13" fill="#B45309"/>
-<text x="1616.95" y="848.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Phát hiện bất thường / lệch biên doanh thu -&gt; Quyết định HOLD</text>
+<text x="1616.95" y="848.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Tăng khi cầu bất thường / giảm lỗ doanh thu -&gt; Giữ giá</text>
 <line x1="1352.6000000000001" y1="888.0" x2="1930.1000000000001" y2="888.0" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1375.1000000000001" y="875.0" width="532.5" height="26" rx="13" fill="#B45309"/>
 <text x="1641.3500000000001" y="892.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">RPC ghi_nhat_ky_tu_giu_gia() -&gt; NHAT_KY_DINH_GIA (TU_GIU_GIA_BOT_DOANH_THU)</text>
 <polyline points="1953.1000000000001,931.0 1990.1000000000001,931.0 1990.1000000000001,959.0 1953.1000000000001,959.0" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="2.5,4.5" marker-end="url(#sd-arrow-s2)"/>
 <rect x="1998.1000000000001" y="932.0" width="485.6" height="26" rx="13" fill="#B45309"/>
-<text x="2240.9" y="949.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">trg_chong_bot_tam_dung_tu_duyet ép QUY_TAC_GIA.CheDoDuyet = THU_CONG</text>
+<text x="2240.9" y="949.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">trg_chong_bot_tam_dung_tu_duyet chặn tự duyệt giá tăng (P0001)</text>
 <line x1="1931.1000000000001" y1="989.0" x2="861.9000000000001" y2="989.0" stroke="#B45309" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#sd-ret-s2)"/>
 <rect x="1187.2" y="976.0" width="418.6" height="26" rx="13" fill="#92400E"/>
 <text x="1396.5" y="993.0" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">Cảnh báo OrganizerAntiBot / OrganizerRevenue &amp; ActivityLog</text>
