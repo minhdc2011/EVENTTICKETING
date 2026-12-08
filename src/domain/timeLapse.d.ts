@@ -53,6 +53,7 @@ export function chayTimeLapse(p: {
   };
   nTotal: unknown;
   gioMoBan?: unknown;
+  duongCong?: readonly number[] | null;
   kichBan: string;
   soNgay: number;
   cheDo?: CheDoTimeLapse;

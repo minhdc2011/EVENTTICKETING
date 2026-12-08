@@ -8,7 +8,7 @@
 import {copyFileSync, mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-export const TEP_DONG_BO = ['pricingEngine.js', 'mockPricing.js', 'pricingServiceCore.js', 'revenueGuard.js'];
+export const TEP_DONG_BO = ['pricingEngine.js', 'mockPricing.js', 'pricingServiceCore.js', 'revenueGuard.js', 'duongCongBan.js'];
 
 const nguon = new URL('../src/domain/', import.meta.url);
 const dich = new URL('../supabase/functions/_shared/', import.meta.url);

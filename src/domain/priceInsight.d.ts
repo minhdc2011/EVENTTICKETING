@@ -24,6 +24,7 @@ export interface GiaiThichYeuToInput {
   /** Giờ từ lúc mở bán tới lúc đề xuất và tổng giờ bán. */
   gioDaMo?: unknown;
   tongGioBan?: unknown;
+  duongCong?: readonly number[] | null;
   giaGoc?: unknown;
   giaSan?: unknown;
   giaTran?: unknown;

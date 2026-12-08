@@ -24,6 +24,7 @@ import {createClient as createSupabaseClient} from '@supabase/supabase-js';
 import {computePriceProposal, fillRate, gioDaMoBan, ruleFromQuyTacGia} from '../src/domain/pricingEngine.js';
 import {chayDinhGiaNgayLogic, formatLyDoDeXuat} from '../src/domain/pricingServiceCore.js';
 import {layNguCanhDoanhThu} from '../src/domain/revenueGuard.js';
+import {docNhipBan, ganDuongCong} from '../src/domain/duongCongBan.js';
 
 export const CHU_KY_MS = 3600000;
 export const NHIP_KIEM_TRA_MS = 300000;
@@ -241,6 +242,7 @@ export function dauVaoEngine(row) {
     actualVelocity: row.v_actual,
     targetVelocity: row.v_target,
     hoursSinceOpen: gioDaMoBan(row.thoi_gian_mo_ban, row.thoi_diem_tinh),
+    salesCurve: row.duong_cong,
     hasPendingProposal: row.co_pending === true,
   };
 }
@@ -347,7 +349,7 @@ export function taoIo(client) {
       if (!Array.isArray(data)) {
         throw new Error('Phản hồi RPC lay_so_lieu_dinh_gia không đúng hợp đồng.');
       }
-      return data.map(thuHepHang);
+      return ganDuongCong(data.map(thuHepHang), await docNhipBan(client, suKienId));
     },
 
     tinh(row) {

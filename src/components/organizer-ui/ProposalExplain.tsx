@@ -51,6 +51,7 @@ export function ProposalExplain({
         tocDoKyVong,
         gioDaMo: gioDaMoBan(row?.thoi_gian_mo_ban, thoiGianDeXuat),
         tongGioBan: row?.tong_gio_mo_ban,
+        duongCong: row?.duong_cong,
         giaGoc: row?.gia_goc,
         giaSan: row?.gia_san,
         giaTran: row?.gia_tran,

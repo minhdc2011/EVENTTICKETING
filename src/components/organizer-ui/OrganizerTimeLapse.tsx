@@ -170,7 +170,7 @@ export function OrganizerTimeLapse({rows}: OrganizerTimeLapseProps) {
   const ketQua = useMemo(() => {
     return khuCoQuyTac.map((r) => {
       const quyTac = quyTacCua(r);
-      const chung = {nTotal: r.n_total, gioMoBan: r.tong_gio_mo_ban, kichBan, soNgay: SO_NGAY_TOI_DA, cheDo};
+      const chung = {nTotal: r.n_total, gioMoBan: r.tong_gio_mo_ban, kichBan, soNgay: SO_NGAY_TOI_DA, cheDo, duongCong: r.duong_cong};
       const kq = chayTimeLapse({quyTac, ...chung}) as KetQuaTimeLapse;
       let thuKq: KetQuaTimeLapse | null = null;
       let thuQuyTac: QuyTacThu | null = null;

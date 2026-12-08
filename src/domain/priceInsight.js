@@ -4,7 +4,7 @@
  *
  * Mọi công thức dùng lại hàm của pricingEngine.js để con số hiển thị khớp đúng engine.
  */
-import {CUA_SO_TOC_DO_GIO, PRICING_DEFAULTS, buocVeMucTieu, giaTheoNhuCau, phanTichNhuCau, tocDoLamMuot} from './pricingEngine.js';
+import {CUA_SO_TOC_DO_GIO, PRICING_DEFAULTS, buocVeMucTieu, giaTheoNhuCau, kyVongTheoDuongCong, phanTichNhuCau, tocDoLamMuot} from './pricingEngine.js';
 
 export const MA_YEU_TO = Object.freeze({
   LAP_DAY: 'LAP_DAY',
@@ -77,7 +77,7 @@ function giaiThichThoiGian(tRem, delta) {
  * ra phần trăm được.
  *
  * @param {{r?: unknown, u?: unknown, tRem?: unknown, tocDoThucTe?: unknown, tocDoKyVong?: unknown, gioDaMo?: unknown,
- *   tongGioBan?: unknown, giaGoc?: unknown, giaSan?: unknown, giaTran?: unknown, nguongThap?: unknown,
+ *   tongGioBan?: unknown, duongCong?: number[] | null, giaGoc?: unknown, giaSan?: unknown, giaTran?: unknown, nguongThap?: unknown,
  *   nguongCao?: unknown, trongSoLapDay?: unknown, trongSoTocDo?: unknown, trongSoThoiGian?: unknown}} input
  * @returns {{
  *   yeuTo: Array<{ma: string, nhan: string, delta: number | null, huong: 'TANG'|'GIAM'|'GIU', giaiThich: string}>,
@@ -94,7 +94,10 @@ export function giaiThichYeuTo(input) {
   const giaSan = soHoacNull(i.giaSan);
   const giaTran = soHoacNull(i.giaTran);
   const thucTe = soHoacNull(i.tocDoThucTe);
-  const kyVong = soHoacNull(i.tocDoKyVong);
+  // tocDoKyVong lưu trong đề xuất là tốc độ "bán đều"; quy về kỳ vọng theo đường cong tại thời điểm đề xuất như engine.
+  const theoCong = kyVongTheoDuongCong(i.duongCong, soHoacNull(i.tocDoKyVong), soHoacNull(i.tongGioBan), soHoacNull(i.gioDaMo));
+  const kyVong = theoCong.tocDo;
+  const uHienThi = thucTe !== null && kyVong !== null && kyVong > 0 && i.duongCong ? thucTe / kyVong : u;
 
   const coMau = thucTe !== null && kyVong !== null && thucTe >= 0 && kyVong > 0;
   const nhuCau =
@@ -102,10 +105,11 @@ export function giaiThichYeuTo(input) {
       ? null
       : phanTichNhuCau({
           r,
-          uSmoothed: coMau ? tocDoLamMuot(thucTe, kyVong) : u,
+          uSmoothed: coMau ? tocDoLamMuot(thucTe, kyVong) : uHienThi,
           hoursRemaining: tRem,
           hoursSinceOpen: soHoacNull(i.gioDaMo),
           saleHours: soHoacNull(i.tongGioBan),
+          expectedProgress: theoCong.tienDo,
           lowFill: low,
           highFill: high,
           wFill: soHoacNull(i.trongSoLapDay) ?? PRICING_DEFAULTS.wFill,
@@ -125,7 +129,7 @@ export function giaiThichYeuTo(input) {
     muc(MA_YEU_TO.LAP_DAY, nhuCau !== null, nhuCau?.contributions.fill, 'Thiếu dữ liệu mức lấp đầy.', () =>
       giaiThichLapDay(r, low, high, nhuCau.fill)),
     muc(MA_YEU_TO.TOC_DO, nhuCau !== null && u !== null, nhuCau?.contributions.velocity, 'Chưa có số liệu tốc độ bán.', () =>
-      giaiThichTocDo(u, coMau ? Math.round(thucTe * CUA_SO_TOC_DO_GIO) : null, nhuCau.velocity)),
+      giaiThichTocDo(uHienThi, coMau ? Math.round(thucTe * CUA_SO_TOC_DO_GIO) : null, nhuCau.velocity)),
     muc(MA_YEU_TO.THOI_GIAN, nhuCau !== null, nhuCau?.contributions.time, 'Thiếu dữ liệu thời gian còn lại.', () =>
       giaiThichThoiGian(tRem, nhuCau.time)),
   ];

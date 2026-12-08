@@ -6,6 +6,7 @@ import type {
 } from '../../services/pricingService';
 import type {OrganizerEvent} from '../../services/organizerService';
 import {OrganizerPricingConfig} from './OrganizerPricingConfig';
+import {OrganizerNhipBan} from './OrganizerNhipBan';
 import {OrganizerPriceProposals} from './OrganizerPriceProposals';
 import {OrganizerPriceOverview} from './OrganizerPriceOverview';
 import {OrganizerActivityLog} from './OrganizerActivityLog';
@@ -385,6 +386,7 @@ export function OrganizerPricingPanel({
                 <h3 id="pricing-config-title" className="org-pricing-section-title">
                   Cấu hình theo khu vực
                 </h3>
+                <OrganizerNhipBan key={event.id} suKienId={event.id} disabled={locked} onSaved={() => void refreshMetrics()} />
                 <OrganizerPricingConfig
                   key={`${orgId}:${event.id}`}
                   session={session}

@@ -32,11 +32,13 @@ Theo bản nháp `dp_schema_draft.sql.txt`, với các điều chỉnh bắt bu�
 
 Đơn vị định giá: khu vực/hạng vé (`KHU_VUC`). Giá hiện hành: `KHU_VUC.GiaVeNiemYet`.
 
-Đầu vào mỗi chu kỳ, theo từng khu: `P0` (GiaGoc), `P_cur`, `P_min`/`P_max` (GiaSan/GiaTran), `S` (BuocNhayGia, mặc định 10.000), `Δ_max` (mặc định 0,20), `N_total` (TongSoGhe), `N_sold` (ghế `DA_BAN`), `N_hold` (vé đang giữ còn hạn), `v_actual` (vé/giờ trong cửa sổ 6 giờ gần nhất), `T_rem` (giờ còn lại đến giờ diễn), `v_target = N_total / tổng số giờ mở bán`, `h` (số giờ đã mở bán).
+Đầu vào mỗi chu kỳ, theo từng khu: `P0` (GiaGoc), `P_cur`, `P_min`/`P_max` (GiaSan/GiaTran), `S` (BuocNhayGia, mặc định 10.000), `Δ_max` (mặc định 0,20), `N_total` (TongSoGhe), `N_sold` (ghế `DA_BAN`), `N_hold` (vé đang giữ còn hạn), `v_actual` (vé/giờ trong cửa sổ 6 giờ gần nhất), `T_rem` (giờ còn lại đến giờ diễn), `v_target = N_total / tổng số giờ mở bán`, `h` (số giờ đã mở bán), đường cong bán `Φ`.
 
-1. **Lấp đầy** `r = clamp((N_sold + 0,5 × N_hold) / N_total, 0, 1)`. Ngưỡng thấp hiệu dụng `L = L0 × (h / tổng giờ bán)` (`L0` = 0,30). `dF = −(L − r) / L0` khi `r < L`; `dF = (r − 0,60) / 0,40` khi `r > 0,60`; còn lại 0.
-2. **Tốc độ bán** `u* = (6 × v_actual + 3) / (6 × v_target + 3)` (3 vé "ảo" kéo mẫu nhỏ về 1); `dV = clamp(log2(u*) / 2, −1, 1)`.
-3. **Thời gian** độ gần giờ diễn `κ = clamp((168 − T_rem) / 96, 0, 1)`; `g = clamp((r − 0,55) / 0,15, −1, 1)`.
+**Đường cong bán `Φ(τ)`** (τ = h / H): phần số vé đáng lẽ đã bán khi hết τ khoảng mở bán. Lấy từ nhịp BTC chọn (`HAI_DAU` mặc định, `DON_DAU`, `DON_CUOI`, `DEU`; `src/domain/duongCongBan.js`), trộn với phân bố đơn thật của các suất đã đóng bán của cùng tổ chức theo trọng số `n / (n + 200)` (RPC `lay_nhip_ban`, bỏ sự kiện `moPhong`). Tốc độ kỳ vọng trong cửa sổ đo `E = N_total × (Φ(τ) − Φ(τ − 6/H)) / 6`. Thiếu `h` thì `Φ = 1`, `E = v_target`.
+
+1. **Lấp đầy** `r = clamp((N_sold + 0,5 × N_hold) / N_total, 0, 1)`. Ngưỡng thấp hiệu dụng `L = L0 × Φ(τ)` (`L0` = 0,30). `dF = −(L − r) / L0` khi `r < L`; `dF = (r − 0,60) / 0,40` khi `r > 0,60`; còn lại 0.
+2. **Tốc độ bán** `u* = (6 × v_actual + 3) / (6 × E + 3)` (3 vé "ảo" kéo mẫu nhỏ về 1); `dV = clamp(log2(u*) / 2, −1, 1)`.
+3. **Thời gian** độ gần giờ diễn `κ = clamp((168 − T_rem) / 96, 0, 1)`; `g = clamp((r − 0,55) / 0,15, 0, 1)` khi `r ≥ 0,55`; `g = −clamp((0,55 × Φ(τ) − r) / 0,15, 0, 1)` khi `r < 0,55`.
 4. **Khởi động** `ρ = clamp(h / 12, 0, 1)`; mọi tín hiệu âm (`dF`, `dV`, `g`) được nhân `ρ`.
 5. **Chỉ số nhu cầu** `D = clamp(1,3 × (wr×dF + wv×dV + wt×κ×g) / (wr + wv + wt×κ), −1, 1)`.
 6. **Giá mục tiêu** (luôn trong khung): `D ≥ 0` → `P0 + (P_max − P0) × D`; `D < 0` → `P0 + (P0 − P_min) × D`.
