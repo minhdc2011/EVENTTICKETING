@@ -173,3 +173,14 @@ Bổ sung **5 bảng mới** (`MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_G
 | `20261203090000_gioi_han_ve_theo_don` (PR #137) | Đổi giới hạn vé sang kiểm tra theo từng đơn (`SoVeToiDaMoiDon` `1..20`, `chk_giucho_soluong BETWEEN 1 AND 20`), bỏ cộng dồn đa đơn. | Khớp `purchaseLimitError.js` & `SeatMapSection.tsx`. |
 | `20261203100000_huy_de_xuat_khi_doi_cau_hinh` (PR #138) | `NHAT_KY_DINH_GIA` thêm `'HET_HIEU_LUC_DO_DOI_CAU_HINH'`; trigger `trg_huy_de_xuat_khi_doi_cau_hinh` tự động chuyển đề xuất `PENDING` sang `EXPIRED` (`HUY_DO_DOI_CAU_HINH`) khi sửa `QUY_TAC_GIA`. | Đồng bộ `stm_s2_de_xuat_gia` và `act_s2_02_dynamic_pricing_guard`. |
 | `20261204090000_sprint2_khop_noi_chong_bot_doanh_thu` | Thêm `TU_GIU_GIA_BOT_DOANH_THU` vào `NHAT_KY_DINH_GIA`, RPC `ghi_nhat_ky_tu_giu_gia` (chống spam 15 phút), nhánh `TU_GIU_GIA` trong `lay_hoat_dong_su_kien`, và biến `app.demo_otp_verified` trong `xac_nhan_thanh_toan` / `trg_chong_bot_otp_theo_rui_ro` cho `@demo.vn`. | 8 pgTAP checks trong `supabase/tests/sprint2_khop_noi_chong_bot_doanh_thu.sql`. |
+
+---
+
+## 8. Migration ngày 05/12 và 08/12/2026
+
+Không thêm bảng hay cột; tổng số bảng `public` vẫn là 26, tổng số migration là **61**.
+
+| Migration | Nội dung | Ghi chú |
+|---|---|---|
+| `20261205090000_tach_btc_va_user_chan_btc_mua_ve` | Đăng ký ở cổng Ban tổ chức tạo hồ sơ `ORGANIZER` ngay, không cần duyệt; không bao giờ tạo `ADMIN` từ metadata. Trigger trên `GIU_CHO` chặn tài khoản `ORGANIZER` giữ chỗ và mua vé. | Quyết định đơn giản hóa có chủ ý. |
+| `20261208090000_sprint2_nhip_ban_ve` | RPC `lay_nhip_ban(p_su_kien_id)`: nhịp mua vé BTC chọn và phân bố vé thật theo 10 phần của khoảng mở bán, đo từ các suất đã đóng bán của cùng tổ chức (bỏ sự kiện thử nghiệm). RPC `luu_nhip_ban(p_su_kien_id, p_nhip)`: lưu vào `CAU_HINH_SU_KIEN.TuyChonMoRong.nhipBan`. | `anon` không gọi được. 14 ca trong `supabase/tests/sprint2_nhip_ban_ve.sql`. |
