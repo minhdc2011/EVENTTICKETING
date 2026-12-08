@@ -945,3 +945,31 @@ describe('mẫu nhỏ và giai đoạn mới mở bán (thay quy tắc mẫu t�
     assert.strictEqual(r.shouldPropose, false);
   });
 });
+
+describe('khu hết vé: giữ nguyên giá', () => {
+  const tinh = (soldSeats, heldSeats) =>
+    computePriceProposal({
+      rule: rule(1000000, 700000, 1500000),
+      currentPrice: 1000000,
+      totalSeats: 100,
+      soldSeats,
+      heldSeats,
+      velocityRatio: 3,
+      hoursRemaining: 100,
+    });
+
+  it('bán hết hoặc phần còn lại đang được giữ → HET_VE, không đề xuất', () => {
+    for (const [sold, held] of [[100, 0], [60, 40], [0, 100]]) {
+      const res = tinh(sold, held);
+      assert.strictEqual(res.shouldPropose, false);
+      assert.strictEqual(res.proposedPrice, null);
+      assert.deepStrictEqual(res.skipReasons, ['HET_VE']);
+    }
+  });
+
+  it('còn 1 ghế thì vẫn tính giá như thường', () => {
+    const res = tinh(99, 0);
+    assert.strictEqual(res.shouldPropose, true);
+    assert.ok(res.proposedPrice > 1000000);
+  });
+});

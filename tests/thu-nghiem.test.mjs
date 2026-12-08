@@ -33,7 +33,9 @@ test('đặt lại bị từ chối khi sự kiện chưa bật chế độ th�
 test('đặt lại: trả ghế về trống, hết hạn đề xuất, đưa giá về giá gốc, giữ nhật ký cũ', () => {
   let s = banDau();
   s = moPhongNhuCau(s, DEMO_SU_KIEN_ID, 'ban_nhanh', NOW).state;
-  const dx = deXuatTuDong(s, VIP, NOW);
+  // khu Phổ thông còn ghế sau "bán nhanh"; khu VIP kín 100% nên giữ nguyên giá
+  assert.deepEqual(deXuatTuDong(s, VIP, NOW).result.lyDoBoQua, ['HET_VE']);
+  const dx = deXuatTuDong(s, DEMO_KHU_IDS[2], NOW);
   assert.equal(dx.result.ketQua, 'DA_LUU');
   s = dx.state;
   // giả lập giá đã đổi

@@ -113,7 +113,7 @@ export function StadiumOverview({
             data-od-id={`zone-${zone.MaKhuVuc ? zone.MaKhuVuc.toLowerCase() : zoneId}`}
             aria-label={
               soldOut
-                ? `Khu ${zoneName}, hết vé, ${priceLabel} một vé. Bấm để xem phân khu.`
+                ? `Khu ${zoneName}, hết vé. Bấm để xem phân khu.`
                 : `Khu ${zoneName}, ${available} ghế trống, ${priceLabel} một vé`
             }
             onClick={() => onSelectZone(zoneId)}
@@ -137,16 +137,18 @@ export function StadiumOverview({
             >
               {zoneName}
             </text>
-            <text
-              x={center[0]}
-              y={center[1] + 14}
-              textAnchor="middle"
-              fill="var(--seat-muted)"
-              fontSize="10"
-              pointerEvents="none"
-            >
-              {priceLabel}
-            </text>
+            {!soldOut && (
+              <text
+                x={center[0]}
+                y={center[1] + 14}
+                textAnchor="middle"
+                fill="var(--seat-muted)"
+                fontSize="10"
+                pointerEvents="none"
+              >
+                {priceLabel}
+              </text>
+            )}
             {soldOut && (
               <g className="et-zone-soldout-tag" pointerEvents="none" aria-hidden="true">
                 <rect x={center[0] - 29} y={center[1] + 21} width="58" height="17" rx="8.5" />

@@ -105,3 +105,13 @@ test('TicketTiersSection: không biết giờ đóng bán thì không đưa gợ
   assert.doesNotMatch(html, /buy-timing-hint/);
   assert.doesNotMatch(html, /không phải dự đoán/);
 });
+
+test('TicketTiersSection: hạng hết vé ẩn giá, chỉ báo biến động và gợi ý', async () => {
+  const Section = await loadComponent('src/components/event-template/TicketTiersSection.tsx', 'TicketTiersSection');
+  const dong = new Date(Date.now() + 40 * GIO).toISOString();
+  const priceChanges = new Map([[11, {giaCu: 1_500_000, giaMoi: 1_650_000, thoiGian: Date.now() - GIO}]]);
+  const tiers = [{...TIERS[0], available: 0}];
+  const html = renderToStaticMarkup(React.createElement(Section, {tiers, tierState: 'ready', saleCloseAt: dong, priceChanges}));
+  assert.match(html, /Đã hết vé/);
+  assert.doesNotMatch(html, /1\.650\.000|1\.500\.000|price-change-indicator|buy-timing-hint/);
+});
