@@ -73,12 +73,6 @@ const suat = must(await admin.from('SUAT_DIEN').select('SuatDienID').eq('SuKienI
 if (!suat.length) throw new Error('Sự kiện chưa có suất');
 const suatId = suat[0].SuatDienID;
 
-if (co('mo-ban-lai')) {
-  const bayGio = new Date().toISOString();
-  must(await admin.from('SUAT_DIEN').update({ThoiGianMoBanVe: bayGio}).eq('SuatDienID', suatId), 'đặt mốc mở bán (suất)');
-  console.error(`Đã đặt mốc mở bán của suất ${suatId} về ${bayGio}`);
-}
-
 // Một phiên trình duyệt dùng chung cho cả cụm bot: đặc trưng "nhiều tài khoản cùng phiên".
 const phien = randomUUID();
 const matKhau = randomBytes(18).toString('base64url');
@@ -96,9 +90,25 @@ for (let i = 1; i <= soBot; i += 1) {
 }
 
 const bao = {suKienId, khu, soBot, soVong, giuDuoc: 0, biChan: 0, loiKhac: 0, lyDoBiChan: {}, dangGiuLai: 0};
+
+// Đăng nhập cả cụm trước, rồi mới đặt mốc mở bán: lượt giữ đầu tiên rơi đúng vào những giây đầu mở bán.
+const clients = [];
 for (const email of bot) {
   const client = createClient(url, anon, opts);
   must(await client.auth.signInWithPassword({email, password: matKhau}), `đăng nhập ${email}`);
+  clients.push(client);
+}
+
+if (co('mo-ban-lai')) {
+  const bayGio = new Date().toISOString();
+  must(await admin.from('SUAT_DIEN').update({ThoiGianMoBanVe: bayGio}).eq('SuatDienID', suatId), 'đặt mốc mở bán (suất)');
+  console.error(`Đã đặt mốc mở bán của suất ${suatId} về ${bayGio}`);
+}
+
+// Cả cụm tấn công CÙNG LÚC (như bot thật): các vòng của một bot nối tiếp nhau, các bot chạy song song.
+// Chạy lần lượt từng bot thì bot sau giữ chỗ muộn vài chục giây sau mở bán và các lượt đầu chưa thấy
+// "nhiều tài khoản cùng phiên", nên gần như không lượt nào vượt ngưỡng gắn cờ.
+async function chayBot(client) {
   let giuCuoi = null; // --giu-lai: lượt giữ thành công gần nhất, chưa hủy
   for (let v = 0; v < soVong; v += 1) {
     const {data, error} = await client.rpc('tao_giu_cho_theo_suat', {
@@ -131,6 +141,7 @@ for (const email of bot) {
   }
   if (giuCuoi) bao.dangGiuLai += 1;
 }
+await Promise.all(clients.map(chayBot));
 if (giuLai) {
   bao.ghiChu = `${bao.dangGiuLai} vé đang bị bot giữ, hết hạn sau khoảng 5 phút: mở tab Doanh thu → RevenueGuard → Tải lại ngay.`;
 }
