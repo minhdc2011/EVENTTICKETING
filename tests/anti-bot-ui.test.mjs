@@ -46,3 +46,23 @@ test('giao diện nói rõ AI không tự chặn khách và dùng nhãn trườn
   assert.match(ui, /AI không bao giờ tự chặn khách/);
   assert.match(ui, /htmlFor=\{`antibot-mode-/);
 });
+
+test('chuẩn hóa hai lần (service rồi component) vẫn giữ lý do, số lượt và số khu bất thường', () => {
+  const raw = {
+    cheDo: 'BAO_VE', soLuotDaCham: 96, soLuotBiGanCo: 40,
+    lyDoPhoBien: {log_giay_tu_mo_ban: 40, so_tk_cung_phien: 38, log_tuoi_tk_gio: 35},
+    luotNghiNgo: [{giuChoId: 'g1', taiKhoan: 'b***2@eventticketing.test', diem: 0.82,
+      lyDo: [{dacTrung: 'log_giay_tu_mo_ban', dongGop: 1.2}, {dacTrung: 'so_tk_cung_phien', dongGop: 0.9}]}],
+    khuCauBatThuong: [{khuVucId: 7}],
+  };
+  const motLan = chuanHoaBaoCao(raw);
+  const haiLan = chuanHoaBaoCao(motLan);
+  assert.deepEqual(haiLan, motLan);
+  assert.deepEqual(haiLan.lyDoPhoBien.map((l) => [l.nhan, l.soLuot]), [
+    ['Giữ chỗ ngay những giây đầu mở bán', 40],
+    ['Nhiều tài khoản dùng chung một trình duyệt', 38],
+    ['Tài khoản mới tạo', 35],
+  ]);
+  assert.deepEqual(haiLan.luotNghiNgo[0].lyDo, ['Giữ chỗ ngay những giây đầu mở bán', 'Nhiều tài khoản dùng chung một trình duyệt']);
+  assert.equal(haiLan.soKhuCauBatThuong, 1);
+});
