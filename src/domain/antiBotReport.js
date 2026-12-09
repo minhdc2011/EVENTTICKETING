@@ -29,18 +29,27 @@ export function nhanLyDo(ma) {
   return NHAN_LY_DO[String(ma)] ?? 'Hành vi bất thường';
 }
 
+const NHAN_DA_DICH = new Set(Object.values(NHAN_LY_DO));
+// Lý do có thể là dữ liệu RPC ({dacTrung}) hoặc nhãn đã dịch (báo cáo đã chuẩn hóa một lần).
+const docLyDo = (l) => (typeof l === 'string' && NHAN_DA_DICH.has(l) ? l : nhanLyDo(l?.dacTrung ?? l));
+
 const so = (v, macDinh = 0) => (Number.isFinite(Number(v)) ? Number(v) : macDinh);
 
+/**
+ * Chuẩn hóa báo cáo. Gọi lại trên kết quả đã chuẩn hóa vẫn cho đúng kết quả đó (service và component đều gọi).
+ */
 export function chuanHoaBaoCao(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  const lyDoPhoBien = Object.entries(r.lyDoPhoBien && typeof r.lyDoPhoBien === 'object' ? r.lyDoPhoBien : {})
-    .map(([ma, n]) => ({ma, nhan: nhanLyDo(ma), soLuot: so(n)}))
+  const lyDoPhoBien = (Array.isArray(r.lyDoPhoBien)
+    ? r.lyDoPhoBien.map((l) => ({ma: String(l?.ma ?? ''), nhan: nhanLyDo(l?.ma), soLuot: so(l?.soLuot)}))
+    : Object.entries(r.lyDoPhoBien && typeof r.lyDoPhoBien === 'object' ? r.lyDoPhoBien : {})
+      .map(([ma, n]) => ({ma, nhan: nhanLyDo(ma), soLuot: so(n)})))
     .sort((a, b) => b.soLuot - a.soLuot);
   const luotNghiNgo = (Array.isArray(r.luotNghiNgo) ? r.luotNghiNgo : []).map((x) => ({
     giuChoId: String(x?.giuChoId ?? ''),
     taiKhoan: String(x?.taiKhoan ?? '—'),
     diem: x?.diem === null || x?.diem === undefined ? null : so(x.diem, null),
-    lyDo: (Array.isArray(x?.lyDo) ? x.lyDo : []).map((l) => nhanLyDo(l?.dacTrung)),
+    lyDo: (Array.isArray(x?.lyDo) ? x.lyDo : []).map(docLyDo),
     trangThai: String(x?.trangThai ?? ''),
     luc: x?.luc ? String(x.luc) : null,
   }));
@@ -60,6 +69,6 @@ export function chuanHoaBaoCao(raw) {
       soVe: so(c?.soVe),
     })),
     taiKhoanChamNguongTocDo: so(r.taiKhoanChamNguongTocDo),
-    soKhuCauBatThuong: Array.isArray(r.khuCauBatThuong) ? r.khuCauBatThuong.length : 0,
+    soKhuCauBatThuong: Array.isArray(r.khuCauBatThuong) ? r.khuCauBatThuong.length : so(r.soKhuCauBatThuong),
   };
 }
