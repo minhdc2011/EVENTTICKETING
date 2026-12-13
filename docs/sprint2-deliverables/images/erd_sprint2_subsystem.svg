@@ -25,7 +25,7 @@
 <rect x="0" y="0" width="1780" height="1360" fill="#F8FAFC"/>
 <rect x="0" y="0" width="1780" height="82" fill="#2A3342"/>
 <text x="34" y="38" font-size="21" font-weight="700" fill="#FFFFFF">ERD CHI TIẾT PHÂN HỆ SPRINT 2 — DYNAMIC PRICING, ANTI-BOT AI &amp; DOANH THU</text>
-<text x="34" y="60" font-size="12.5" fill="#94A3B8">17 bảng liên quan trực tiếp Sprint 2 + bảng cấu hình hạ tầng CAU_HINH_LICH_TINH_GIA (56 migrations — PR #110–#140 + Khớp nối)</text>
+<text x="34" y="60" font-size="12.5" fill="#94A3B8">17 bảng liên quan trực tiếp Sprint 2 + bảng cấu hình hạ tầng CAU_HINH_LICH_TINH_GIA (62 migrations — PR #110–#162 + Khớp nối)</text>
 <text x="1563.5" y="38" text-anchor="end" font-size="16" font-weight="700" fill="#2BB5B0" letter-spacing="0.8">EVENTTICKETING</text>
 <rect x="1579.5" y="20" width="166.5" height="24" rx="12" fill="#F59E0B"/>
 <text x="1662.75" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Sprint 2 ERD (17+1)</text>
@@ -430,7 +430,7 @@
 <text x="1440" y="1019" font-size="11" font-weight="700" fill="#92400E">BienDoToiDa / ChienLuoc</text>
 <text x="1730" y="1019" text-anchor="end" font-size="10.5" fill="#64748B">NUM/TEXT</text>
 <rect x="40" y="1098" width="1700" height="232" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="60" y="1126" font-size="13.5" font-weight="700" fill="#1B4F72">CÁC CƠ CHẾ BẢO VỆ TOÀN VẸN &amp; ĐỒNG BỘ MÃ NGUỒN (56 MIGRATIONS — PR #110–#140 + KHỚP NỐI)</text>
+<text x="60" y="1126" font-size="13.5" font-weight="700" fill="#1B4F72">CÁC CƠ CHẾ BẢO VỆ TOÀN VẸN &amp; ĐỒNG BỘ MÃ NGUỒN (62 MIGRATIONS — PR #110–#162 + KHỚP NỐI)</text>
 <text x="60" y="1152" font-size="11.6" fill="#334155">• Không có bảng ảo DON_HANG / VE: Vé đã thanh toán là GIU_CHO (CONVERTED) + CHI_TIET_GIU_CHO (SoLuong 1..20 mỗi đơn, bỏ cộng dồn đa đơn theo PR #137).</text>
 <text x="60" y="1175" font-size="11.6" fill="#334155">• Đổi cấu hình tự hủy đề xuất PENDING (PR #138): Trigger trg_huy_de_xuat_khi_doi_cau_hinh trên QUY_TAC_GIA chuyển PENDING -&gt; EXPIRED (HUY_DO_DOI_CAU_HINH) &amp; ghi NHAT_KY_DINH_GIA.</text>
 <text x="60" y="1198" font-size="11.6" fill="#334155">• Anti-Bot AI (PR #130–#134): trg_chong_bot_toc_do_giu_cho (42501/GIU_CHO_QUA_NHANH), trg_chong_bot_cham_diem -&gt; DIEM_RUI_RO_GIU_CHO, trg_chong_bot_otp_theo_rui_ro (ép OTP), trg_chong_bot_tam_dung_tu_duyet.</text>
