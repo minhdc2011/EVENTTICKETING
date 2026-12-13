@@ -7,6 +7,8 @@
 Migration: `20261202090000_huyen_mo_hinh_ai.sql`, `20261202091000_huyen_chong_bot_giu_cho.sql` (+ Module A `…092000`, Module B `…093000`).
 Kiểm thử: `supabase/tests/huyen_chong_bot.sql` (22), `huyen_module_a.sql` (14), `huyen_module_b.sql` (12); `tests/revenue-guard.test.mjs`, `tests/khop-noi-revenue-guard.test.mjs`.
 
+> **Cập nhật 09/12/2026 (PR #162):** báo cáo anti-bot được chuẩn hoá lại lần hai mà không mất dữ liệu — `chuanHoaBaoCao` chạy được trên kết quả đã chuẩn hoá nên `lyDoPhoBien` vẫn là mảng (không bị `Object.entries` biến thành khoá `0,1,2`), lý do từng lượt và `soKhuCauBatThuong` được giữ nguyên. Xem `src/domain/antiBotReport.js` và `tests/anti-bot-ui.test.mjs`.
+
 ---
 
 ## 1. Bot phá luồng Sprint 2 ở đâu
