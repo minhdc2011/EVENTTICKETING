@@ -1,14 +1,14 @@
 # 03 — Thiết kế Cơ sở Dữ liệu Sprint 2 (Đầy đủ 26 Bảng `public` thật)
 
-> **Đối chiếu trực tiếp 56 Supabase migrations** trên nhánh `main` (PR #110–#140 + Khớp nối `20261204`, ngày 01/12/2026). Toàn bộ lược đồ gồm **26 bảng `public` thật**: 14 bảng Sprint 1/3 + 5 bảng Dynamic Pricing & Audit bất biến + 2 bảng Kỹ thuật Demo/Mô phỏng + 5 bảng Anti-Bot AI & Quản trị Doanh thu (kèm bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`). **Đã loại bỏ hoàn toàn 2 bảng ảo `DON_HANG` và `VE`** từng xuất hiện nhầm trong bản nháp kế hoạch ban đầu.
+> **Đối chiếu trực tiếp 62 Supabase migrations** trên nhánh `main` (PR #110–#162 + Khớp nối `20261204`, cập nhật 09/12/2026). Toàn bộ lược đồ gồm **26 bảng `public` thật**: 14 bảng Sprint 1/3 + 5 bảng Dynamic Pricing & Audit bất biến + 2 bảng Kỹ thuật Demo/Mô phỏng + 5 bảng Anti-Bot AI & Quản trị Doanh thu (kèm bảng cấu hình hạ tầng `CAU_HINH_LICH_TINH_GIA`). **Đã loại bỏ hoàn toàn 2 bảng ảo `DON_HANG` và `VE`** từng xuất hiện nhầm trong bản nháp kế hoạch ban đầu.
 
 ---
 
 ## 1. Sơ đồ ERD Toàn hệ thống (26 Bảng `public`)
 
-![ERD Toàn hệ thống 26 bảng public](./images/erd_full_21_tables.png)
+![ERD Toàn hệ thống 26 bảng public](./images/erd_full_26_tables.png)
 
-*(Vector: [erd_full_21_tables.svg](./images/erd_full_21_tables.svg))*
+*(Vector: [erd_full_26_tables.svg](./images/erd_full_26_tables.svg))*
 
 ---
 
@@ -120,6 +120,10 @@ erDiagram
 | **5. Anti-Bot AI & Quản trị Doanh thu (PR #130–#140)** | 5 | `MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`, `GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU` |
 | **Tổng cộng** | **26** | **0 bảng ảo** (xác nhận không tồn tại bảng `DON_HANG` hay `VE`) |
 
+> **Ghi chú đọc lược đồ (tránh đếm nhầm):**
+> - Hai view `tap_funky` và `pg_all_foreign_keys` nằm trong schema `public` là **của extension pgTAP** (dùng cho `supabase/tests/*.sql`), **không phải bảng nghiệp vụ** và không tính vào 26 bảng. Script đối chiếu `docs/sprint2-supabase/fingerprint-cau-truc.sql` cũng đã loại các dòng này trước khi so sánh.
+> - Bảng hạ tầng `CAU_HINH_LICH_TINH_GIA` (mục 5) nằm **ngoài** 26 bảng nghiệp vụ: chỉ chứa cấu hình bộ lập lịch (`URL_HAM`, `CRON_SECRET`, chu kỳ), không có quan hệ FK với miền nghiệp vụ.
+
 ---
 
 ## 4. Từ điển dữ liệu 7 bảng mới & các cột bổ sung Sprint 2
@@ -145,13 +149,13 @@ erDiagram
 
 ## 5. Cấu hình hạ tầng ngoài ERD nghiệp vụ (30/11/2026)
 
-- `CAU_HINH_LICH_TINH_GIA` (`20261130120000`): khóa `URL_HAM`, `CRON_SECRET` (bắt buộc), `GIAN_CACH_DOI_GIA_PHUT`, `KHOI_DONG_GIAM_PHUT` (tùy chọn) cho bộ lập lịch phía máy chủ. RLS bật, `REVOKE` cho `anon`/`authenticated`; chỉ hàm `SECURITY DEFINER goi_ham_tinh_gia` và `service_role` đọc. Không thuộc 21 bảng nghiệp vụ; giá trị thật không nằm trong mã nguồn.
+- `CAU_HINH_LICH_TINH_GIA` (`20261130120000`): khóa `URL_HAM`, `CRON_SECRET` (bắt buộc), `GIAN_CACH_DOI_GIA_PHUT`, `KHOI_DONG_GIAM_PHUT` (tùy chọn) cho bộ lập lịch phía máy chủ. RLS bật, `REVOKE` cho `anon`/`authenticated`; chỉ hàm `SECURITY DEFINER goi_ham_tinh_gia` và `service_role` đọc. Không thuộc 26 bảng nghiệp vụ; giá trị thật không nằm trong mã nguồn.
 - Hàm mới: `goi_ham_tinh_gia`, `trg_tinh_gia_sau_thanh_toan` (trigger trên `GIU_CHO`), `tu_duyet_he_thong` (chỉ `service_role`), `lay_hoat_dong_su_kien` và `che_email_nguoi_dung` (nhật ký hoạt động, che tên), `bat_che_do_thu_nghiem`, `dat_lai_su_kien_thu_nghiem`.
 - Lịch `pg_cron` `tinh-gia-moi-phut` gọi Edge Function `tinh-gia` mỗi phút.
 
 ## 6. Migration dọn dữ liệu và bổ sung ngày 01/12/2026
 
-Không thêm bảng mới; 21 bảng `public` giữ nguyên.
+Không thêm bảng mới; 21 bảng `public` giữ nguyên tại thời điểm 01/12/2026 (con số lịch sử của mốc này, không phải tổng hiện tại — nay là 26 bảng).
 
 | Migration | Nội dung | Ghi chú |
 |---|---|---|
@@ -165,22 +169,25 @@ Không thêm bảng mới; 21 bảng `public` giữ nguyên.
 
 ## 7. Mở rộng PR #130–#140 & Khớp nối (`20261204090000`)
 
-Bổ sung **5 bảng mới** (`MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`, `GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU`) nâng tổng số bảng `public` từ 21 lên **26 bảng** và tổng migrations lên **56 migrations**:
+Bổ sung **5 bảng mới** (`MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`, `GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU`) nâng tổng số bảng `public` từ 21 lên **26 bảng**; tại mốc `20261204090000` lược đồ có 59 migration, còn tổng hiện tại là **62 migration** (xem mục 8):
 
 | Migration | Nội dung chính | Ghi chú khớp nối |
 |---|---|---|
 | `20261202090000`–`20261202093000` | Anti-Bot AI (`MO_HINH_AI`, `CAU_HINH_CHONG_BOT`, `DIEM_RUI_RO_GIU_CHO`), Module A (`GIA_THAM_CHIEU`, `KE_HOACH_DOANH_THU`), `chi_so_doanh_thu()` | 4 triggers trên `GIU_CHO` & `DE_XUAT_GIA`; chi tiết xem `04_SPRINT2_ANTIBOT_AI.md`. |
-| `20261203090000_gioi_han_ve_theo_don` (PR #137) | Đổi giới hạn vé sang kiểm tra theo từng đơn (`SoVeToiDaMoiDon` `1..20`, `chk_giucho_soluong BETWEEN 1 AND 20`), bỏ cộng dồn đa đơn. | Khớp `purchaseLimitError.js` & `SeatMapSection.tsx`. |
+| `20261203090000_gioi_han_ve_theo_don` (PR #137) | Đổi giới hạn vé sang kiểm tra theo từng lượt giữ chỗ (`SoVeToiDaMoiDon` `1..20`, `chk_giucho_soluong BETWEEN 1 AND 20`), không cộng dồn các lượt khác. | Khớp `purchaseLimitError.js` & `SeatMapSection.tsx`. **Đã bị thay thế** bởi `20261203120000`. |
 | `20261203100000_huy_de_xuat_khi_doi_cau_hinh` (PR #138) | `NHAT_KY_DINH_GIA` thêm `'HET_HIEU_LUC_DO_DOI_CAU_HINH'`; trigger `trg_huy_de_xuat_khi_doi_cau_hinh` tự động chuyển đề xuất `PENDING` sang `EXPIRED` (`HUY_DO_DOI_CAU_HINH`) khi sửa `QUY_TAC_GIA`. | Đồng bộ `stm_s2_de_xuat_gia` và `act_s2_02_dynamic_pricing_guard`. |
+| `20261203120000_gioi_han_ve_cong_don_tai_khoan` (PR #145) | Khôi phục giới hạn **cộng dồn theo tài khoản + sự kiện**: `tao_giu_cho_theo_suat` đếm vé `ACTIVE` còn hạn + `CONVERTED` của `auth.uid()` trong sự kiện, chặn khi vượt `SoVeToiDaMoiDon` (`VUOT_GIOI_HAN_VE`, 22023, kèm `gioiHan/dangGiu/conLai`). | `chk_giucho_soluong` vẫn `1..20` cho một dòng chi tiết — đây là trần của màn cấu hình, không phải hạn mức của khách. |
 | `20261204090000_sprint2_khop_noi_chong_bot_doanh_thu` | Thêm `TU_GIU_GIA_BOT_DOANH_THU` vào `NHAT_KY_DINH_GIA`, RPC `ghi_nhat_ky_tu_giu_gia` (chống spam 15 phút), nhánh `TU_GIU_GIA` trong `lay_hoat_dong_su_kien`, và biến `app.demo_otp_verified` trong `xac_nhan_thanh_toan` / `trg_chong_bot_otp_theo_rui_ro` cho `@demo.vn`. | 8 pgTAP checks trong `supabase/tests/sprint2_khop_noi_chong_bot_doanh_thu.sql`. |
+| `20261204100000_huyen_du_lieu_gia_tham_chieu` & `20261204110000_huyen_bo_sung_gia_tham_chieu` | Nạp dữ liệu `GIA_THAM_CHIEU` dùng chung (`ToChucID = NULL`): 10 concert tại Hà Nội/TP.HCM, mỗi dòng có link nguồn, `ViTriHangVe` theo thứ hạng giá, `TyLeLapDay` chỉ điền khi nguồn xác nhận hết vé. | Dữ liệu mồi cho Module A; chạy lại an toàn. |
 
 ---
 
 ## 8. Migration ngày 05/12 và 08/12/2026
 
-Không thêm bảng hay cột; tổng số bảng `public` vẫn là 26, tổng số migration là **61**.
+Không thêm bảng hay cột; tổng số bảng `public` vẫn là 26, tổng số migration là **62**.
 
 | Migration | Nội dung | Ghi chú |
 |---|---|---|
 | `20261205090000_tach_btc_va_user_chan_btc_mua_ve` | Đăng ký ở cổng Ban tổ chức tạo hồ sơ `ORGANIZER` ngay, không cần duyệt; không bao giờ tạo `ADMIN` từ metadata. Trigger trên `GIU_CHO` chặn tài khoản `ORGANIZER` giữ chỗ và mua vé. | Quyết định đơn giản hóa có chủ ý. |
 | `20261208090000_sprint2_nhip_ban_ve` | RPC `lay_nhip_ban(p_su_kien_id)`: nhịp mua vé BTC chọn và phân bố vé thật theo 10 phần của khoảng mở bán, đo từ các suất đã đóng bán của cùng tổ chức (bỏ sự kiện thử nghiệm). RPC `luu_nhip_ban(p_su_kien_id, p_nhip)`: lưu vào `CAU_HINH_SU_KIEN.TuyChonMoRong.nhipBan`. | `anon` không gọi được. 14 ca trong `supabase/tests/sprint2_nhip_ban_ve.sql`. |
+| `20261208150000_chan_duyet_gia_khu_het_ve` | Thêm `_khu_het_ve(p_khu_vuc_id)` và trigger `trg_chan_duyet_gia_khu_het_ve` chặn duyệt đề xuất giá khi khu đã hết vé (đã bán + đang giữ còn hạn ≥ `TongSoGhe`), áp cho duyệt tay, duyệt hàng loạt và tự duyệt. | Lỗi `KHU_HET_VE` (`PT409`), cả giao dịch duyệt bị huỷ; đề xuất cũ vẫn `PENDING` và tự hết hạn sau 120 phút. 8 ca trong `supabase/tests/chan_duyet_gia_khu_het_ve.sql`. |
